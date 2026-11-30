@@ -140,4 +140,55 @@ describe('tema.scss compilado', () => {
     expect(css).not.toContain('@import');
     expect(css).not.toMatch(/url\(\s*["']?(https?:)?\/\//);
   });
+
+  // 015 (T013, research R-04): el CSS del portal público solo lleva lo que usa (inventario en
+  // docs/08-sprint-2/evidencias/rendimiento-015/ideas.md).
+  describe('reparto entre el portal público y el área del personal (015)', () => {
+    let personal = '';
+
+    beforeAll(() => {
+      personal = compilar('tema-personal.scss');
+    }, 60_000);
+
+    // Lo que solo usa el área del personal: va en tema-personal.scss, no en tema.scss.
+    it.each([
+      ['las tablas', /\.table\b/],
+      ['la tabla propia', /\.tabla[,{]/],
+      ['la paginación', /\.pagination\b/],
+      ['las páginas de la paginación', /\.page-link\b/],
+      ['las transiciones', /\.fade\b/],
+    ])('%s están solo en el área del personal', (_nombre, regla) => {
+      expect(css).not.toMatch(regla);
+      expect(personal).toMatch(regla);
+    });
+
+    // Lo que no usa nadie: no está en ninguno de los dos.
+    it.each([
+      // Las reglas propias de esos módulos, al inicio de una regla: otros módulos que sí se usan
+      // nombran .btn-close o .form-check-input dentro de sus reglas (alert, validation, sidebar).
+      ['el botón de cerrar', /(^|[},])\.btn-close\{/],
+      ['las casillas de CoreUI', /(^|[},])\.form-check\{/],
+      ['el recorte de texto', /\.text-truncate\b/],
+      [
+        'las utilidades que no se usan',
+        /\.(flex-column|gap-1|fw-bold|px-1|py-1|ms-1|me-1|min-vh-100)\b/,
+      ],
+    ])('%s no se emite', (_nombre, regla) => {
+      expect(css).not.toMatch(regla);
+      expect(personal).not.toMatch(regla);
+    });
+
+    // Lo que sí usa el portal público se queda.
+    it.each([
+      ['las insignias (comprobante)', /\.badge\b/],
+      ['las tarjetas', /\.card\b/],
+      ['los avisos', /\.alert\b/],
+      ['los controles de formulario', /\.form-control\b/],
+      ['d-block (CampoFormulario)', /\.d-block\b/],
+      ['mb-0 (pie)', /\.mb-0\b/],
+      ['d-md-none (barra del personal)', /\.d-md-none\b/],
+    ])('%s siguen en el portal público', (_nombre, regla) => {
+      expect(css).toMatch(regla);
+    });
+  });
 });

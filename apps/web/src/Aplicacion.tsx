@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { type ComponentType, lazy, Suspense, useState } from 'react';
 import { Outlet, Route, Routes, useLocation } from 'react-router';
 import { AvisoNavegacion } from './componentes/AvisoNavegacion';
 import { DisenoPublico } from './componentes/diseno/DisenoPublico';
@@ -7,34 +7,17 @@ import { BotonPreguntanos } from './componentes/orientacion/BotonPreguntanos';
 import type { MensajeChat } from './componentes/orientacion/conversacion';
 import { esRutaPublica } from './componentes/orientacion/enlacesOrientacion';
 import { RutaProtegida } from './componentes/RutaProtegida';
-import { AuditoriaSeguridad } from './paginas/admin/AuditoriaSeguridad';
-import { Catalogo } from './paginas/admin/Catalogo';
-import { FichaUsuario } from './paginas/admin/FichaUsuario';
-import { Panel } from './paginas/admin/Panel';
-import { EditarReceta } from './paginas/admin/EditarReceta';
-import { Usuarios } from './paginas/admin/Usuarios';
 import { Asistente } from './paginas/Asistente';
-import { CambiarClave } from './paginas/CambiarClave';
 import { Consulta } from './paginas/Consulta';
 import { Ingresar } from './paginas/Ingresar';
 import { Inicio } from './paginas/Inicio';
 import { Licencia } from './paginas/Licencia';
-import { Auditoria } from './paginas/personal/Auditoria';
-import { Feriados } from './paginas/admin/Feriados';
-import { Alertas } from './paginas/personal/Alertas';
-import { Caja } from './paginas/personal/Caja';
-import { Tablero } from './paginas/personal/Tablero';
-import { Inspecciones } from './paginas/personal/Inspecciones';
-import { ResultadoInspeccion } from './paginas/personal/ResultadoInspeccion';
-import { DetalleExpediente } from './paginas/personal/DetalleExpediente';
-import { Expedientes } from './paginas/personal/Expedientes';
-import { MesaPartes } from './paginas/personal/MesaPartes';
-import { MiPerfil } from './paginas/personal/MiPerfil';
 import { Comprobante } from './paginas/tramite/Comprobante';
 import { Identidad } from './paginas/tramite/Identidad';
 import { Solicitud } from './paginas/tramite/Solicitud';
 import { Subsanar } from './paginas/tramite/Subsanar';
 import { Verificar } from './paginas/Verificar';
+import * as cargadores from './paginas/cargadores';
 import { useSesion } from './sesion/ProveedorSesion';
 import { ProveedorMesaPartes } from './tramite/ContextoMesaPartes';
 import { ProveedorTramite } from './tramite/ContextoTramite';
@@ -47,12 +30,46 @@ const DisenoPersonal = lazy(() =>
   })),
 );
 
+// 015 (research R-02): las pantallas del personal (y /cambiar-clave) se descargan al entrar a su
+// ruta, con su cargador (paginas/cargadores.ts), para que el portal público no las lleve en su
+// paquete inicial. Las rutas, RutaProtegida y los roles no cambian.
+const diferida = <N extends string>(cargar: () => Promise<Record<N, ComponentType>>, nombre: N) =>
+  lazy(() => cargar().then((modulo) => ({ default: modulo[nombre] })));
+
+const AuditoriaSeguridad = diferida(cargadores.cargarAuditoriaSeguridad, 'AuditoriaSeguridad');
+const Catalogo = diferida(cargadores.cargarCatalogo, 'Catalogo');
+const FichaUsuario = diferida(cargadores.cargarFichaUsuario, 'FichaUsuario');
+const Panel = diferida(cargadores.cargarPanel, 'Panel');
+const EditarReceta = diferida(cargadores.cargarEditarReceta, 'EditarReceta');
+const Usuarios = diferida(cargadores.cargarUsuarios, 'Usuarios');
+const CambiarClave = diferida(cargadores.cargarCambiarClave, 'CambiarClave');
+const Auditoria = diferida(cargadores.cargarAuditoria, 'Auditoria');
+const Feriados = diferida(cargadores.cargarFeriados, 'Feriados');
+const Alertas = diferida(cargadores.cargarAlertas, 'Alertas');
+const Caja = diferida(cargadores.cargarCaja, 'Caja');
+const Tablero = diferida(cargadores.cargarTablero, 'Tablero');
+const Inspecciones = diferida(cargadores.cargarInspecciones, 'Inspecciones');
+const ResultadoInspeccion = diferida(cargadores.cargarResultadoInspeccion, 'ResultadoInspeccion');
+const DetalleExpediente = diferida(cargadores.cargarDetalleExpediente, 'DetalleExpediente');
+const Expedientes = diferida(cargadores.cargarExpedientes, 'Expedientes');
+const MesaPartes = diferida(cargadores.cargarMesaPartes, 'MesaPartes');
+const MiPerfil = diferida(cargadores.cargarMiPerfil, 'MiPerfil');
+
 /**
  * Diseño común: aviso pendiente (cierre por inactividad, clave cambiada…) y, en las páginas públicas,
  * el chat de orientación (012). La conversación vive aquí, solo en memoria: sigue al cambiar de
  * página pública y se pierde al recargar (FR-017). Las pantallas del personal usan el área de
  * administración (013, US1); las demás, el portal ligero (US2).
  */
+/** Mientras se descarga una pantalla diferida: el mismo aviso que muestra RutaProtegida al cargar. */
+function CargandoPantalla() {
+  return (
+    <p className="aviso" role="status">
+      Cargando…
+    </p>
+  );
+}
+
 function Diseno() {
   const { aviso } = useSesion();
   const { pathname } = useLocation();
@@ -63,7 +80,10 @@ function Diseno() {
       <Suspense fallback={null}>
         <DisenoPersonal>
           <AvisoNavegacion respaldo={aviso} />
-          <Outlet />
+          {/* 015: la pantalla se descarga aparte; mientras llega, el diseño queda y se avisa. */}
+          <Suspense fallback={<CargandoPantalla />}>
+            <Outlet />
+          </Suspense>
         </DisenoPersonal>
       </Suspense>
     );
@@ -72,7 +92,10 @@ function Diseno() {
   return (
     <DisenoPublico>
       <AvisoNavegacion respaldo={aviso} />
-      <Outlet />
+      {/* 015: /cambiar-clave usa este diseño y se descarga aparte. */}
+      <Suspense fallback={<CargandoPantalla />}>
+        <Outlet />
+      </Suspense>
       {esRutaPublica(pathname) && (
         <BotonPreguntanos conversacion={conversacion} alCambiar={setConversacion} />
       )}

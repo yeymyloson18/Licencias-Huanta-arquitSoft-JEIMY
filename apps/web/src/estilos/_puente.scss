@@ -4,7 +4,6 @@
 @use '@coreui/coreui/scss/buttons';
 @use '@coreui/coreui/scss/alert';
 @use '@coreui/coreui/scss/card';
-@use '@coreui/coreui/scss/tables';
 @use '@coreui/coreui/scss/forms/labels';
 @use '@coreui/coreui/scss/forms/form-text';
 @use '@coreui/coreui/scss/forms/form-control';
@@ -43,15 +42,14 @@
   @extend .btn-danger;
 }
 
-// Área táctil de 44 px (EQ-05), también en los botones de CoreUI y en la paginación.
+// Área táctil de 44 px (EQ-05), también en los botones de CoreUI. La paginación tiene la suya en
+// tema-personal.scss (015).
 .boton,
-.btn,
-.page-link {
+.btn {
   min-height: 2.75rem;
 }
 
-.btn,
-.page-link {
+.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -88,14 +86,11 @@
   @extend .alert-success;
 }
 
-// ---- Tarjetas y tablas ----
+// ---- Tarjetas ----
+// (Las tablas y la paginación solo las usa el área del personal: van en tema-personal.scss, 015.)
 .tarjeta {
   @extend .card;
   @extend .card-body;
-}
-
-.tabla {
-  @extend .table;
 }
 
 // ---- Campos escritos a mano en las pantallas (CampoFormulario ya trae las clases de CoreUI) ----
@@ -132,17 +127,6 @@ select.campo__entrada {
   display: block;
   margin: 0;
   font-weight: 600;
-}
-
-// ---- Paginación ----
-.paginacion {
-  display: flex;
-  justify-content: center;
-  margin-top: var(--espacio);
-
-  .pagination {
-    flex-wrap: wrap;
-  }
 }
 
 // ---- Foco (FR-024, contracts/tema.md) ----

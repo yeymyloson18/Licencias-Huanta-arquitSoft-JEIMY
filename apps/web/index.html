@@ -2,15 +2,19 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
+    <!-- 013 (T049) y 015 (T018): aplica el modo de color elegido antes del primer pintado, así una
+         elección contraria al dispositivo no destella. Script clásico externo del mismo origen (CSP
+         script-src 'self'), sin async ni defer, primero después de charset para que su petición salga
+         cuanto antes. Lee licencias-modo-color dentro de try/catch; sin elección no hace nada (el CSS
+         sigue a prefers-color-scheme). Debe coincidir con aplicarModoGuardado() de
+         src/sesion/modo-color.ts. -->
+    <script src="/modo-inicial.js"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
       content="Licencias de funcionamiento del TUPA 2024: requisitos, tasas y plazos."
     />
     <title>Licencias de funcionamiento – Municipalidad Provincial de Huanta</title>
-    <!-- 013 (T049): aplica el modo de color elegido antes del primer pintado. Script externo del
-         mismo origen (CSP script-src 'self'), sin async ni defer. -->
-    <script src="/modo-inicial.js"></script>
   </head>
   <body>
     <div id="raiz"></div>

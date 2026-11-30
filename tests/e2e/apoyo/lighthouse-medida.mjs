@@ -6,6 +6,11 @@
 //   node lighthouse-medida.mjs --url http://localhost:8090 --proyecto licencias-medida
 //     --compose <ruta a infra/docker-compose.yml> --usuarios <ruta a tests/e2e/.datos/usuarios-demo.json>
 //     [--corridas 3] [--modos claro,oscuro] [--chrome <ruta>] --salida <archivo.md>
+//     [--pantallas portada,asistente,consulta,ingresar,chat,bandeja,tablero]
+//
+// 015 (T001, research R-01): --pantallas mide solo esas, con el mismo método (para evaluar una idea
+// sin agotar la memoria); sin la opción mide todas. Además de los puntajes, anota la mediana de CLS,
+// FCP y LCP de cada pantalla (SC-004 de la 015).
 //
 // Necesita `lighthouse` y `puppeteer-core` junto al script (como lighthouse-chat.mjs). Los usuarios
 // los siembra la preparación global de Playwright: correr antes `CAPTURAS=... playwright test`.
@@ -28,6 +33,17 @@ const CORRIDAS = Number(argumento('--corridas', '3'));
 const MODOS = argumento('--modos', 'claro').split(',');
 const CHROME = argumento('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome');
 const SALIDA = argumento('--salida', 'lighthouse-medida.md');
+const TODAS = ['portada', 'asistente', 'consulta', 'ingresar', 'chat', 'bandeja', 'tablero'];
+const PANTALLAS = argumento('--pantallas', TODAS.join(','))
+  .split(',')
+  .map((p) => p.trim())
+  .filter(Boolean);
+const desconocidas = PANTALLAS.filter((p) => !TODAS.includes(p));
+if (desconocidas.length > 0) {
+  console.error(`Pantallas desconocidas: ${desconocidas.join(', ')}. Válidas: ${TODAS.join(', ')}`);
+  process.exit(1);
+}
+const mide = (pantalla) => PANTALLAS.includes(pantalla);
 
 if (!existsSync(USUARIOS)) {
   console.error(
@@ -123,6 +139,16 @@ const pesos = (lhr) => {
   return { css: suma('Stylesheet'), js: suma('Script') };
 };
 
+/** CLS, FCP y LCP de una navegación (015, SC-004); null si Lighthouse no los dio. */
+const metricas = (lhr) => {
+  const valor = (id) => lhr.audits[id]?.numericValue ?? null;
+  return {
+    cls: valor('cumulative-layout-shift'),
+    fcp: valor('first-contentful-paint'),
+    lcp: valor('largest-contentful-paint'),
+  };
+};
+
 const fallidas = (lhr) =>
   Object.values(lhr.audits)
     .filter(
@@ -177,29 +203,43 @@ const corrida = async (modo) => {
           accesibilidad: paso.lhr.categories.accessibility.score,
           fallidas: fallidas(paso.lhr),
           pesos: paso.lhr.gatherMode === 'navigation' ? pesos(paso.lhr) : null,
+          metricas: paso.lhr.gatherMode === 'navigation' ? metricas(paso.lhr) : null,
         });
       }
       await contexto.close();
     };
 
-    await medirEn('públicas', async (navegarFrio, flujo, pagina) => {
-      await navegarFrio(`${BASE}/`, 'Portada');
-      await navegarFrio(`${BASE}/asistente`, 'Asistente');
-      await navegarFrio(`${BASE}/consulta`, 'Consulta');
-      await navegarFrio(`${BASE}/ingresar`, 'Ingresar');
-      await pagina.goto(`${BASE}/`, { waitUntil: 'networkidle0' });
-      await pagina.click('button.boton-preguntanos');
-      await pagina.waitForSelector('dialog.chat-orientacion[open]');
-      await flujo.snapshot({ name: 'Chat abierto (snapshot)' });
-    });
-    await medirEn('bandeja', async (navegarFrio, _flujo, pagina) => {
-      await ingresar(pagina, 'EVALUADOR');
-      await navegarFrio(`${BASE}/personal/expedientes`, 'Bandeja (EVALUADOR)');
-    });
-    await medirEn('tablero', async (navegarFrio, _flujo, pagina) => {
-      await ingresar(pagina, 'JEFATURA');
-      await navegarFrio(`${BASE}/personal/tablero`, 'Tablero (JEFATURA)');
-    });
+    const publicas = [
+      ['portada', '/', 'Portada'],
+      ['asistente', '/asistente', 'Asistente'],
+      ['consulta', '/consulta', 'Consulta'],
+      ['ingresar', '/ingresar', 'Ingresar'],
+    ].filter(([clave]) => mide(clave));
+    if (publicas.length > 0 || mide('chat')) {
+      await medirEn('públicas', async (navegarFrio, flujo, pagina) => {
+        for (const [, ruta, nombre] of publicas) {
+          await navegarFrio(`${BASE}${ruta}`, nombre);
+        }
+        if (mide('chat')) {
+          await pagina.goto(`${BASE}/`, { waitUntil: 'networkidle0' });
+          await pagina.click('button.boton-preguntanos');
+          await pagina.waitForSelector('dialog.chat-orientacion[open]');
+          await flujo.snapshot({ name: 'Chat abierto (snapshot)' });
+        }
+      });
+    }
+    if (mide('bandeja')) {
+      await medirEn('bandeja', async (navegarFrio, _flujo, pagina) => {
+        await ingresar(pagina, 'EVALUADOR');
+        await navegarFrio(`${BASE}/personal/expedientes`, 'Bandeja (EVALUADOR)');
+      });
+    }
+    if (mide('tablero')) {
+      await medirEn('tablero', async (navegarFrio, _flujo, pagina) => {
+        await ingresar(pagina, 'JEFATURA');
+        await navegarFrio(`${BASE}/personal/tablero`, 'Tablero (JEFATURA)');
+      });
+    }
   } finally {
     await navegador.close();
   }
@@ -219,6 +259,7 @@ const mediana = (valores) => {
 
 const puntos = (valor) => (valor === null ? '—' : String(Math.round(valor * 100)));
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+const segundos = (ms) => (ms === null ? '—' : `${(ms / 1000).toFixed(2)} s`);
 
 const main = async () => {
   const todas = [];
@@ -241,11 +282,14 @@ const main = async () => {
       rendimientos: propias.map((r) => puntos(r.rendimiento)).join(', '),
       fallidas: [...new Set(propias.flatMap((r) => r.fallidas))],
       pesos: propias.find((r) => r.pesos !== null)?.pesos ?? null,
+      cls: mediana(propias.map((r) => r.metricas?.cls ?? null)),
+      fcp: mediana(propias.map((r) => r.metricas?.fcp ?? null)),
+      lcp: mediana(propias.map((r) => r.metricas?.lcp ?? null)),
     };
   });
 
   const informe = [
-    '# Medida de Lighthouse del portal (013)',
+    '# Medida de Lighthouse del portal',
     '',
     `Fecha: ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC. Sistema: ${BASE} (compose`,
     `aislado \`${PROYECTO}\`, sin el proveedor de IA). Lighthouse en modo móvil 360×740,`,
@@ -260,6 +304,17 @@ const main = async () => {
     ),
     '',
     'El chat abierto se mide en modo snapshot: Lighthouse no da rendimiento en ese modo.',
+    '',
+    '## Métricas de carga (mediana de las corridas)',
+    '',
+    '| Pantalla | Modo | CLS | FCP | LCP |',
+    '| --- | --- | --- | --- | --- |',
+    ...filas
+      .filter((f) => f.cls !== null || f.fcp !== null)
+      .map(
+        (f) =>
+          `| ${f.pantalla} | ${f.modo} | ${f.cls === null ? '—' : f.cls.toFixed(3)} | ${segundos(f.fcp)} | ${segundos(f.lcp)} |`,
+      ),
     '',
     '## Peso descargado (primera corrida de cada pantalla, con la caché vacía)',
     '',

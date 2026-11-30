@@ -321,6 +321,23 @@ medidas antes y después: [`docs/08-sprint-2/evidencias/diseno-013/`](docs/08-sp
 
 Especificación, plan y tareas: [`specs/013-diseno-coreui/`](specs/013-diseno-coreui/).
 
+### Rendimiento del portal (funcionalidad 015)
+
+- **Qué carga cada ruta**: el portal público carga solo su código y sus estilos. Las pantallas del
+  personal se descargan aparte, al entrar a su ruta, y los estilos del área del personal llegan con
+  ella.
+- **Más detalle**: qué descarga cada ruta, con qué cabeceras y qué no cambia está en
+  [`specs/015-rendimiento-portal/contracts/carga-portal.md`](specs/015-rendimiento-portal/contracts/carga-portal.md).
+- **Medidas**:
+  - antes, por cada idea y después, en
+    [`docs/08-sprint-2/evidencias/rendimiento-015/`](docs/08-sprint-2/evidencias/rendimiento-015/);
+  - las públicas alcanzan su línea base (portada 98, consulta e ingreso 99);
+  - la bandeja y el tablero quedan en 97 y 96.
+- **Cómo medir una idea sin agotar la memoria**: `lighthouse-medida.mjs --pantallas portada,bandeja`
+  ([quickstart](specs/015-rendimiento-portal/quickstart.md)).
+
+Especificación, plan y tareas: [`specs/015-rendimiento-portal/`](specs/015-rendimiento-portal/).
+
 ## Asistente de ruta y catálogo (funcionalidad 003)
 
 - **Asistente "¿Qué licencia necesito?"** (`/asistente`, sin iniciar sesión): hace las preguntas del

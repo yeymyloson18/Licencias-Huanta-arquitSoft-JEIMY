@@ -23,5 +23,12 @@ if (typeof window !== 'undefined') {
 if (typeof window !== 'undefined') {
   beforeAll(async () => {
     await import('./src/componentes/diseno/DisenoPersonal');
+    // 015 (R-02): también las pantallas diferidas, por el mismo motivo.
+    const cargadores = await import('./src/paginas/cargadores');
+    await Promise.all(
+      Object.values(cargadores)
+        .filter((cargar) => typeof cargar === 'function')
+        .map((cargar) => cargar()),
+    );
   });
 }

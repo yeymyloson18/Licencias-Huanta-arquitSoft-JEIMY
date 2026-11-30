@@ -1,12 +1,40 @@
 // Estilos que usa solo el área del personal (013, análisis E1): menú lateral y migas. Lo importa el
 // módulo de DisenoPersonal (cargado con React.lazy), así el portal público no los descarga.
 @use 'configuracion';
-@use '@coreui/coreui/scss/nav';
+// 015 (T023): sin el módulo nav (pestañas y pills sin uso); el menú lateral usa los estilos de sidebar.
 @use '@coreui/coreui/scss/sidebar';
 @use '@coreui/coreui/scss/breadcrumb';
 // 013 (T045): el desplegable solo lo usa el área del personal (el del usuario); el portal público ya
 // no lo descarga.
 @use '@coreui/coreui/scss/dropdown';
+// 015 (research R-04; inventario en evidencias/rendimiento-015/ideas.md): las tablas, la paginación y
+// las transiciones solo las usa el área del personal, así que el portal público no las descarga.
+@use '@coreui/coreui/scss/tables';
+@use '@coreui/coreui/scss/pagination';
+@use '@coreui/coreui/scss/transitions';
+
+// Las tablas propias de las pantallas del personal, con el aspecto de CoreUI (antes en _puente.scss).
+.tabla {
+  @extend .table;
+}
+
+// Paginación (antes en _puente.scss): centrada y con área táctil de 44 px (EQ-05).
+.paginacion {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--espacio);
+
+  .pagination {
+    flex-wrap: wrap;
+  }
+}
+
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+}
 
 // ---- Área de administración del personal (013, US1; T017) ----
 

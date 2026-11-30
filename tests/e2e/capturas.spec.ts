@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { ingresar, type Rol } from './apoyo/sistema';
 
 // Capturas de antes y después del diseño con CoreUI (013, SC-008; tasks T001). Solo corre con
@@ -11,12 +11,18 @@ import { ingresar, type Rol } from './apoyo/sistema';
 const etapa = process.env.CAPTURAS;
 const RAIZ = join(__dirname, '..', '..');
 
-test.skip(etapa !== 'antes' && etapa !== 'despues', 'Solo con CAPTURAS=antes|despues');
+// 015 (T005, research R-08): CAPTURAS=comparar no escribe capturas; compara cada pantalla con la
+// "después" de la 013 (snapshotPathTemplate de playwright.config.ts) y pasa con menos del 1 % de
+// píxeles distintos. Las que lo superan se revisan a ojo (aclaración de la 015, 2026-11-30).
+test.skip(
+  etapa !== 'antes' && etapa !== 'despues' && etapa !== 'comparar',
+  'Solo con CAPTURAS=antes|despues|comparar',
+);
 test.skip(process.env.CI === 'true', 'Las capturas no corren en CI');
 // Sin video ni traza: no hacen falta para las capturas (y el video necesita ffmpeg).
 test.use({ video: 'off', trace: 'off' });
 
-const modos = etapa === 'despues' ? (['claro', 'oscuro'] as const) : (['claro'] as const);
+const modos = etapa === 'antes' ? (['claro'] as const) : (['claro', 'oscuro'] as const);
 
 interface Pantalla {
   readonly nombre: string;
@@ -84,6 +90,15 @@ for (const modo of modos) {
         await ingresar(page, pantalla.rol);
       }
       await pantalla.abrir(page);
+      if (etapa === 'comparar') {
+        await expect(page).toHaveScreenshot([modo, `${info.project.name}-${pantalla.nombre}.png`], {
+          fullPage: true,
+          // Como las de referencia: a la escala del dispositivo (720 px de ancho en el celular).
+          scale: 'device',
+          maxDiffPixelRatio: 0.01,
+        });
+        return;
+      }
       const carpeta = join(
         RAIZ,
         'docs',
