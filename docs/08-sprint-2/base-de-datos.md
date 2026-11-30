@@ -140,6 +140,7 @@ Resultado de la corrida 45106710381, durante la carga progresiva hasta 2,000 usu
 
 | Medida | Resultado |
 | --- | --- |
+| Confirmación en la versión final (corrida 46349738492) | 2 conexiones activas como máximo y 99.93 % de aciertos de la caché de PostgreSQL ([`evidencias/carga-2000-final.txt`](evidencias/carga-2000-final.txt)) |
 | Conexiones activas (máximo) | **2** (cada réplica tiene su propio pool; casi todas las lecturas las atendió Redis) |
 | Conexiones totales (máximo) | No se resumió en esta corrida; queda en `recursos.jsonl` del artefacto |
 | Aciertos de la caché de PostgreSQL | **99.93 %** durante la carga (99.88 % en el job `planes-bd` con 10,000 expedientes) |

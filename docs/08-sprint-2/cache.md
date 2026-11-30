@@ -115,6 +115,10 @@ Resultado de la corrida 45106710381 (evidencia en
 | --- | --- |
 | Tasa de aciertos de Redis durante la carga | **99.99 %** (602,479 aciertos y 36 fallos; antes de la carga: 0 y 3) |
 
+En la versión final (corrida 46349738492, [`evidencias/carga-2000-final.txt`](evidencias/carga-2000-final.txt))
+los resultados se repiten: catálogo con Redis p95 1 ms frente a 3 ms sin Redis, 0 % de errores en
+ambos casos, y tasa de aciertos de Redis de **99.99 %** (601,393 aciertos y 36 fallos).
+
 Lo esperado:
 
 - Con Redis, el catálogo responde sin tocar la base después del primer acierto.
