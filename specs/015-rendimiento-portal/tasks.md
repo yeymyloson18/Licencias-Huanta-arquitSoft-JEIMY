@@ -24,7 +24,7 @@ sin dependencias pendientes).
 
 ## Fase 1: Preparación (medir antes de cambiar)
 
-- [ ] T001 `tests/e2e/apoyo/lighthouse-medida.mjs` (research R-01):
+- [X] T001 `tests/e2e/apoyo/lighthouse-medida.mjs` (research R-01):
   - opción `--pantallas portada,asistente,...` para medir solo esas, una a la vez, con el mismo
     método; sin la opción mide las 6, como hoy;
   - **análisis C1**: columnas nuevas con la mediana de **CLS**, **FCP** y **LCP** de cada pantalla y
@@ -33,7 +33,7 @@ sin dependencias pendientes).
 
   Comprobar con una corrida de `--pantallas portada --corridas 1` que la salida tiene solo esa fila
   por modo y trae las columnas nuevas.
-- [ ] T002 **Línea base de la 015** (FR-001), antes de cambiar código del portal, según el
+- [X] T002 **Línea base de la 015** (FR-001), antes de cambiar código del portal, según el
       quickstart (pasos 0 y 1):
   - bajar el compose de desarrollo;
   - recrear el aislado desde cero;
@@ -42,11 +42,31 @@ sin dependencias pendientes).
     compilación (`npm run build -w apps/web`).
 
   Se anota tal como sale.
-- [ ] T003 [P] `docs/08-sprint-2/evidencias/rendimiento-015/ideas.md`: tabla vacía con las
+- [X] T003 [P] `docs/08-sprint-2/evidencias/rendimiento-015/ideas.md`: tabla vacía con las
       columnas de data-model.md (idea, pantallas, antes, después, decisión y motivo).
 
 **Punto de control**: la línea base de la 015 está guardada. Desde aquí, cada cambio se compara
 con ella.
+
+**Estado al cierre de la fase 1 (2026-11-30)**:
+
+- **T001**: `lighthouse-medida.mjs --pantallas` mide solo las pantallas indicadas, y el informe
+  agrega la mediana de CLS, FCP y LCP. Probado con `--pantallas portada --corridas 1`.
+- **T002**: `antes.md`, con la medida real:
+
+  | Pantalla | Claro | Oscuro |
+  | --- | --- | --- |
+  | Portada | 97 | 97 |
+  | Asistente | 98 | 97 |
+  | Consulta | 98 | 97 |
+  | Ingresar | 98 | 98 |
+  | Bandeja | 95 | 95 |
+  | Tablero | 95 | 94 |
+
+  Accesibilidad 100 en todo; CLS ≤ 0.008. Es la **misma compilación** que la medida 4 de la 013, que
+  dio la portada en 95/94: la diferencia es variación entre medidas. Se compara contra esta, tomada
+  con los otros composes detenidos.
+- **T003**: `ideas.md`, con la regla de research R-10 y la tabla vacía.
 
 ---
 
