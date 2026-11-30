@@ -7,26 +7,20 @@
 @use '@coreui/coreui/scss/root';
 @use '@coreui/coreui/scss/reboot';
 @use '@coreui/coreui/scss/containers';
-@use '@coreui/coreui/scss/tables';
 // Formularios: solo etiquetas, texto de ayuda, controles, selects, casillas y validación.
 @use '@coreui/coreui/scss/forms/labels';
 @use '@coreui/coreui/scss/forms/form-text';
 @use '@coreui/coreui/scss/forms/form-control';
 @use '@coreui/coreui/scss/forms/form-select';
-@use '@coreui/coreui/scss/forms/form-check';
 @use '@coreui/coreui/scss/forms/validation';
 @use '@coreui/coreui/scss/buttons';
-@use '@coreui/coreui/scss/transitions';
 @use '@coreui/coreui/scss/card';
-@use '@coreui/coreui/scss/pagination';
 @use '@coreui/coreui/scss/badge';
 @use '@coreui/coreui/scss/alert';
-@use '@coreui/coreui/scss/close';
 @use '@coreui/coreui/scss/header';
 @use '@coreui/coreui/scss/footer';
 // Ayudantes: solo texto para lectores de pantalla, recorte de texto y colores de las insignias.
 @use '@coreui/coreui/scss/helpers/visually-hidden';
-@use '@coreui/coreui/scss/helpers/text-truncation';
 @use '@coreui/coreui/scss/helpers/color-bg';
 @use '@coreui/coreui/scss/utilities/api';
 // Estilos propios (los que CoreUI no reemplaza; se recortan en T035).

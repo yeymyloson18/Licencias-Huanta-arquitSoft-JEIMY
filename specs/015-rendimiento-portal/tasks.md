@@ -137,7 +137,7 @@ R2 y R3 en verde.
 
 ### Idea 1: pantallas del personal fuera del paquete público (research R-02)
 
-- [ ] T006 [US1] **Prueba primero** (Jest): `apps/web/src/Aplicacion.carga.test.tsx`.
+- [X] T006 [US1] **Prueba primero** (Jest): `apps/web/src/Aplicacion.carga.test.tsx`.
   - Montar `/personal/caja` con sesión de CAJA y comprobar que la pantalla aparece con `findBy…`.
   - **Técnica (análisis A2)**: `paginas/cargadores.ts` exporta una función de carga por pantalla
     (por ejemplo, `cargarCaja = () => import('./personal/Caja')`), y `Aplicacion.tsx` la usa con
@@ -146,7 +146,7 @@ R2 y R3 en verde.
     - montar `/` no llama a ningún cargador del personal;
     - montar `/personal/caja` llama a `cargarCaja` una vez y la pantalla aparece.
   - Lo mismo para `/admin` (`cargarPanel`) y `/perfil` (`cargarMiPerfil`).
-- [ ] T007 [US1] `apps/web/src/Aplicacion.tsx`: las pantallas de `/admin/*`, `/personal/*`,
+- [X] T007 [US1] `apps/web/src/Aplicacion.tsx`: las pantallas de `/admin/*`, `/personal/*`,
       `/perfil` y `/cambiar-clave` con `React.lazy`, en un cargador por pantalla
       (`paginas/cargadores.ts`). Sin cambiar las rutas, `RutaProtegida` ni los `Suspense` actuales:
   - en el área del personal, dentro del de `DisenoPersonal`;
@@ -155,12 +155,12 @@ R2 y R3 en verde.
   Las pruebas existentes que montan pantallas del personal siguen en verde: si alguna usaba
   `getBy…` justo después de montar, pasa a `findBy…` con su justificación. `jest.setup.ts` precarga
   los módulos diferidos nuevos, como hizo la 013 con `DisenoPersonal`. Deben pasar T004 R1 y T006.
-- [ ] T008 [US1] Medir la idea 1 (portada, asistente, consulta e ingresar, en los dos modos) y
+- [X] T008 [US1] Medir la idea 1 (portada, asistente, consulta e ingresar, en los dos modos) y
       anotar en `ideas.md` si se conserva o se descarta.
 
 ### Idea 2: el chat se carga al abrirlo (research R-03)
 
-- [ ] T009 [US1] **Prueba primero** (Jest), en `componentes/orientacion/BotonPreguntanos.test.tsx`:
+- [X] T009 [US1] **Prueba primero** (Jest), en `componentes/orientacion/BotonPreguntanos.test.tsx`:
   - al tocar "Pregúntanos", el diálogo aparece (con `findBy…`) y el foco va al campo;
   - mientras el módulo carga, el botón tiene `aria-busy="true"`;
   - al pasar el puntero o al enfocar el botón, se pide el módulo (espiar el cargador).
@@ -168,56 +168,83 @@ R2 y R3 en verde.
   Las pruebas de la 012 (`BotonPreguntanos`, `ChatOrientacion` y `MontajeOrientacion`) se mantienen
   sin borrar afirmaciones; si alguna espera el diálogo de inmediato, pasa a `findBy…` con su
   justificación.
-- [ ] T010 [US1] `componentes/orientacion/BotonPreguntanos.tsx`: `ChatOrientacion` con
+- [X] T010 [US1] `componentes/orientacion/BotonPreguntanos.tsx`: `ChatOrientacion` con
       `React.lazy`, precargado al pasar el puntero o al enfocar. El `<dialog>` nativo, su lógica, la
       conversación en memoria y los textos no cambian. Deben pasar T004 R2, T009 y el E2E del chat
       (`orientacion.spec.ts`).
-- [ ] T011 [US1] Medir la idea 2 (portada, asistente y consulta; ingresar no tiene chat) y la
+- [X] T011 [US1] Medir la idea 2 (portada, asistente y consulta; ingresar no tiene chat) y la
       accesibilidad del chat abierto en los dos modos (`lighthouse-chat.mjs`, que debe seguir en 1).
       Anotar en `ideas.md`.
 
 ### Idea 3: CSS del portal público solo con lo que usa (research R-04)
 
-- [ ] T012 [US1] Inventario, en `ideas.md`: por cada módulo de CoreUI de `tema.scss`, de
+- [X] T012 [US1] Inventario, en `ideas.md`: por cada módulo de CoreUI de `tema.scss`, de
       `_utilidades.scss` y de `_puente.scss`, en qué pantallas públicas y del personal aparecen sus
       clases (búsqueda en `apps/web/src`). Lista de lo que pasa a `tema-personal.scss` y de lo que no
       usa nadie.
-- [ ] T013 [US1] **Prueba primero**, ampliando `apps/web/src/estilos/tema.test.ts`:
+- [X] T013 [US1] **Prueba primero**, ampliando `apps/web/src/estilos/tema.test.ts`:
   - `tema.scss` compilado **no** contiene las reglas que pasan al área del personal (por ejemplo,
     `.pagination` y `.page-link`, si el inventario lo confirma);
   - `tema-personal.scss` compilado **sí** las contiene;
   - siguen las comprobaciones actuales: los dos bloques oscuros, los colores y nada externo.
-- [ ] T014 [US1] Mover y recortar según el inventario, en `tema.scss`, `tema-personal.scss`,
+- [X] T014 [US1] Mover y recortar según el inventario, en `tema.scss`, `tema-personal.scss`,
       `_utilidades.scss`, `_puente.scss` y `_modo-oscuro.scss`:
   - los `@extend` del puente que apuntan a módulos movidos pasan a `tema-personal.scss`;
   - sin cambiar ninguna clase en las pantallas.
 
   Deben pasar T013, `contraste.test.ts` y todas las pruebas del portal.
-- [ ] T015 [US1] Medir la idea 3 (las 4 pantallas públicas y, por el CSS movido, la bandeja y el
+- [X] T015 [US1] Medir la idea 3 (las 4 pantallas públicas y, por el CSS movido, la bandeja y el
       tablero) y correr `CAPTURAS=comparar` en las pantallas afectadas. Anotar en `ideas.md`.
 
 ### Idea 4: compresión (research R-06)
 
-- [ ] T016 [US1] `apps/web/nginx.conf`: `gzip_comp_level 6` y `gzip_vary on`, con los mismos tipos.
+- [X] T016 [US1] `apps/web/nginx.conf`: `gzip_comp_level 6` y `gzip_vary on`, con los mismos tipos.
       La política de caché no cambia, pero en `/assets/` se quita `expires 1y`, que agrega un
       **segundo** `Cache-Control: max-age=31536000` además del de `add_header` (encontrado por T004
       R3). Debe pasar T004 R3.
-- [ ] T017 [US1] Medir la idea 4 (portada y bandeja) y anotar en `ideas.md` el peso transferido
+- [X] T017 [US1] Medir la idea 4 (portada y bandeja) y anotar en `ideas.md` el peso transferido
       antes y después.
 
 ### Idea 5: `modo-inicial.js` mínimo y temprano (research R-05)
 
-- [ ] T018 [US1] `apps/web/public/modo-inicial.js` en menos de 300 bytes, sin comentarios largos
+- [X] T018 [US1] `apps/web/public/modo-inicial.js` en menos de 300 bytes, sin comentarios largos
       (la explicación pasa a `index.html` y a la documentación). En `apps/web/index.html`, el
       `<script src="/modo-inicial.js">` va como **primer** hijo del `<head>`, antes de los `<meta>`.
       Siguen sin `async` ni `defer`. Deben pasar `sesion/modo-inicial.test.ts` y
       `diseno.spec.ts` (d), sin destello.
-- [ ] T019 [US1] Medir la idea 5 (portada e ingresar) y anotar en `ideas.md`.
-- [ ] T020 [US1] Evaluar **fuentes** (research R-07): confirmar que la compilación no descarga
+- [X] T019 [US1] Medir la idea 5 (portada e ingresar) y anotar en `ideas.md`.
+- [X] T020 [US1] Evaluar **fuentes** (research R-07): confirmar que la compilación no descarga
       fuentes y anotarlo en `ideas.md` como "sin efecto".
 
 **Punto de control**: las ideas conservadas pasan todas las pruebas, y la medida parcial de las
 pantallas públicas está anotada.
+
+**Estado al cierre de la fase 3 (2026-11-30)**: detalle y medidas en
+`docs/08-sprint-2/evidencias/rendimiento-015/ideas.md`, tal como salieron.
+
+| Idea | Decisión | Medida (claro/oscuro) |
+| --- | --- | --- |
+| 1. Pantallas del personal fuera del paquete público | **Conservada** | Públicas: de 97/97, 98/97, 98/97 y 98/98 a 98/98 en las cuatro. JS principal: 133.15 → 101.44 KB gzip. |
+| 2. El chat al abrirlo | **Descartada y revertida** | Ninguna mediana sube (el módulo pesaba 1.88 KB gzip). Se revirtieron el código, la prueba Jest y el caso R2 de `rendimiento.spec.ts`. |
+| 3. CSS público solo con lo que usa | **Conservada, con salvedad** | Públicas sin cambio (98). La bandeja (96/95) y el tablero (95/95) suben frente a `antes.md`, pero no se puede separar de la idea 1. Cumple SC-007: CSS público de 25.4 → 21.2 KB transferidos. |
+| 4. Compresión de nginx | **Conservada** | Portada 99/99, bandeja 97/97. Transferido en la portada: CSS 16.7 KB, JS 111.8 KB. Arregla además el `Cache-Control` duplicado (R3 en verde). |
+| 5. `modo-inicial.js` mínimo y temprano | **Conservada, sin efecto medible propio** | Portada 99/99 (sin cambio); ingresar 99/99, sin poder separarlo de la idea 4. El script baja de 992 a 294 bytes. |
+| Fuentes | **Sin efecto** | No se descargan fuentes. |
+
+- **Diferencias con las tareas**:
+  - T018: el script va justo después de `<meta charset>`, no como primer hijo del `<head>`, porque
+    el charset debe declararse primero;
+  - la idea 2 se descartó, así que el contrato (`contracts/carga-portal.md`, "el módulo del chat
+    hasta tocar Pregúntanos") queda por corregir en T031: el chat sigue en el paquete principal.
+- **Pruebas**:
+  - Jest 688/688; `tema.test.ts` comprueba el reparto del CSS;
+  - E2E completo 47 en verde: `rendimiento.spec.ts` (R1, R3 y R4) y `diseno.spec.ts`, sin destello y
+    sin violaciones de la CSP;
+  - capturas: 21 de 24 con menos del 1 %; las del panel difieren por los datos (revisadas a ojo).
+- **Compilación**:
+  - CSS público: 103.65 KB (16.33 KB gzip);
+  - JS principal: 330.83 KB (101.44 KB gzip);
+  - área del personal: 47.25 KB de CSS y 46.82 KB de JS.
 
 ---
 

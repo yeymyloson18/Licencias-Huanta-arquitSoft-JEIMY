@@ -1,7 +1,8 @@
 import { expect, type Page, test } from '@playwright/test';
 
-// Carga del portal (015, contracts/carga-portal.md; tasks T004). Casos R1 a R4 (R5 llega con la
-// historia 2). Los nombres R1… no se mezclan con las letras (a) a (g) de diseno.spec.ts (013).
+// Carga del portal (015, contracts/carga-portal.md; tasks T004). Casos R1, R3 y R4: R2 se quitó al
+// descartar la idea 2, y R5 llega con la historia 2. Los nombres R1… no se mezclan con las letras
+// (a) a (g) de diseno.spec.ts (013).
 
 /** Textos que solo existen en pantallas del personal (comprobados en el código, análisis A1). */
 const MARCADORES_PERSONAL = [
@@ -10,9 +11,6 @@ const MARCADORES_PERSONAL = [
   'Registra el pago de una esquela', // paginas/personal/Caja.tsx
   'Expedientes por estado', // paginas/personal/Tablero.tsx
 ];
-
-/** Texto que solo existe en el diálogo del chat (componentes/orientacion/ChatOrientacion.tsx). */
-const MARCADOR_CHAT = 'Escriba su pregunta';
 
 /** Reglas propias del área del personal (tema-personal.scss), que el portal público no descarga. */
 const REGLAS_PERSONAL = ['.sidebar', '.breadcrumb', '.diseno-personal'];
@@ -72,20 +70,8 @@ test.describe('R1. El portal público no descarga el área del personal (FR-003,
   }
 });
 
-test('R2. El chat se descarga al tocar "Pregúntanos" y se abre con el foco en el campo', async ({
-  page,
-}) => {
-  const descargas = registrarDescargas(page);
-  await page.goto('/');
-  await page.getByRole('heading', { level: 1 }).waitFor();
-  await page.waitForLoadState('networkidle');
-
-  expect(contienen(descargas.js, MARCADOR_CHAT)).toEqual([]);
-
-  await page.getByRole('button', { name: 'Pregúntanos' }).click();
-  await expect(page.getByRole('dialog', { name: 'Pregúntanos sobre licencias' })).toBeVisible();
-  await expect(page.getByLabel(MARCADOR_CHAT)).toBeFocused();
-});
+// R2 (el chat se descarga al tocar "Pregúntanos") se quitó con la idea 2, que se descartó: no subió el
+// rendimiento (ideas.md). El chat sigue en el paquete principal, como en la 013.
 
 test.describe('R3. Cabeceras: compresión, caché y la CSP de siempre (FR-008, FR-009)', () => {
   test('CSS y JS con huella: gzip y caché de un año', async ({ page, request }) => {

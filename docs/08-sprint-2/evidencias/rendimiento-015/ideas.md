@@ -16,3 +16,26 @@ Punto de partida: [`antes.md`](antes.md).
 
 | Idea | Pantallas medidas | Antes (claro / oscuro) | Después (claro / oscuro) | Decisión | Motivo |
 | --- | --- | --- | --- | --- | --- |
+| 1. Pantallas del personal fuera del paquete público (R-02, T006–T008) | Portada, asistente, consulta, ingresar | 97/97, 98/97, 98/97, 98/98 | **98/98, 98/98, 98/98, 98/98** | **Conservada** | Sube la portada (+1 en los dos modos) y el asistente y la consulta en oscuro (+1); ingresar queda igual. Accesibilidad 100, CLS 0, FCP de 1.80 a 1.83 s (antes 1.80 a 1.95 s). JS transferido: 158.6 → 131.5 KB; JS principal: 133.15 → 101.44 KB gzip. R1 en verde; `diseno.spec.ts` (destello y CSP) en verde. |
+| 2. El chat se descarga al abrirlo (R-03, T009–T011) | Portada, asistente, consulta (ingresar no tiene chat) | 98/98, 98/98, 98/98 (con la idea 1) | 98/98, 98/98, 98/98 | **Descartada** | Ninguna mediana sube (solo una corrida suelta de la consulta en oscuro dio 99). El módulo del chat pesa 1.88 KB con gzip: el JS principal bajaba de 101.44 a 100.27 KB. Accesibilidad del chat abierto: 1 en claro y en oscuro; CLS 0. Se revirtieron el botón, el cargador, su prueba Jest y el caso R2 de `rendimiento.spec.ts`. La prueba nueva sí fallaba con el botón anterior (2 de 3), como pide el orden de pruebas primero. |
+| 3. CSS del portal público solo con lo que usa (R-04, T012–T015) | Las 6 | Públicas 98/98 (con la idea 1); bandeja 95/95 y tablero 95/94 (antes.md) | Públicas **98/98**; bandeja **96/95**; tablero **95/95** | **Conservada, con salvedad** | Las públicas no suben (medianas iguales). La bandeja (+1 en claro) y el tablero (+1 en oscuro) suben frente a `antes.md`, pero esa subida **no se puede separar de la idea 1**: no se midieron solo con ella. Se conserva igual porque es lo que cumple **SC-007**: CSS público de 25.4 → 21.2 KB transferidos (19.76 → 16.33 KB gzip al compilar). No empeora nada: accesibilidad 100, CLS ≤ 0.008, capturas iguales (el panel difiere solo por los datos) y E2E de diseño en verde. El área del personal descarga ese CSS: 34.0 → 31.7 KB transferidos (CSS total de esas pantallas). |
+| 4. Compresión de nginx (R-06, T016–T017) | Portada, bandeja | Portada 98/98; bandeja 96/95 (idea 3) | **Portada 99/99; bandeja 97/97** | **Conservada** | `gzip_comp_level 6` (antes 1) y `gzip_vary on`; además, sin `expires 1y`, que duplicaba `Cache-Control` en `/assets/` (T004 R3 ahora en verde). Transferido en la portada: CSS 21.2 → 16.7 KB, JS 131.5 → 111.8 KB; FCP 1.81 → 1.66 s, LCP 2.11 → 1.96 s. Bandeja: FCP 2.17 → 1.98 s. Accesibilidad 100, CLS 0. **Salvedad**: el cambio es de nginx (el compose medido y el que usa CI); producción sirve con Caddy (`encode zstd gzip`, con sus propios niveles), donde la ganancia puede ser distinta. |
+| 5. `modo-inicial.js` mínimo y temprano (R-05, T018–T019) | Portada, ingresar | Portada 99/99 (idea 4); ingresar 98/98 (idea 3, sin medir tras la idea 4) | **Portada 99/99; ingresar 99/99** | **Conservada, sin efecto medible propio** | La portada no cambia (FCP 1.66 s en las dos medidas). El ingreso llega a 99, pero no se midió después de la idea 4, así que esa subida **no se puede atribuir** a esta idea. Se conserva porque no daña (research R-05): el script baja de 992 a 294 bytes y va justo después de `<meta charset>`. No va antes porque el charset tiene que declararse primero; es una diferencia con T018, que decía "primer hijo". El caso sin destello sigue en verde en los 4 casos; CSP sin violaciones; accesibilidad 100; CLS 0. |
+| Fuentes (R-07, T020) | — | — | — | **Sin efecto** | El portal usa la pila tipográfica del sistema: la compilación no descarga fuentes (no hay archivos `.woff`, `.woff2` ni `.ttf` en `dist/`). |
+
+## Inventario de la idea 3 (T012): qué usa cada diseño
+
+Búsqueda de las clases de cada módulo en `apps/web/src` (sin las pruebas), el 2026-11-30:
+
+| Módulo de CoreUI o regla propia | Dónde se usa | Decisión |
+| --- | --- | --- |
+| `tables` (`.table`, `.table-responsive`, `.table-hover`) y el `@extend` de `.tabla` del puente | Solo pantallas del personal (bandeja, auditorías, ficha del usuario, tablero, gráficos y reporte) | Pasa a `tema-personal.scss` |
+| `pagination` (`Paginacion`), `.paginacion` y `.page-link` del puente | Solo pantallas del personal (bandeja, auditorías, usuarios) | Pasa a `tema-personal.scss` |
+| `transitions` (`.fade`) | Solo el fondo del menú lateral del celular | Pasa a `tema-personal.scss` |
+| `close` (`.btn-close`) | En ninguna pantalla | Se quita |
+| `forms/form-check` | En ninguna pantalla (las casillas usan clases propias) | Se quita |
+| `helpers/text-truncation` (`.text-truncate`) | En ninguna pantalla (el nombre del usuario usa su propia regla) | Se quita |
+| `badge` y `helpers/color-bg` (`InsigniaEstado`) | También en el comprobante del trámite (público) | Se queda en `tema.scss` |
+| `card` (`.tarjeta`) | En todo el portal | Se queda |
+| `forms` (etiquetas, controles, select y validación), `buttons`, `alert`, `header` y `footer` | En todo el portal | Se quedan |
+| Utilidades | Solo `display` (`d-block`, `d-none`, `d-md-flex`, `d-md-none`) y `margin-bottom` (`mb-0`) | Se quitan las otras 14 de `_utilidades.scss` |
