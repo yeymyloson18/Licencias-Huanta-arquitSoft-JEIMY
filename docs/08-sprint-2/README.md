@@ -96,7 +96,7 @@ Cifras de la corrida del CI sobre `main` en el commit `7076895` (con la 011, la 
 | Portal (Jest + Testing Library) | **668** pruebas en 61 archivos | Job `pruebas` del CI y en local |
 | Extremo a extremo (Playwright, celular 360×740 y escritorio) | **31** casos en verde: rutas A y B, Mi perfil (011), chat de orientación (012) y diseño (013: menú por rol, modo oscuro sin destello). 15 casos se omiten a propósito: las capturas no corren en el CI y algunos casos son solo de celular o solo de escritorio | Flujo `E2E` |
 | Humo de la API (Postman y Newman) | **18** peticiones y **41** aserciones, 0 fallas | Flujo `Postman` |
-| Carga (k6) | 387,235 peticiones hasta 2,000 usuarios: p95 6 ms, 0 % de errores | Flujo `Carga Sprint 2`, [`evidencias/carga-2000-despues.txt`](evidencias/carga-2000-despues.txt) |
+| Carga (k6) | 386,712 peticiones hasta 2,000 usuarios sobre la versión final: p95 4 ms, 0 % de errores (antes, 387,235 con p95 6 ms) | Flujo `Carga Sprint 2`, [`evidencias/carga-2000-final.txt`](evidencias/carga-2000-final.txt) y [`carga-2000-despues.txt`](evidencias/carga-2000-despues.txt) |
 | Lighthouse (móvil 360×740) | Accesibilidad **100** en claro y en oscuro en las pantallas medidas, y con el chat abierto | Flujo `E2E` y [`evidencias/diseno-013/despues.md`](evidencias/diseno-013/despues.md) |
 
 **Cobertura** (pruebas unitarias; el reporte navegable está en el artefacto `cobertura` de cada
@@ -116,7 +116,7 @@ las pruebas de integración, contra PostgreSQL y Redis reales, que no cuentan en
 
 ## 6. Limitaciones conocidas
 
-- **Mediciones del flujo de carga**: ya ejecutadas (corrida 45106710381). La primera corrida mostró 13 %
+- **Mediciones del flujo de carga**: ya ejecutadas (corrida 45106710381) y repetidas sobre la versión final (corrida 46349738492, p95 4 ms, 0 % de errores). La primera corrida mostró 13 %
   de errores con 2,000 usuarios por el proxy nginx; se diagnosticó y corrigió (ver
   [atributos-de-calidad.md](atributos-de-calidad.md), EQ-01 y EQ-02).
 - **Entorno de la carga**: k6 y el sistema comparten la máquina del ejecutor. Los resultados son un piso,

@@ -1,0 +1,45 @@
+Corrida 46349738492 (GitHub Actions, rama main, commit 6faafa6: versión final del Sprint 2 con las funcionalidades 001 a 013), 2 réplicas de la API.
+Confirma sobre la versión final los resultados de la corrida 45106710381 (carga-2000-despues.txt).
+
+--- etapas
+### Carga progresiva hasta 2,000 usuarios (EQ-01)
+| Usuarios | Peticiones | p50 (ms) | p95 (ms) | p99 (ms) | Errores | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | 5246 | 1 | 4 | 4 | 0.00 % | cumple |
+| 500 | 12365 | 0 | 4 | 5 | 0.00 % | cumple |
+| 1000 | 32364 | 0 | 4 | 5 | 0.00 % | cumple |
+| 1500 | 53798 | 0 | 3 | 6 | 0.00 % | cumple |
+| 2000 | 282939 | 0 | 4 | 8 | 0.00 % | cumple |
+Total: 386712 peticiones, p95 4 ms, errores 0.00 %.
+### Catálogo con y sin Redis (50 usuarios, 1 minuto)
+| Caché | Peticiones | p50 (ms) | p95 (ms) | Errores |
+| --- | --- | --- | --- | --- |
+| con Redis | 3034 | 0 | 1 | 0.00 % |
+| sin Redis (PostgreSQL directo) | 2990 | 2 | 3 | 0.00 % |
+--- redis antes y después
+keyspace_hits:0
+keyspace_misses:3
+keyspace_hits:601393
+keyspace_misses:36
+--- recursos: máximo de CPU y memoria por contenedor
+licencias-huanta-web-1 CPU máx 14.35% memoria 26.66MiB
+licencias-huanta-api-2 CPU máx 50.35% memoria 200.3MiB
+licencias-huanta-api-1 CPU máx 50.26% memoria 189.6MiB
+licencias-huanta-postgres-1 CPU máx 12.09% memoria 53.33MiB
+licencias-huanta-redis-1 CPU máx 8.79% memoria 4.344MiB
+licencias-huanta-mailpit-1 CPU máx 3.57% memoria 7.309MiB
+nostalgic_mestorf (k6, el generador de carga) CPU máx 91.32% memoria 810.6MiB
+sweet_raman CPU máx 3.34% memoria 23.47MiB
+gracious_gagarin CPU máx 3.4% memoria 19.96MiB
+postgres {"maxActivas":2,"aciertos":"99.93%"}
+
+--- nginx: errores por tipo (ninguno)
+--- nginx: respuestas 5xx (ninguna)
+
+--- k6 (resumen)
+     checks.........................: 100.00% 386712 out of 386712
+   ✓ http_req_duration..............: avg=1.5ms   med=748.19µs p(90)=3.45ms  p(95)=4.34ms  p(99)=8.19ms   max=60.19ms
+   ✓ http_req_failed................: 0.00%   0 out of 386712
+     http_reqs......................: 386712  642.36995/s
+     iterations.....................: 336508  558.975742/s
+     vus_max........................: 2000    min=2000             max=2000

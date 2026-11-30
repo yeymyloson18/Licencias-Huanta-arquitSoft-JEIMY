@@ -678,25 +678,27 @@ Hasta entonces figuran como pendientes.
 
 ### Estado de los criterios del proyecto
 
-El plan de trabajo con la lista completa de los 16 criterios no está en el repositorio. La tabla
-muestra los criterios que el repositorio cita con su número. Las filas marcadas "por completar"
-debe llenarlas la usuaria con el nombre del criterio.
+Estos son los 16 criterios del plan de trabajo del proyecto, con su estado al cierre del Sprint 2.
+Lo que depende del servidor queda para el Sprint 3.
 
-| Criterio | Qué pide (según el repositorio)                                                         | Estado                                 | Evidencia                                                                           |
-| -------- | --------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------- |
-| 1, 2 y 3 | Casos de uso, ADR y backlog (PR #29); el 3 también cubre el esqueleto del sistema (001) | ✅ Hecho                               | `docs/03-diseno-de-software/`, ADR-001 a ADR-010, `specs/001-esqueleto-sistema/`    |
-| 4        | por completar                                                                           | —                                      | —                                                                                   |
-| 5        | Pruebas de contrato contra `openapi.yaml`                                               | ✅ Hecho                               | `docs/06-contrato-api/`, `esperarCumpleContrato` en las pruebas de integración      |
-| 6        | Pruebas de extremo a extremo                                                            | ✅ Hecho (corre en el CI)              | `tests/e2e/`, `.github/workflows/e2e.yml`                                           |
-| 7        | por completar                                                                           | —                                      | —                                                                                   |
-| 8        | Escalabilidad del portal y del backend                                                  | ✅ Hecho (medición pendiente)          | Dos réplicas con balanceo, portal estático con caché de un año; `k6.yml`            |
-| 9        | Escalabilidad de la base de datos                                                       | 🟡 Parcial                             | PgBouncer y respaldos con restauración; Patroni queda como siguiente paso (ADR-008) |
-| 10       | Dominio, DNS y CDN                                                                      | 🟡 Parcial                             | HTTPS con sslip.io y Let's Encrypt; Cloudflare espera un dominio propio (ADR-010)   |
-| 11       | Caché                                                                                   | ✅ Hecho                               | Redis (catálogo y reportes), caché del navegador por ruta en Caddy, compresión      |
-| 12       | Integración y despliegue continuos                                                      | ✅ Hecho (primer despliegue pendiente) | `ci.yml` (5 checks) y `cd.yml` con vuelta atrás                                     |
-| 13       | Pruebas de carga con k6                                                                 | ✅ Preparado (medición pendiente)      | `tests/carga/`, `k6.yml`                                                            |
-| 14       | Citado por la 001 junto con los criterios 3 y 12                                        | ✅ Hecho                               | `specs/001-esqueleto-sistema/`                                                      |
-| 15 y 16  | por completar                                                                           | —                                      | —                                                                                   |
+| Criterio | Qué pide                                     | Estado                                       | Evidencia                                                                                                                    |
+| -------- | -------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1        | Problema y requerimientos                    | ✅ Hecho                                     | `docs/01-analisis-de-sistema/` (necesidad, actores, historias, requisitos, atributos, restricciones)                         |
+| 2        | Análisis y diseño                            | ✅ Hecho                                     | `docs/03-diseno-de-software/` (casos de uso, secuencia, diseño interno) y `docs/05-modelo-de-datos/`                         |
+| 3        | Arquitectura de alto y bajo nivel            | ✅ Hecho                                     | `docs/02-arquitectura-software/`, modelo C4 en `docs/04-modelo-c4/`, ADR-001 a ADR-012                                       |
+| 4        | Desarrollo guiado por especificaciones (SDD) | ✅ Hecho                                     | `specs/` (13 funcionalidades con especificación, plan y tareas), `.specify/memory/constitution.md`                           |
+| 5        | Pruebas unitarias y de integración           | ✅ Hecho                                     | Jest y Supertest en `apps/api/test/` y `apps/web/src/`; cobertura 99.4 % en dominio y aplicación                             |
+| 6        | Pruebas de extremo a extremo                 | ✅ Hecho (corre en el CI)                    | `tests/e2e/` (Playwright, celular y escritorio), `.github/workflows/e2e.yml`                                                 |
+| 7        | Diseño de interfaz (UI/UX)                   | ✅ Hecho                                     | CoreUI con modo claro y oscuro (013, ADR-012); accesibilidad 100 en Lighthouse; `docs/08-sprint-2/evidencias/diseno-013/`    |
+| 8        | Escalabilidad del portal y del backend       | ✅ Hecho en el CI (falta en el servidor)     | Dos réplicas con balanceo y portal estático; 2,000 usuarios con 0 % de errores (`docs/08-sprint-2/atributos-de-calidad.md`)  |
+| 9        | Escalabilidad de la base de datos            | 🟡 Parcial                                   | Índices medidos con 10,000 expedientes, PgBouncer y respaldos con restauración; Patroni queda como siguiente paso (ADR-008)  |
+| 10       | Dominio, DNS y CDN                           | 🟡 Parcial                                   | HTTPS con sslip.io y Let's Encrypt preparado; Cloudflare espera un dominio propio (ADR-010)                                  |
+| 11       | Caché                                        | ✅ Hecho                                     | Redis (catálogo y reportes), caché del navegador por ruta, compresión (`docs/08-sprint-2/cache.md`)                          |
+| 12       | Integración y despliegue continuos (CI/CD)   | ✅ CI hecho; CD preparado                    | `ci.yml` (5 checks obligatorios); `cd.yml` publica las imágenes y despliega cuando el servidor tenga sus secretos (Sprint 3) |
+| 13       | Pruebas de carga con k6                      | ✅ Hecho en el CI (falta contra el servidor) | `tests/carga/`, `carga-sprint2.yml` (hasta 2,000 usuarios), `k6.yml` para el servidor                                        |
+| 14       | Código y base de datos en GitHub             | ✅ Hecho                                     | Este repositorio: código, migraciones `apps/api/prisma/migrations/`, esquema y semillas en `docs/05-modelo-de-datos/`        |
+| 15       | Informe final                                | Pendiente (issue #27)                        | Base: `docs/08-sprint-2/README.md`                                                                                           |
+| 16       | Presentación                                 | Pendiente (issue #28)                        | —                                                                                                                            |
 
 ## Cierre del Sprint 2 (funcionalidad 008)
 
