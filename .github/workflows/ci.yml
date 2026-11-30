@@ -45,6 +45,8 @@ jobs:
   pruebas:
     name: pruebas
     runs-on: ubuntu-latest
+    # Normalmente tarda unos 3 minutos; si algo se cuelga, se corta a los 20 en vez de esperar 6 horas.
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:16-alpine
@@ -98,6 +100,8 @@ jobs:
   cobertura:
     name: cobertura
     runs-on: ubuntu-latest
+    # Corre las mismas pruebas con cobertura; mismo tope por si algo se cuelga.
+    timeout-minutes: 25
     env:
       # Seguridad (002): valores FICTICIOS de .env.example, solo para las pruebas del CI.
       NODE_ENV: test
