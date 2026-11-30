@@ -19,6 +19,10 @@ export default defineConfig({
   retries: enCi ? 1 : 0,
   reporter: enCi ? [['list'], ['html', { open: 'never', outputFolder: 'informe' }]] : 'list',
   outputDir: 'resultados',
+  // 015 (T005): CAPTURAS=comparar compara con las capturas "después" de la 013. Solo lo usa
+  // capturas.spec.ts; no correr nunca con --update-snapshots (sobrescribiría esa evidencia).
+  snapshotPathTemplate: '{testDir}/../../docs/08-sprint-2/evidencias/diseno-013/despues/{arg}{ext}',
+  updateSnapshots: 'none',
   use: {
     baseURL: URL_BASE,
     locale: 'es-PE',

@@ -72,7 +72,7 @@ con ella.
 
 ## Fase 2: Base (pruebas de carga y de aspecto que usan todas las historias)
 
-- [ ] T004 [P] **Prueba primero** `tests/e2e/rendimiento.spec.ts` (contracts/carga-portal.md):
+- [X] T004 [P] **Prueba primero** `tests/e2e/rendimiento.spec.ts` (contracts/carga-portal.md):
   - **R1, red**: en `/`, `/asistente`, `/consulta` e `/ingresar`, ninguno de los JS descargados
     contiene texto exclusivo de las pantallas del personal. Se usan cadenas que solo existen en
     ellas, comprobadas en el código: "Corregir recibo" (`Auditoria.tsx`), "Asignar clave temporal"
@@ -91,7 +91,7 @@ con ella.
     - `Content-Security-Policy` igual a la de la 013 (texto exacto);
   - **R4, sin estilos ni scripts en línea**: el HTML de `/` no tiene `<style>` ni `<script>` sin
     `src`, ni atributos `style=`.
-- [ ] T005 [P] `tests/e2e/capturas.spec.ts`: modo `CAPTURAS=comparar` (research R-08):
+- [X] T005 [P] `tests/e2e/capturas.spec.ts`: modo `CAPTURAS=comparar` (research R-08):
   - mismas pantallas, proyectos y modos que "después" de la 013, sin escribir capturas nuevas;
   - `toHaveScreenshot` con `snapshotPathTemplate` hacia
     `docs/08-sprint-2/evidencias/diseno-013/despues/<modo>/<proyecto>-<pantalla>.png`;
@@ -103,6 +103,28 @@ con ella.
 
 **Punto de control**: la prueba de carga falla donde se espera y la comparación de capturas ya
 corre.
+
+**Estado al cierre de la fase 2 (2026-11-30)**, contra el portal actual en el compose aislado:
+
+- **T004 (`rendimiento.spec.ts`)**, proyecto celular: 3 pasan y 6 fallan, como se esperaba.
+  - **R1 falla** en las 4 rutas públicas: el JS descargado contiene los textos de las pantallas del
+    personal. Lo corrige la idea 1.
+  - **R2 falla**: el JS de la portada contiene el diálogo del chat antes de tocar "Pregúntanos". Lo
+    corrige la idea 2.
+  - **R3, archivos con huella, falla por un hallazgo real**: nginx manda **dos** `Cache-Control` en
+    `/assets/` (`max-age=31536000` de `expires 1y` y el de `add_header`). La caché larga funciona,
+    pero la cabecera está duplicada. Lo corrige T016.
+  - **Pasan** R3 en `/` y en `/modo-inicial.js` (`no-cache`, la CSP de la 013) y R4 (sin contenido en
+    línea).
+- **T005 (`CAPTURAS=comparar`)**: 23 de 24 capturas pasan, con menos del 1 % de píxeles distintos
+  (12 de escritorio y 11 de celular).
+  - Las de celular necesitaron `scale: 'device'`: las referencias de la 013 están a 720 px de ancho.
+  - **No pasa**: el panel del administrador en celular y en claro (más alta: 7 920 frente a 6 184 px).
+    En la revisión a ojo es una diferencia de **datos**: el compose recreado tiene más actividad
+    (33 sesiones frente a 3, y 10 eventos en "Últimos eventos" frente a 6). El diseño es igual. Se
+    acepta según la aclaración de la 015 y queda como referencia para las comparaciones siguientes.
+  - `playwright.config.ts` fija `updateSnapshots: 'none'`, para que nunca se sobrescriban las capturas
+    de la 013.
 
 ---
 
@@ -177,7 +199,9 @@ R2 y R3 en verde.
 ### Idea 4: compresión (research R-06)
 
 - [ ] T016 [US1] `apps/web/nginx.conf`: `gzip_comp_level 6` y `gzip_vary on`, con los mismos tipos.
-      La caché no cambia. Debe pasar T004 R3.
+      La política de caché no cambia, pero en `/assets/` se quita `expires 1y`, que agrega un
+      **segundo** `Cache-Control: max-age=31536000` además del de `add_header` (encontrado por T004
+      R3). Debe pasar T004 R3.
 - [ ] T017 [US1] Medir la idea 4 (portada y bandeja) y anotar en `ideas.md` el peso transferido
       antes y después.
 
