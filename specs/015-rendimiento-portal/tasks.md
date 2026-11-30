@@ -300,24 +300,50 @@ conservadas juntas.
 
 **Prueba independiente**: todas las pruebas y la comparación de capturas.
 
-- [ ] T024 [US3] **Puertas del portal** con todas las ideas conservadas, antes de la medida final:
+- [X] T024 [US3] **Puertas del portal** con todas las ideas conservadas, antes de la medida final:
   - portal (Jest, todas), incluidos `tema.test.ts` y `contraste.test.ts`;
   - lint, tipos, formato y build.
 
   Anotar el tamaño final del CSS y del JS frente a T002. Es la única corrida completa de las
   puertas del portal: T032 solo repite lo que cambia la documentación (análisis D1).
-- [ ] T025 [US3] E2E completo contra el compose aislado recreado:
+- [X] T025 [US3] E2E completo contra el compose aislado recreado:
   - `diseno.spec.ts`, incluidos sus casos (d), sin destello en los 4 casos, y (e), sin violaciones de
     la CSP;
   - `rendimiento.spec.ts`, R1 a R5;
   - el resto de los recorridos.
-- [ ] T026 [US3] `CAPTURAS=comparar` en las 24 capturas (SC-005): las que superen el 1 % se revisan
+- [X] T026 [US3] `CAPTURAS=comparar` en las 24 capturas (SC-005): las que superen el 1 % se revisan
       a ojo y se anotan en `ideas.md`, con el motivo si se aceptan. Si alguna muestra un cambio
       visible, se corrige o se descarta la idea que lo causó.
-- [ ] T027 [US3] Lighthouse del chat abierto (`lighthouse-chat.mjs --modo claro|oscuro`):
+- [X] T027 [US3] Lighthouse del chat abierto (`lighthouse-chat.mjs --modo claro|oscuro`):
       accesibilidad 1 en los dos (SC-002).
 
 **Punto de control**: nada de lo que logró la 013 se perdió.
+
+**Estado al cierre de la fase 5 (2026-11-30)**, con todas las ideas conservadas (1, 3, 4, 5 y 7), en
+el compose aislado recreado desde cero:
+
+- **T024**: Jest 688/688 en 62 archivos, con `tema.test.ts` y `contraste.test.ts`; lint, tipos,
+  formato y build en verde.
+- **Compilación frente a T002**:
+
+  | Archivo | T002 (gzip) | Ahora (gzip) |
+  | --- | --- | --- |
+  | CSS público | 19.76 KB | 16.33 KB |
+  | JS principal | 133.15 KB | 101.45 KB |
+  | CSS del área del personal | 6.11 KB | 6.61 KB (con tablas y paginación) |
+  | JS del área del personal | 15.62 KB | 15.63 KB |
+- **T025**: E2E completo, 49 en verde y 27 omitidos (capturas y casos de un solo proyecto):
+  `diseno.spec.ts` (sin destello en los 4 casos, sin violaciones de la CSP),
+  `rendimiento.spec.ts` (R1, R3, R4 y R5) y los demás recorridos.
+- **T026**: 18 de 24 capturas pasan con menos del 1 %. Las 6 que no, revisadas a ojo, difieren por
+  los **datos**, no por el diseño:
+  - la bandeja (4 capturas) tiene 7 expedientes en vez de 3, porque el E2E completo corrió antes y
+    registra expedientes nuevos (la tabla es más larga);
+  - el panel en celular (2 capturas) tiene más eventos y sesiones.
+
+  Insignias, paginación, menú lateral, colores y tipografía son los mismos.
+- **T027**: Lighthouse del chat abierto, accesibilidad **1 en claro y 1 en oscuro** (y 1 en la
+  portada).
 
 ---
 
