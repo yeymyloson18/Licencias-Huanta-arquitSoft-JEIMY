@@ -277,5 +277,47 @@ Línea base: [`evidencias/diseno-013/linea-base.md`](evidencias/diseno-013/linea
   primer cuadro salía en el modo del dispositivo. Con la aprobación de la usuaria, el script externo
   `public/modo-inicial.js` en el `<head>` aplica la elección antes del primer pintado, sin cambiar la
   CSP. El E2E lo exige. Cuesta de 1 a 3 puntos de rendimiento (medida 4).
-- **Rendimiento**: recuperar los puntos que faltan, recortando más el Sass de CoreUI.
+- **Rendimiento: recuperado en parte (015)**, ver abajo. Las pantallas públicas vuelven a su línea
+  base o la superan; la bandeja y el tablero quedan 1 y 2 puntos por debajo.
 - **CI: resuelto.** En la [corrida 45706187541](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/45706187541), el Lighthouse del chat da accesibilidad 1 en claro y en oscuro.
+
+### Rendimiento recuperado (015)
+
+La funcionalidad 015 ([`specs/015-rendimiento-portal/`](../../specs/015-rendimiento-portal/)) cambia
+solo cómo se entregan los estilos y el código del portal. No cambian el aspecto, las rutas, la
+sesión, la API ni la CSP.
+
+Cada idea se midió **por separado** y solo se conservó si mejoraba sin romper nada:
+
+- **Conservadas**:
+  - las pantallas del personal salen del paquete público;
+  - el CSS público queda solo con lo que usa;
+  - nginx comprime más (nivel 6) y deja de duplicar `Cache-Control`;
+  - `modo-inicial.js` mínimo y temprano;
+  - el CSS del área del personal, sin el módulo `nav`.
+- **Descartadas**:
+  - cargar el chat al abrirlo;
+  - pedir a la vez el diseño del área y la pantalla.
+
+Lighthouse 12.2.1 móvil 360×740, mediana de 3 corridas, compose aislado recreado; resultados tal como
+salieron:
+
+| Pantalla | Meta (línea base, antes de la 013) | Antes de la 015 (claro / oscuro) | Después de la 015 (claro / oscuro) | ¿Cumple? |
+| --- | --- | --- | --- | --- |
+| Portada | 97 | 97 / 97 | **98 / 98** | Sí |
+| Asistente | 98 | 98 / 97 | **98 / 99** | Sí |
+| Consulta | 98 | 98 / 97 | **99 / 99** | Sí |
+| Ingresar | 99 | 98 / 98 | **99 / 99** | Sí |
+| Bandeja | 98 | 95 / 95 | **97 / 97** | No (falta 1) |
+| Tablero | 98 | 95 / 94 | **96 / 96** | No (faltan 2) |
+
+- **Lo que se mantiene**: accesibilidad 100 en todas, en los dos modos, y 1 con el chat abierto;
+  CLS 0; sin destello (E2E); la misma CSP.
+- **Lo que pesa la portada**: el CSS transferido baja de 25.4 a 16.7 KB, y el JS de 158.6 a
+  111.2 KB.
+- **Por qué no llegan la bandeja y el tablero**: piden en serie el paquete principal, el módulo del
+  área del personal y el de la pantalla. Pedirlos a la vez empeoró, y meter el área en el paquete
+  principal volvería a cargar el portal público. **Queda pendiente.**
+
+Detalle: [`evidencias/rendimiento-015/despues.md`](evidencias/rendimiento-015/despues.md),
+[`antes.md`](evidencias/rendimiento-015/antes.md) e [`ideas.md`](evidencias/rendimiento-015/ideas.md).

@@ -351,7 +351,7 @@ el compose aislado recreado desde cero:
 
 **Objetivo**: evidencias "después" con el mismo método y el estado del pendiente en el informe.
 
-- [ ] T028 [US4] **Medida final completa** (quickstart, paso 5): compose aislado recreado desde cero,
+- [X] T028 [US4] **Medida final completa** (quickstart, paso 5): compose aislado recreado desde cero,
       las 6 pantallas × 2 modos con 3 corridas. Guardar
       `docs/08-sprint-2/evidencias/rendimiento-015/despues.md` con:
   - la tabla en el mismo formato que `diseno-013/despues.md`;
@@ -361,14 +361,40 @@ el compose aislado recreado desde cero:
     pantalla y modo (T001).
 
   Se anota tal como sale. Si una pantalla no llega, se dice cuánto se recuperó y por qué no más.
-- [ ] T029 [P] [US4] `docs/08-sprint-2/README.md` §10: actualizar la tabla antes y después y marcar
+- [X] T029 [P] [US4] `docs/08-sprint-2/README.md` §10: actualizar la tabla antes y después y marcar
       el pendiente de rendimiento como resuelto, o decir lo que queda y por qué.
-- [ ] T030 [P] [US4] ADR-012 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`: una
+- [X] T030 [P] [US4] ADR-012 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`: una
       nota si cambió cómo se carga CoreUI o el portal (CSS repartido entre el portal público y el área
       del personal, pantallas con carga diferida, chat al abrirlo). Actualizar la consecuencia de
       rendimiento con los números finales.
-- [ ] T031 [P] [US4] `README.md` (sección "Diseño del portal") y `contracts/carga-portal.md`: reflejar
+- [X] T031 [P] [US4] `README.md` (sección "Diseño del portal") y `contracts/carga-portal.md`: reflejar
       lo que quedó, por ejemplo qué descarga cada ruta.
+
+**Estado al cierre de la fase 6 (2026-11-30)**:
+
+- **T028**: `despues.md`, con la medida final real (compose recreado, 3 corridas, claro y oscuro):
+
+  | Pantalla | Meta | Resultado (claro / oscuro) |
+  | --- | --- | --- |
+  | Portada | 97 | 98 / 98 |
+  | Asistente | 98 | 98 / 99 |
+  | Consulta | 98 | 99 / 99 |
+  | Ingresar | 99 | 99 / 99 |
+  | Bandeja | 98 | **97 / 97** |
+  | Tablero | 98 | **96 / 96** |
+
+  - **SC-001**: se cumple en 4 de 6 pantallas. La bandeja y el tablero no llegan: recuperaron 2
+    puntos, y la causa está anotada (descargas en serie del área del personal).
+  - **SC-002 a SC-007**: se cumplen. Accesibilidad 100, chat 1, sin destello, CLS 0, capturas
+    revisadas, misma CSP y CSS público de 16.7 KB transferidos.
+- **T029**: informe del sprint §10, con la subsección "Rendimiento recuperado (015)" y el pendiente
+  de rendimiento marcado como recuperado en parte.
+- **T030**: nota en el ADR-012 sobre cómo se carga CoreUI ahora, con los números finales.
+- **T031**:
+  - `README.md`: sección "Rendimiento del portal (funcionalidad 015)";
+  - `contracts/carga-portal.md`: corregido con lo que quedó. El chat sigue en el paquete principal
+    (idea 2 descartada), y el diseño del área y la pantalla se descargan en serie (idea 6
+    descartada).
 
 ---
 
