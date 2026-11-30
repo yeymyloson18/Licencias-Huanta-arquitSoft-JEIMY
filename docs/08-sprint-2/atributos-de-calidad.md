@@ -55,6 +55,22 @@ Resultado de la corrida 45106710381 (GitHub Actions, 4 procesadores y 15 GiB, 2 
 
 Total: **387,235 peticiones en 10 minutos, p95 6 ms, 0 % de errores** (k6: 100 % de comprobaciones).
 
+**Confirmación sobre la versión final** (corrida 46349738492, `main` en el commit 6faafa6, con las
+funcionalidades 001 a 013: panel del administrador, chat de orientación y diseño CoreUI incluidos;
+evidencia en [`evidencias/carga-2000-final.txt`](evidencias/carga-2000-final.txt)):
+
+| Usuarios | Peticiones | p50 (ms) | p95 (ms) | p99 (ms) | Errores | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| 100 | 5,246 | 1 | 4 | 4 | 0.00 % | cumple |
+| 500 | 12,365 | 0 | 4 | 5 | 0.00 % | cumple |
+| 1,000 | 32,364 | 0 | 4 | 5 | 0.00 % | cumple |
+| 1,500 | 53,798 | 0 | 3 | 6 | 0.00 % | cumple |
+| 2,000 | 282,939 | 0 | 4 | 8 | 0.00 % | cumple |
+
+Total: **386,712 peticiones, p95 4 ms, 0 % de errores**, sin respuestas 5xx en nginx. Cada réplica de
+la API llegó a 50 % de CPU y 200 MiB; PostgreSQL 12 % con 2 conexiones activas como máximo; Redis 9 %.
+Las funcionalidades agregadas después de la primera medición no empeoraron el rendimiento.
+
 **Recursos en el pico** (máximo durante la carga): cada réplica de la API 64 % de CPU y 210 MiB;
 nginx 18 % y 26 MiB; PostgreSQL 14 % y 52 MiB con **2 conexiones activas como máximo**; Redis 10 % y
 5 MiB. k6 usó 107 % de CPU (más de un procesador) en la misma máquina.
