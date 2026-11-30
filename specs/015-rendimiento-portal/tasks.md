@@ -256,23 +256,40 @@ desde su primer pintado.
 **Prueba independiente**: medida parcial de la bandeja y el tablero; `rendimiento.spec.ts` R5 en
 verde.
 
-- [ ] T021 [US2] **Prueba primero** `tests/e2e/rendimiento.spec.ts` R5 (FR-007): al entrar a
+- [X] T021 [US2] **Prueba primero** `tests/e2e/rendimiento.spec.ts` R5 (FR-007): al entrar a
       `/personal/tablero` con sesión, en el primer cuadro con contenido del área del personal el menú
       lateral ya tiene su ancho final, sin cambios de diseño (`layout-shift`) por la llegada de su
       CSS. Se mide con un `PerformanceObserver` desde el script de inicio de la página.
-- [ ] T022 [US2] **Sin cascada al entrar al área del personal**: al resolverse una ruta del
+- [X] T022 [US2] **Sin cascada al entrar al área del personal**: al resolverse una ruta del
       personal, se piden **a la vez** el módulo del diseño (`DisenoPersonal`) y el de la pantalla, no
       uno después del otro. Se hace en `paginas/cargadores.ts`: el cargador de cada pantalla también
       inicia la carga del diseño.
   - **Prueba (Jest)**: al montar `/personal/tablero`, los dos cargadores se llaman antes de que se
     resuelva ninguno.
-- [ ] T023 [US2] Medir la bandeja y el tablero (en los dos modos) con las ideas conservadas hasta
+- [X] T023 [US2] Medir la bandeja y el tablero (en los dos modos) con las ideas conservadas hasta
       aquí y anotar en `ideas.md`. Si alguna no llega a 98, anotar qué falta (por ejemplo, el CSS del
       área del personal o el JS de la pantalla) y evaluar el recorte de `tema-personal.scss` con la
       misma regla.
 
 **Punto de control**: las pantallas del personal se ven completas desde el primer cuadro, y su
 medida está anotada.
+
+**Estado al cierre de la fase 4 (2026-11-30)**: detalle en
+`docs/08-sprint-2/evidencias/rendimiento-015/ideas.md`, tal como salió.
+
+- **Medida de partida de la fase**: bandeja 96/96 y tablero 96/96.
+- **T021 (R5)**: la prueba ya pasaba antes de cualquier cambio. Vite aplica el CSS de un módulo
+  diferido antes de montarlo, así que queda como protección (FR-007).
+- **T022 (sin cascada)**: **descartada**. El tablero bajó a 95/95 y el LCP empeoró. Se revirtieron el
+  código y sus pruebas; la de la cascada sí fallaba sin el cambio.
+- **T023 (sin el módulo `nav` en `tema-personal.scss`)**: **conservada**. Bandeja 96/97 y tablero
+  96/96; CSS del área de 7.50 a 6.61 KB gzip. Capturas iguales (el panel difiere solo por los datos).
+- **Meta de 98**: ni la bandeja ni el tablero llegan. Falta una descarga menos antes del primer
+  contenido: el paquete principal, el diseño del área y la pantalla van en serie (FCP de unos 2.1 s
+  frente a 1.66 s en las públicas). Meter el área en el paquete principal lo evitaría, pero va
+  contra FR-003 y SC-007. Queda como pendiente.
+- **Pruebas**: Jest 688/688; E2E completo 49 en verde (R5, sin destello, CSP); lint, tipos, formato y
+  build en verde.
 
 ---
 

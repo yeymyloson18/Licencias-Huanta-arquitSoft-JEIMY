@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { ingresar } from './apoyo/sistema';
 
 // Carga del portal (015, contracts/carga-portal.md; tasks T004). Casos R1, R3 y R4: R2 se quitó al
 // descartar la idea 2, y R5 llega con la historia 2. Los nombres R1… no se mezclan con las letras
@@ -113,4 +114,46 @@ test('R4. La página no trae estilos ni scripts en línea (FR-008)', async ({ re
   expect(html).not.toMatch(/\sstyle\s*=/i);
   // Los dos scripts que sí tiene son externos: el de modo inicial y el del portal.
   expect(html.match(/<script[^>]*\ssrc=/gi)?.length).toBe(2);
+});
+
+test('R5. El área del personal se ve completa desde su primer cuadro (FR-007, SC-004)', async ({
+  page,
+}) => {
+  await ingresar(page, 'JEFATURA');
+  // Desde antes de cualquier script: el ancho del menú lateral en el primer cuadro en que existe y
+  // la suma de los desplazamientos del diseño.
+  await page.addInitScript(() => {
+    const ventana = window as unknown as { __primerAncho?: number; __cls: number };
+    ventana.__cls = 0;
+    new PerformanceObserver((lista) => {
+      for (const entrada of lista.getEntries() as unknown as { value: number }[]) {
+        ventana.__cls += entrada.value;
+      }
+    }).observe({ type: 'layout-shift', buffered: true });
+    const mirar = () => {
+      const menu = document.querySelector<HTMLElement>('.sidebar');
+      if (menu) {
+        ventana.__primerAncho = menu.getBoundingClientRect().width;
+        return;
+      }
+      requestAnimationFrame(mirar);
+    };
+    requestAnimationFrame(mirar);
+  });
+
+  await page.goto('/personal/tablero');
+  await page.getByRole('heading', { level: 1, name: 'Tablero' }).waitFor();
+  await page.waitForLoadState('networkidle');
+  const { primerAncho, anchoFinal, cls } = await page.evaluate(() => {
+    const ventana = window as unknown as { __primerAncho?: number; __cls: number };
+    return {
+      primerAncho: ventana.__primerAncho,
+      anchoFinal: document.querySelector<HTMLElement>('.sidebar')?.getBoundingClientRect().width,
+      cls: ventana.__cls,
+    };
+  });
+
+  expect(primerAncho).toBeDefined();
+  expect(primerAncho).toBe(anchoFinal);
+  expect(cls).toBeLessThanOrEqual(0.02);
 });

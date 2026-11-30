@@ -22,6 +22,10 @@ Punto de partida: [`antes.md`](antes.md).
 | 4. Compresión de nginx (R-06, T016–T017) | Portada, bandeja | Portada 98/98; bandeja 96/95 (idea 3) | **Portada 99/99; bandeja 97/97** | **Conservada** | `gzip_comp_level 6` (antes 1) y `gzip_vary on`; además, sin `expires 1y`, que duplicaba `Cache-Control` en `/assets/` (T004 R3 ahora en verde). Transferido en la portada: CSS 21.2 → 16.7 KB, JS 131.5 → 111.8 KB; FCP 1.81 → 1.66 s, LCP 2.11 → 1.96 s. Bandeja: FCP 2.17 → 1.98 s. Accesibilidad 100, CLS 0. **Salvedad**: el cambio es de nginx (el compose medido y el que usa CI); producción sirve con Caddy (`encode zstd gzip`, con sus propios niveles), donde la ganancia puede ser distinta. |
 | 5. `modo-inicial.js` mínimo y temprano (R-05, T018–T019) | Portada, ingresar | Portada 99/99 (idea 4); ingresar 98/98 (idea 3, sin medir tras la idea 4) | **Portada 99/99; ingresar 99/99** | **Conservada, sin efecto medible propio** | La portada no cambia (FCP 1.66 s en las dos medidas). El ingreso llega a 99, pero no se midió después de la idea 4, así que esa subida **no se puede atribuir** a esta idea. Se conserva porque no daña (research R-05): el script baja de 992 a 294 bytes y va justo después de `<meta charset>`. No va antes porque el charset tiene que declararse primero; es una diferencia con T018, que decía "primer hijo". El caso sin destello sigue en verde en los 4 casos; CSP sin violaciones; accesibilidad 100; CLS 0. |
 | Fuentes (R-07, T020) | — | — | — | **Sin efecto** | El portal usa la pila tipográfica del sistema: la compilación no descarga fuentes (no hay archivos `.woff`, `.woff2` ni `.ttf` en `dist/`). |
+| Fase 4, medida de partida | Bandeja, tablero | — | **Bandeja 96/96; tablero 96/96** | — | Código de la fase 3 (ideas 1, 3, 4 y 5), compose recreado. FCP de 2.12 a 2.14 s y LCP 2.29 s; CLS 0. La bandeja había dado 97/97 al medir la idea 4: variación entre medidas. |
+| T021 (R5): el área del personal completa desde el primer cuadro | Tablero (E2E) | — | — | **Prueba agregada** | Ya pasaba antes de cualquier cambio: Vite aplica el CSS de un módulo diferido antes de montarlo, así que el menú lateral nunca se vio sin estilo. Queda como protección contra un retroceso (FR-007). |
+| 6. Sin cascada al entrar al área del personal (T022) | Bandeja, tablero | 96/96, 96/96 | **96/96, 95/95** | **Descartada** | El tablero **baja** 1 punto en los dos modos y el LCP empeora (bandeja 2.29 → 2.42 s, tablero 2.29 → 2.52 s). Mi lectura (no se midió aparte): pedir la pantalla en paralelo hace que su descarga compita con la del diseño y el paquete principal en la red lenta simulada. Se revirtieron el código (`precargarPantalla`, `cargadorDe` y `cargarDisenoPersonal`) y sus pruebas (`Aplicacion.cascada.test.tsx`, que fallaba sin el cambio, y `cargadores.test.ts`). |
+| 7. Sin el módulo `nav` en `tema-personal.scss` (T023) | Bandeja, tablero | 96/96, 96/96 | **96/97, 96/96** | **Conservada** | Sube la bandeja en oscuro (+1) y nada baja. El portal solo usa `.nav-item` y `.nav-link` dentro del menú lateral, que estiliza el módulo `sidebar`; el `nav` traía pestañas y pills sin uso. CSS del área: 7.50 → 6.61 KB gzip (24.8 → 24.0 KB transferidos). Capturas de la bandeja y el tablero con menos del 1 % (el panel difiere solo por los datos, igual que en la fase 3); E2E de diseño y R5 en verde. |
 
 ## Inventario de la idea 3 (T012): qué usa cada diseño
 
@@ -39,3 +43,19 @@ Búsqueda de las clases de cada módulo en `apps/web/src` (sin las pruebas), el 
 | `card` (`.tarjeta`) | En todo el portal | Se queda |
 | `forms` (etiquetas, controles, select y validación), `buttons`, `alert`, `header` y `footer` | En todo el portal | Se quedan |
 | Utilidades | Solo `display` (`d-block`, `d-none`, `d-md-flex`, `d-md-none`) y `margin-bottom` (`mb-0`) | Se quitan las otras 14 de `_utilidades.scss` |
+
+## Por qué la bandeja y el tablero no llegan a 98 (fase 4)
+
+Con todas las ideas conservadas: **bandeja 96/97 y tablero 96/96**, frente a una meta de 98.
+
+- **Una descarga más antes del primer contenido**: las pantallas del personal piden el paquete
+  principal, después el módulo del área (`DisenoPersonal`, con su CSS) y después el de la pantalla.
+  El FCP queda en 2.11 a 2.13 s, frente a 1.66 s en las públicas.
+- **Pedir la pantalla en paralelo empeoró** (idea 6, descartada): en la red simulada, las descargas
+  compiten entre sí.
+- **Meter el área del personal en el paquete principal** quitaría esa descarga, pero volvería a
+  cargar el portal público con el código y los estilos del personal, contra FR-003 y SC-007. No se
+  hizo.
+- **El CSS del área** ya es solo lo que usa (idea 7): 6.61 KB gzip.
+
+Queda registrado como pendiente.
