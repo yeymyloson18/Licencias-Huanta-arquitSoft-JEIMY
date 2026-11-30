@@ -1,0 +1,297 @@
+# Tareas: Recuperar el rendimiento del portal después del diseño con CoreUI (015)
+
+**Entrada**: documentos de `specs/015-rendimiento-portal/` (plan.md, spec.md, research.md,
+data-model.md, contracts/carga-portal.md y quickstart.md).
+
+**Pruebas**: obligatorias (constitución, principio V; FR-012). Las pruebas van antes de su
+implementación y deben fallar primero.
+
+**Regla de cada idea** (research R-10): se implementa con su prueba, se mide **por separado** en
+las pantallas que afecta (claro y oscuro, 3 corridas) y se anota en
+`docs/08-sprint-2/evidencias/rendimiento-015/ideas.md`. Se **conserva** solo si:
+
+- sube la mediana en al menos una pantalla y ninguna baja más de 1 punto;
+- la accesibilidad sigue en 100 y el CLS en 0.02 o menos;
+- el caso sin destello y la CSP siguen en verde.
+
+Si no se conserva, **se revierten el código y su prueba** y queda anotada con su medida.
+
+**Nombres de los casos E2E** (análisis I1): los de `tests/e2e/rendimiento.spec.ts` se llaman **R1 a
+R5**. Las letras **(a) a (g)** son siempre las de `tests/e2e/diseno.spec.ts`, de la 013.
+
+**Formato**: `[ID] [P?] [Historia] Descripción`. `[P]` = puede ir en paralelo (archivos distintos,
+sin dependencias pendientes).
+
+## Fase 1: Preparación (medir antes de cambiar)
+
+- [ ] T001 `tests/e2e/apoyo/lighthouse-medida.mjs` (research R-01):
+  - opción `--pantallas portada,asistente,...` para medir solo esas, una a la vez, con el mismo
+    método; sin la opción mide las 6, como hoy;
+  - **análisis C1**: columnas nuevas con la mediana de **CLS**, **FCP** y **LCP** de cada pantalla y
+    modo (`cumulative-layout-shift`, `first-contentful-paint` y `largest-contentful-paint`). Sin
+    ellas, SC-004 no se puede verificar en todas las pantallas.
+
+  Comprobar con una corrida de `--pantallas portada --corridas 1` que la salida tiene solo esa fila
+  por modo y trae las columnas nuevas.
+- [ ] T002 **Línea base de la 015** (FR-001), antes de cambiar código del portal, según el
+      quickstart (pasos 0 y 1):
+  - bajar el compose de desarrollo;
+  - recrear el aislado desde cero;
+  - medir las 6 pantallas × 2 modos con 3 corridas;
+  - guardar `docs/08-sprint-2/evidencias/rendimiento-015/antes.md`, con la fecha y el tamaño de la
+    compilación (`npm run build -w apps/web`).
+
+  Se anota tal como sale.
+- [ ] T003 [P] `docs/08-sprint-2/evidencias/rendimiento-015/ideas.md`: tabla vacía con las
+      columnas de data-model.md (idea, pantallas, antes, después, decisión y motivo).
+
+**Punto de control**: la línea base de la 015 está guardada. Desde aquí, cada cambio se compara
+con ella.
+
+---
+
+## Fase 2: Base (pruebas de carga y de aspecto que usan todas las historias)
+
+- [ ] T004 [P] **Prueba primero** `tests/e2e/rendimiento.spec.ts` (contracts/carga-portal.md):
+  - **R1, red**: en `/`, `/asistente`, `/consulta` e `/ingresar`, ninguno de los JS descargados
+    contiene texto exclusivo de las pantallas del personal. Se usan cadenas que solo existen en
+    ellas, comprobadas en el código: "Corregir recibo" (`Auditoria.tsx`), "Asignar clave temporal"
+    (`FichaUsuario.tsx` y `FormularioUsuario.tsx`), "Registra el pago de una esquela" (`Caja.tsx`) y
+    "Expedientes por estado" (`Tablero.tsx`). Si alguna cadena cambia, se busca otra que exista solo en
+    esa pantalla (análisis A1). Hoy **falla**: todas van en el paquete principal.
+
+    **Análisis C2 (SC-007)**: en esas rutas tampoco se pide ningún CSS aparte del principal
+    (`index-*.css`), y ningún CSS descargado contiene reglas propias del área del personal
+    (`.sidebar`, `.breadcrumb`, `.diseno-personal`);
+  - **R2, chat**: en `/`, ningún JS descargado contiene "Escriba su pregunta" hasta tocar
+    "Pregúntanos". Después de tocarlo, el diálogo se abre con el foco en el campo. Hoy **falla**;
+  - **R3, cabeceras**:
+    - CSS y JS de `/assets/` con `Content-Encoding: gzip` y `Cache-Control` de un año e `immutable`;
+    - `/` y `/modo-inicial.js` con `no-cache`;
+    - `Content-Security-Policy` igual a la de la 013 (texto exacto);
+  - **R4, sin estilos ni scripts en línea**: el HTML de `/` no tiene `<style>` ni `<script>` sin
+    `src`, ni atributos `style=`.
+- [ ] T005 [P] `tests/e2e/capturas.spec.ts`: modo `CAPTURAS=comparar` (research R-08):
+  - mismas pantallas, proyectos y modos que "después" de la 013, sin escribir capturas nuevas;
+  - `toHaveScreenshot` con `snapshotPathTemplate` hacia
+    `docs/08-sprint-2/evidencias/diseno-013/despues/<modo>/<proyecto>-<pantalla>.png`;
+  - `maxDiffPixelRatio: 0.01`, página completa;
+  - no corre en CI.
+
+  Correrlo una vez contra el código actual y anotar qué capturas ya superan el 1 % (por ejemplo,
+  por las fechas de los datos de demostración): son la referencia para la revisión a ojo.
+
+**Punto de control**: la prueba de carga falla donde se espera y la comparación de capturas ya
+corre.
+
+---
+
+## Fase 3: Historia de usuario 1 - El ciudadano ve el portal público tan rápido como antes (Prioridad: P1) 🎯 MVP
+
+**Objetivo**: portada ≥ 97, asistente ≥ 98, consulta ≥ 98 e ingresar ≥ 99, en claro y en oscuro.
+
+**Prueba independiente**: medida parcial de las 4 pantallas públicas y `rendimiento.spec.ts` R1,
+R2 y R3 en verde.
+
+### Idea 1: pantallas del personal fuera del paquete público (research R-02)
+
+- [ ] T006 [US1] **Prueba primero** (Jest): `apps/web/src/Aplicacion.carga.test.tsx`.
+  - Montar `/personal/caja` con sesión de CAJA y comprobar que la pantalla aparece con `findBy…`.
+  - **Técnica (análisis A2)**: `paginas/cargadores.ts` exporta una función de carga por pantalla
+    (por ejemplo, `cargarCaja = () => import('./personal/Caja')`), y `Aplicacion.tsx` la usa con
+    `React.lazy`. La prueba envuelve el módulo con `jest.mock('./paginas/cargadores', …)`,
+    reemplazando cada función por un `jest.fn` que llama a la real, y comprueba:
+    - montar `/` no llama a ningún cargador del personal;
+    - montar `/personal/caja` llama a `cargarCaja` una vez y la pantalla aparece.
+  - Lo mismo para `/admin` (`cargarPanel`) y `/perfil` (`cargarMiPerfil`).
+- [ ] T007 [US1] `apps/web/src/Aplicacion.tsx`: las pantallas de `/admin/*`, `/personal/*`,
+      `/perfil` y `/cambiar-clave` con `React.lazy`, en un cargador por pantalla
+      (`paginas/cargadores.ts`). Sin cambiar las rutas, `RutaProtegida` ni los `Suspense` actuales:
+  - en el área del personal, dentro del de `DisenoPersonal`;
+  - `/cambiar-clave`, con un `Suspense` en el diseño público.
+
+  Las pruebas existentes que montan pantallas del personal siguen en verde: si alguna usaba
+  `getBy…` justo después de montar, pasa a `findBy…` con su justificación. `jest.setup.ts` precarga
+  los módulos diferidos nuevos, como hizo la 013 con `DisenoPersonal`. Deben pasar T004 R1 y T006.
+- [ ] T008 [US1] Medir la idea 1 (portada, asistente, consulta e ingresar, en los dos modos) y
+      anotar en `ideas.md` si se conserva o se descarta.
+
+### Idea 2: el chat se carga al abrirlo (research R-03)
+
+- [ ] T009 [US1] **Prueba primero** (Jest), en `componentes/orientacion/BotonPreguntanos.test.tsx`:
+  - al tocar "Pregúntanos", el diálogo aparece (con `findBy…`) y el foco va al campo;
+  - mientras el módulo carga, el botón tiene `aria-busy="true"`;
+  - al pasar el puntero o al enfocar el botón, se pide el módulo (espiar el cargador).
+
+  Las pruebas de la 012 (`BotonPreguntanos`, `ChatOrientacion` y `MontajeOrientacion`) se mantienen
+  sin borrar afirmaciones; si alguna espera el diálogo de inmediato, pasa a `findBy…` con su
+  justificación.
+- [ ] T010 [US1] `componentes/orientacion/BotonPreguntanos.tsx`: `ChatOrientacion` con
+      `React.lazy`, precargado al pasar el puntero o al enfocar. El `<dialog>` nativo, su lógica, la
+      conversación en memoria y los textos no cambian. Deben pasar T004 R2, T009 y el E2E del chat
+      (`orientacion.spec.ts`).
+- [ ] T011 [US1] Medir la idea 2 (portada, asistente y consulta; ingresar no tiene chat) y la
+      accesibilidad del chat abierto en los dos modos (`lighthouse-chat.mjs`, que debe seguir en 1).
+      Anotar en `ideas.md`.
+
+### Idea 3: CSS del portal público solo con lo que usa (research R-04)
+
+- [ ] T012 [US1] Inventario, en `ideas.md`: por cada módulo de CoreUI de `tema.scss`, de
+      `_utilidades.scss` y de `_puente.scss`, en qué pantallas públicas y del personal aparecen sus
+      clases (búsqueda en `apps/web/src`). Lista de lo que pasa a `tema-personal.scss` y de lo que no
+      usa nadie.
+- [ ] T013 [US1] **Prueba primero**, ampliando `apps/web/src/estilos/tema.test.ts`:
+  - `tema.scss` compilado **no** contiene las reglas que pasan al área del personal (por ejemplo,
+    `.pagination` y `.page-link`, si el inventario lo confirma);
+  - `tema-personal.scss` compilado **sí** las contiene;
+  - siguen las comprobaciones actuales: los dos bloques oscuros, los colores y nada externo.
+- [ ] T014 [US1] Mover y recortar según el inventario, en `tema.scss`, `tema-personal.scss`,
+      `_utilidades.scss`, `_puente.scss` y `_modo-oscuro.scss`:
+  - los `@extend` del puente que apuntan a módulos movidos pasan a `tema-personal.scss`;
+  - sin cambiar ninguna clase en las pantallas.
+
+  Deben pasar T013, `contraste.test.ts` y todas las pruebas del portal.
+- [ ] T015 [US1] Medir la idea 3 (las 4 pantallas públicas y, por el CSS movido, la bandeja y el
+      tablero) y correr `CAPTURAS=comparar` en las pantallas afectadas. Anotar en `ideas.md`.
+
+### Idea 4: compresión (research R-06)
+
+- [ ] T016 [US1] `apps/web/nginx.conf`: `gzip_comp_level 6` y `gzip_vary on`, con los mismos tipos.
+      La caché no cambia. Debe pasar T004 R3.
+- [ ] T017 [US1] Medir la idea 4 (portada y bandeja) y anotar en `ideas.md` el peso transferido
+      antes y después.
+
+### Idea 5: `modo-inicial.js` mínimo y temprano (research R-05)
+
+- [ ] T018 [US1] `apps/web/public/modo-inicial.js` en menos de 300 bytes, sin comentarios largos
+      (la explicación pasa a `index.html` y a la documentación). En `apps/web/index.html`, el
+      `<script src="/modo-inicial.js">` va como **primer** hijo del `<head>`, antes de los `<meta>`.
+      Siguen sin `async` ni `defer`. Deben pasar `sesion/modo-inicial.test.ts` y
+      `diseno.spec.ts` (d), sin destello.
+- [ ] T019 [US1] Medir la idea 5 (portada e ingresar) y anotar en `ideas.md`.
+- [ ] T020 [US1] Evaluar **fuentes** (research R-07): confirmar que la compilación no descarga
+      fuentes y anotarlo en `ideas.md` como "sin efecto".
+
+**Punto de control**: las ideas conservadas pasan todas las pruebas, y la medida parcial de las
+pantallas públicas está anotada.
+
+---
+
+## Fase 4: Historia de usuario 2 - El personal trabaja en su área sin esperas extra (Prioridad: P2)
+
+**Objetivo**: bandeja ≥ 98 y tablero ≥ 98, en claro y en oscuro, y el área del personal completa
+desde su primer pintado.
+
+**Prueba independiente**: medida parcial de la bandeja y el tablero; `rendimiento.spec.ts` R5 en
+verde.
+
+- [ ] T021 [US2] **Prueba primero** `tests/e2e/rendimiento.spec.ts` R5 (FR-007): al entrar a
+      `/personal/tablero` con sesión, en el primer cuadro con contenido del área del personal el menú
+      lateral ya tiene su ancho final, sin cambios de diseño (`layout-shift`) por la llegada de su
+      CSS. Se mide con un `PerformanceObserver` desde el script de inicio de la página.
+- [ ] T022 [US2] **Sin cascada al entrar al área del personal**: al resolverse una ruta del
+      personal, se piden **a la vez** el módulo del diseño (`DisenoPersonal`) y el de la pantalla, no
+      uno después del otro. Se hace en `paginas/cargadores.ts`: el cargador de cada pantalla también
+      inicia la carga del diseño.
+  - **Prueba (Jest)**: al montar `/personal/tablero`, los dos cargadores se llaman antes de que se
+    resuelva ninguno.
+- [ ] T023 [US2] Medir la bandeja y el tablero (en los dos modos) con las ideas conservadas hasta
+      aquí y anotar en `ideas.md`. Si alguna no llega a 98, anotar qué falta (por ejemplo, el CSS del
+      área del personal o el JS de la pantalla) y evaluar el recorte de `tema-personal.scss` con la
+      misma regla.
+
+**Punto de control**: las pantallas del personal se ven completas desde el primer cuadro, y su
+medida está anotada.
+
+---
+
+## Fase 5: Historia de usuario 3 - Nada de lo logrado se pierde (Prioridad: P1)
+
+**Objetivo**: accesibilidad 100, sin destello, la misma CSP y el mismo aspecto, con todas las ideas
+conservadas juntas.
+
+**Prueba independiente**: todas las pruebas y la comparación de capturas.
+
+- [ ] T024 [US3] **Puertas del portal** con todas las ideas conservadas, antes de la medida final:
+  - portal (Jest, todas), incluidos `tema.test.ts` y `contraste.test.ts`;
+  - lint, tipos, formato y build.
+
+  Anotar el tamaño final del CSS y del JS frente a T002. Es la única corrida completa de las
+  puertas del portal: T032 solo repite lo que cambia la documentación (análisis D1).
+- [ ] T025 [US3] E2E completo contra el compose aislado recreado:
+  - `diseno.spec.ts`, incluidos sus casos (d), sin destello en los 4 casos, y (e), sin violaciones de
+    la CSP;
+  - `rendimiento.spec.ts`, R1 a R5;
+  - el resto de los recorridos.
+- [ ] T026 [US3] `CAPTURAS=comparar` en las 24 capturas (SC-005): las que superen el 1 % se revisan
+      a ojo y se anotan en `ideas.md`, con el motivo si se aceptan. Si alguna muestra un cambio
+      visible, se corrige o se descarta la idea que lo causó.
+- [ ] T027 [US3] Lighthouse del chat abierto (`lighthouse-chat.mjs --modo claro|oscuro`):
+      accesibilidad 1 en los dos (SC-002).
+
+**Punto de control**: nada de lo que logró la 013 se perdió.
+
+---
+
+## Fase 6: Historia de usuario 4 - El resultado queda medido y documentado con honestidad (Prioridad: P2)
+
+**Objetivo**: evidencias "después" con el mismo método y el estado del pendiente en el informe.
+
+- [ ] T028 [US4] **Medida final completa** (quickstart, paso 5): compose aislado recreado desde cero,
+      las 6 pantallas × 2 modos con 3 corridas. Guardar
+      `docs/08-sprint-2/evidencias/rendimiento-015/despues.md` con:
+  - la tabla en el mismo formato que `diseno-013/despues.md`;
+  - la comparación pantalla por pantalla con la línea base de la 013 y con `antes.md` de la 015;
+  - el peso descargado;
+  - el criterio de SC-001 a SC-007 con su resultado, con SC-004 tomado de la columna CLS de cada
+    pantalla y modo (T001).
+
+  Se anota tal como sale. Si una pantalla no llega, se dice cuánto se recuperó y por qué no más.
+- [ ] T029 [P] [US4] `docs/08-sprint-2/README.md` §10: actualizar la tabla antes y después y marcar
+      el pendiente de rendimiento como resuelto, o decir lo que queda y por qué.
+- [ ] T030 [P] [US4] ADR-012 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`: una
+      nota si cambió cómo se carga CoreUI o el portal (CSS repartido entre el portal público y el área
+      del personal, pantallas con carga diferida, chat al abrirlo). Actualizar la consecuencia de
+      rendimiento con los números finales.
+- [ ] T031 [P] [US4] `README.md` (sección "Diseño del portal") y `contracts/carga-portal.md`: reflejar
+      lo que quedó, por ejemplo qué descarga cada ruta.
+
+---
+
+## Fase 7: Cierre
+
+- [ ] T032 **Cierre** (análisis D1: no repite T024):
+  - `npm run formato`, porque la fase 6 cambia documentación;
+  - si después de T024 cambió algo de código, lint, tipos y `npm test -w apps/web` otra vez;
+  - las de la API, una sola vez, que deben seguir igual: `npm run cobertura` y
+    `npm run regla-dependencia`.
+
+  Bajar el compose aislado (`down -v`). Marcar las tareas con `[X]` y hacer el commit de cierre, sin
+  push.
+
+---
+
+## Dependencias y orden de ejecución
+
+- **Fase 1** (T001 a T003): sin dependencias. **T002 va antes de cualquier cambio del portal.**
+- **Fase 2** (T004 y T005): depende de T001 y T002 (medida y compose listos).
+- **Fase 3**: las ideas van en orden (1 → 2 → 3 → 4 → 5), porque cada una se mide sobre las
+  conservadas antes. Dentro de cada idea: la prueba, la implementación y la medida.
+- **Fase 4**: depende de la idea 1 (T007), porque T022 usa los cargadores.
+- **Fase 5**: depende de las fases 3 y 4.
+- **Fase 6**: depende de la fase 5.
+- **Fase 7**: al final.
+
+### Oportunidades en paralelo
+
+- T003 en paralelo con T001 y T002.
+- T004 y T005 en paralelo (archivos distintos).
+- T029, T030 y T031 en paralelo.
+- Las medidas **no** van en paralelo: se mide una pantalla a la vez, por la memoria.
+
+## Estrategia de implementación
+
+1. **MVP (historias 1 y 3)**: las ideas 1 y 2 (JS público) y la verificación de la fase 5 bastan para
+   ver si el portal público vuelve a su línea base sin perder nada.
+2. **Después**: las ideas 3 a 5 (CSS, compresión y script) y la historia 2 (área del personal).
+3. **Al final**: la historia 4 (medida y documentación), siempre con los resultados reales.
