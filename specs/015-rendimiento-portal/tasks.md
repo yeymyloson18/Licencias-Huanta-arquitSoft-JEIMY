@@ -400,7 +400,7 @@ el compose aislado recreado desde cero:
 
 ## Fase 7: Cierre
 
-- [ ] T032 **Cierre** (análisis D1: no repite T024):
+- [X] T032 **Cierre** (análisis D1: no repite T024):
   - `npm run formato`, porque la fase 6 cambia documentación;
   - si después de T024 cambió algo de código, lint, tipos y `npm test -w apps/web` otra vez;
   - las de la API, una sola vez, que deben seguir igual: `npm run cobertura` y
@@ -410,6 +410,19 @@ el compose aislado recreado desde cero:
   push.
 
 ---
+
+**Estado al cierre de la fase 7 (2026-11-30)**:
+
+- **Formato**: en verde. Después de T024 solo cambió documentación (fase 6), así que no hizo falta
+  repetir lint, tipos ni pruebas del portal.
+- **API**, una sola vez: `npm run cobertura` da 1463/1463 en 135 archivos, y la regla de dependencia
+  no tiene violaciones (383 módulos). La 015 no toca la API. Los dos archivos que difieren de `main`
+  local (`apps/api/test/apoyo/`) vienen del commit `ae61945` (#46), fusionado desde `origin/main`.
+- **Compose aislado**: abajo (`down -v`), y los composes de desarrollo y `viejo` encendidos otra vez.
+- **Resultado de la 015**:
+  - las 4 pantallas públicas alcanzan o superan su línea base;
+  - la bandeja (97) y el tablero (96) quedan 1 y 2 puntos por debajo de 98, y queda registrado;
+  - sin pérdidas: accesibilidad 100, sin destello, la misma CSP y el mismo aspecto.
 
 ## Dependencias y orden de ejecución
 
