@@ -3,6 +3,9 @@
 # Construye las imágenes de la API y del portal, las publica en GHCR, copia infra/produccion al
 # servidor y ejecuta desplegar.sh (migraciones, una réplica a la vez, humo y vuelta atrás).
 # Secretos: SSH_LLAVE, SSH_HUELLA_SERVIDOR, SERVIDOR_IP y SERVIDOR_USUARIO (guía del VPS, paso 8).
+# Mientras esos secretos no existan (antes del primer despliegue del Sprint 3), el flujo construye y
+# publica las imágenes y omite los pasos del servidor, en lugar de fallar en `main`. Al cargar los
+# secretos en GitHub, el despliegue se activa solo, sin cambiar este archivo.
 name: CD
 
 on:
@@ -80,7 +83,28 @@ jobs:
           cache-from: type=gha,scope=portal
           cache-to: type=gha,scope=portal,mode=max
 
+      - name: ¿Hay un servidor configurado?
+        id: servidor
+        env:
+          SSH_LLAVE: ${{ secrets.SSH_LLAVE }}
+          SSH_HUELLA_SERVIDOR: ${{ secrets.SSH_HUELLA_SERVIDOR }}
+          SERVIDOR_IP: ${{ secrets.SERVIDOR_IP }}
+          SERVIDOR_USUARIO: ${{ secrets.SERVIDOR_USUARIO }}
+        run: |
+          if [ -n "$SSH_LLAVE" ] && [ -n "$SSH_HUELLA_SERVIDOR" ] && [ -n "$SERVIDOR_IP" ] && [ -n "$SERVIDOR_USUARIO" ]; then
+            echo "listo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "listo=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Despliegue omitido::Las imágenes se publicaron; faltan los secretos del servidor (guía del VPS, paso 8)."
+            {
+              echo '### Despliegue omitido'
+              echo 'Las imágenes se construyeron y publicaron en GHCR con la versión `${{ steps.imagenes.outputs.version }}`.'
+              echo 'Faltan los secretos del servidor (SSH_LLAVE, SSH_HUELLA_SERVIDOR, SERVIDOR_IP y SERVIDOR_USUARIO); ver `docs/07-despliegue/guia-vps.md`, paso 8.'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Llave SSH y huella del servidor (sin aceptar huellas desconocidas)
+        if: steps.servidor.outputs.listo == 'true'
         env:
           SSH_LLAVE: ${{ secrets.SSH_LLAVE }}
           SSH_HUELLA_SERVIDOR: ${{ secrets.SSH_HUELLA_SERVIDOR }}
@@ -91,6 +115,7 @@ jobs:
           printf '%s\n' "$SSH_HUELLA_SERVIDOR" > ~/.ssh/known_hosts
 
       - name: Copiar la configuración de producción
+        if: steps.servidor.outputs.listo == 'true'
         env:
           DESTINO: ${{ secrets.SERVIDOR_USUARIO }}@${{ secrets.SERVIDOR_IP }}
         run: |
@@ -102,6 +127,7 @@ jobs:
           ssh -i ~/.ssh/despliegue "$DESTINO" 'chmod 700 ~/licencias/*.sh'
 
       - name: Desplegar (migraciones, una réplica a la vez, humo y vuelta atrás)
+        if: steps.servidor.outputs.listo == 'true'
         env:
           DESTINO: ${{ secrets.SERVIDOR_USUARIO }}@${{ secrets.SERVIDOR_IP }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -113,7 +139,7 @@ jobs:
           ssh -i ~/.ssh/despliegue "$DESTINO" "cd ~/licencias && ./desplegar.sh '$VERSION'"
 
       - name: Cerrar la sesión del registro en el servidor
-        if: always()
+        if: always() && steps.servidor.outputs.listo == 'true'
         env:
           DESTINO: ${{ secrets.SERVIDOR_USUARIO }}@${{ secrets.SERVIDOR_IP }}
         run: ssh -i ~/.ssh/despliegue "$DESTINO" 'docker logout ghcr.io' || true
