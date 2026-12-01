@@ -46,9 +46,11 @@ const llegarAlFormulario = async (
   const llamadas = simularApi({ ...manejadoresBase, ...manejadores });
   montarEn(`/tramite/identidad?licencia=${licencia}`);
   const usuario = userEvent.setup();
+  await usuario.click(await screen.findByLabelText('Persona natural'));
   await usuario.type(await screen.findByLabelText('Número de documento'), '40000001');
   await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2020-01-15');
-  await usuario.type(screen.getByLabelText('RUC'), '10400000011');
+  // En la bodega el RUC es opcional (016); aquí se da igual.
+  await usuario.type(screen.getByLabelText(/^RUC/), '10400000011');
   await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000001');
   if (representante) {
     await usuario.click(screen.getByLabelText('Actúo como representante legal o apoderado'));

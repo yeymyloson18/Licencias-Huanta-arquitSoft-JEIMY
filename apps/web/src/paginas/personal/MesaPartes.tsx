@@ -247,6 +247,8 @@ export function MesaPartes() {
             errores={erroresIdentidad}
             alCambiar={mesa.guardarIdentidad}
             etiquetaRepresentante="Actúa un representante legal o apoderado"
+            // 016: el RUC es opcional solo si la licencia elegida no lo exige (la bodega).
+            exigeRuc={fichaLista?.exigeRuc ?? true}
           />
         </section>
 

@@ -1,9 +1,11 @@
 import { useId } from 'react';
-import type { IdentidadSolicitud } from '../servicios/clienteApi';
+import type { DatosIdentidad, IdentidadSolicitud, TipoPersona } from '../servicios/clienteApi';
 import { CampoFormulario } from './CampoFormulario';
 
 // Campos de identidad del titular (y del representante) de la 004. Los usan la identidad en línea y
-// el registro de mesa de partes, con los mismos nombres y errores por campo.
+// el registro de mesa de partes, con los mismos nombres y errores por campo. Desde la 016 piden el
+// tipo de persona, y el RUC es obligatorio u opcional según el tipo y la licencia
+// (specs/016-tipo-persona-ruc-bodega/contracts/portal-identidad.md).
 
 type TipoDocumento = 'DNI' | 'CE';
 
@@ -14,6 +16,8 @@ export interface DatosPersona {
 }
 
 export interface IdentidadEscrita {
+  /** Vacío hasta que la persona lo elige: no hay valor por omisión (016). */
+  readonly tipoPersona: TipoPersona | '';
   readonly titular: DatosPersona;
   readonly ruc: string;
   readonly celular: string;
@@ -24,6 +28,7 @@ export interface IdentidadEscrita {
 const PERSONA_VACIA: DatosPersona = { tipoDocumento: 'DNI', numeroDocumento: '', fechaEmision: '' };
 
 export const IDENTIDAD_VACIA: IdentidadEscrita = {
+  tipoPersona: '',
   titular: PERSONA_VACIA,
   ruc: '',
   celular: '',
@@ -47,18 +52,33 @@ const dePersona = (persona: {
   fechaEmision: persona.fechaEmision ?? '',
 });
 
-/** Lo escrito → cuerpo `SolicitudVerificacionIdentidad` del contrato. */
+/** Lo escrito → esquema `DatosIdentidad` del contrato: sin tipo de persona y sin RUC vacío (016). */
+export const aDatosIdentidad = (escrita: IdentidadEscrita): DatosIdentidad => {
+  const ruc = escrita.ruc.trim();
+  return {
+    ...aPersona(escrita.titular),
+    ...(ruc === '' ? {} : { ruc }),
+    celular: escrita.celular.trim(),
+    ...(escrita.conRepresentante ? { representante: aPersona(escrita.representante) } : {}),
+  };
+};
+
+/**
+ * Lo escrito → esquema `IdentidadSolicitud` del contrato (al presentar). Sin tipo de persona elegido
+ * se manda vacío y el servidor lo rechaza en `tipoPersona`, con su mensaje en el campo.
+ */
 export const aIdentidadSolicitud = (escrita: IdentidadEscrita): IdentidadSolicitud => ({
-  ...aPersona(escrita.titular),
-  ruc: escrita.ruc.trim(),
-  celular: escrita.celular.trim(),
-  ...(escrita.conRepresentante ? { representante: aPersona(escrita.representante) } : {}),
+  ...aDatosIdentidad(escrita),
+  tipoPersona: escrita.tipoPersona as TipoPersona,
 });
 
 /** Cuerpo del contrato → lo escrito (para volver a mostrar lo que ya se ingresó). */
-export const deIdentidadSolicitud = (identidad: IdentidadSolicitud): IdentidadEscrita => ({
+export const deIdentidadSolicitud = (
+  identidad: DatosIdentidad & { readonly tipoPersona?: TipoPersona },
+): IdentidadEscrita => ({
+  tipoPersona: identidad.tipoPersona ?? '',
   titular: dePersona(identidad),
-  ruc: identidad.ruc,
+  ruc: identidad.ruc ?? '',
   celular: identidad.celular,
   conRepresentante: identidad.representante !== undefined,
   representante: identidad.representante ? dePersona(identidad.representante) : PERSONA_VACIA,
@@ -130,6 +150,62 @@ interface Propiedades {
   readonly ayudaCelular?: string;
   /** Texto de la casilla del representante (en línea habla la propia persona). */
   readonly etiquetaRepresentante?: string;
+  /** Si se pide el tipo de persona; al subsanar no, porque sale del expediente (016). */
+  readonly conTipoPersona?: boolean;
+  /**
+   * Si la licencia elegida exige RUC a la persona natural (016). `undefined`: no se sabe (al
+   * subsanar), y el RUC se muestra como opcional.
+   */
+  readonly exigeRuc?: boolean;
+  /** Ayuda bajo el RUC cuando es opcional. */
+  readonly ayudaRucOpcional?: string;
+}
+
+/** Natural o jurídica, sin valor por omisión (016, FR-001). */
+function TipoDePersona({
+  valor,
+  error,
+  alCambiar,
+}: {
+  readonly valor: TipoPersona | '';
+  readonly error: string | undefined;
+  readonly alCambiar: (tipo: TipoPersona) => void;
+}) {
+  const nombre = useId();
+  const idError = `${nombre}-error`;
+  return (
+    <fieldset
+      className="formulario__seccion"
+      // aria-invalid no se admite en un grupo (ARIA 1.2): el error se anuncia por aria-describedby.
+      aria-describedby={error ? idError : undefined}
+    >
+      <legend>Tipo de persona</legend>
+      {(
+        [
+          ['NATURAL', 'Persona natural'],
+          ['JURIDICA', 'Persona jurídica (empresa)'],
+        ] as const
+      ).map(([tipo, texto]) => (
+        <label key={tipo} className="casilla">
+          <input
+            type="radio"
+            name={nombre}
+            value={tipo}
+            checked={valor === tipo}
+            onChange={() => {
+              alCambiar(tipo);
+            }}
+          />
+          {texto}
+        </label>
+      ))}
+      {error && (
+        <p className="campo__error" id={idError}>
+          {error}
+        </p>
+      )}
+    </fieldset>
+  );
 }
 
 export function CamposIdentidad({
@@ -138,9 +214,24 @@ export function CamposIdentidad({
   alCambiar,
   ayudaCelular,
   etiquetaRepresentante = 'Actúo como representante legal o apoderado',
+  conTipoPersona = true,
+  exigeRuc,
+  ayudaRucOpcional = 'La licencia provisional para bodegas no exige RUC (TUPA 2024, pág. 388).',
 }: Propiedades) {
+  // La persona natural da RUC solo si la licencia lo exige; la jurídica siempre (la regla completa
+  // de la persona jurídica llega con la historia 2 de la 016).
+  const rucObligatorio = valor.tipoPersona === 'JURIDICA' || exigeRuc === true;
   return (
     <>
+      {conTipoPersona && (
+        <TipoDePersona
+          valor={valor.tipoPersona}
+          error={errores.tipoPersona}
+          alCambiar={(tipoPersona) => {
+            alCambiar({ ...valor, tipoPersona });
+          }}
+        />
+      )}
       <DatosDocumento
         prefijo=""
         titulo="Titular"
@@ -151,10 +242,11 @@ export function CamposIdentidad({
         }}
       />
       <CampoFormulario
-        etiqueta="RUC"
+        etiqueta={rucObligatorio ? 'RUC' : 'RUC (opcional)'}
         inputMode="numeric"
         autoComplete="off"
-        required
+        required={rucObligatorio}
+        ayuda={rucObligatorio ? undefined : ayudaRucOpcional}
         value={valor.ruc}
         error={errores.ruc}
         onChange={(evento) => {

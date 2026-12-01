@@ -248,19 +248,19 @@ tienen sus pruebas en verde.
 
 ### Pruebas de la historia 1
 
-- [ ] T016 [P] [US1] En `apps/api/test/unit/modulos/seguridad/aplicacion/verificar-identidad-administrado.spec.ts`:
+- [X] T016 [P] [US1] En `apps/api/test/unit/modulos/seguridad/aplicacion/verificar-identidad-administrado.spec.ts`:
   - **sin RUC con la bodega**: con `proposito: PRESENTAR`, `tipoPersona: NATURAL` y la bodega
     (`exigeRuc = false`), se envía el código, y la verificación queda con `rucHmac = null`,
     `codigoReceta` y `tipoPersona`;
   - **receta inexistente o inactiva**: 422 en `codigoReceta`.
-- [ ] T017 [P] [US1] En `apps/api/test/integracion/identidad-administrado.e2e-spec.ts` y
+- [X] T017 [P] [US1] En `apps/api/test/integracion/identidad-administrado.e2e-spec.ts` y
   `apoyo-expedientes.e2e-spec.ts`: el DNI `40000003` sin RUC, la bodega, el código y
   `POST /expedientes` dan 201, y el expediente queda con `ruc_hmac` nulo y `tipo_persona = NATURAL`.
   Lo mismo con el CE `000654321`. Con `40000001` y su RUC `10400000011`, también 201.
 
 ### Implementación de la historia 1
 
-- [ ] T018 [US1] `apps/api/src/modulos/seguridad/aplicacion/verificar-identidad-administrado.ts`:
+- [X] T018 [US1] `apps/api/src/modulos/seguridad/aplicacion/verificar-identidad-administrado.ts`:
   - lee el propósito;
   - con `PRESENTAR`, obtiene `exigencias = await exigenciasTramite.paraPresentar(codigoReceta)`
     (`null` da 422 en `codigoReceta`) y aplica `crearIdentidadAdministrado(datos, exigencias)` antes
@@ -271,12 +271,12 @@ tienen sus pruebas en verde.
 
   Ajustar el esquema Zod en `apps/api/src/modulos/seguridad/presentacion/esquema-identidad.ts`
   (`oneOf` por `proposito`).
-- [ ] T019 [US1] `apps/api/src/modulos/tramites/aplicacion/presentar-solicitud.ts`:
+- [X] T019 [US1] `apps/api/src/modulos/tramites/aplicacion/presentar-solicitud.ts`:
   - acepta `identidad.ruc` ausente;
   - pasa `tipoPersona` a la confirmación;
   - guarda `tipoPersona`, `documentoDe` y el RUC nulo;
   - `receta_al_presentar` lleva `exigeRuc`.
-- [ ] T020 [P] [US1] Portal, en `apps/web/src/componentes/CamposIdentidad.tsx` y
+- [X] T020 [P] [US1] Portal, en `apps/web/src/componentes/CamposIdentidad.tsx` y
   `apps/web/src/paginas/tramite/Identidad.tsx`:
   - con "Persona natural" y una licencia con `exigeRuc = false`, la etiqueta dice "RUC (opcional)" y
     la ayuda, "La licencia provisional para bodegas no exige RUC (TUPA 2024, pág. 388)";
@@ -287,6 +287,33 @@ tienen sus pruebas en verde.
   Pruebas en `Identidad.test.tsx` y `ContextoTramite.test.tsx`.
 
 **Punto de control**: la bodega se presenta sin RUC de punta a punta.
+
+**Estado al cierre de la historia 1 (2026-12-01)**, con resultados reales:
+
+- **API unitarias**: 137 archivos y 1519 pruebas en verde.
+- **API de integración**: corrida completa, 747 de 758 en verde. Luego se corrigió
+  `privacidad-tramites` (verificaba sin propósito) y pasa 9 de 9. **Quedan 2 fallos, previstos**, en
+  `subsanacion.e2e-spec.ts` (005): verificar para subsanar responde 422 porque
+  `ExigenciasTramiteFachadas.paraSubsanar` devuelve `null` hasta T038 y T040 (historia 4). Hasta
+  entonces **la subsanación en línea no funciona**.
+- **Bodega sin RUC de punta a punta** (`bodega-sin-ruc.e2e-spec.ts`): 4 de 4. El DNI o el carné sin
+  RUC presentan la LIC-09, no queda ni RUC cifrado ni su huella, y la receta guardada lleva
+  `exigeRuc: false`.
+- **Portal**: 62 archivos y 693 pruebas en verde; lint, tipos de todo el repositorio (E2E incluido)
+  y formato en verde.
+- **Portal, lo hecho en T020**:
+  - grupo "Tipo de persona", sin valor por omisión;
+  - "RUC (opcional)" con la cita del TUPA cuando la persona natural elige una licencia que no lo
+    exige;
+  - la petición lleva el propósito, la receta o el expediente, y el tipo de persona;
+  - al subsanar no pide el tipo de persona y muestra el RUC como opcional;
+  - mesa de partes recibe `exigeRuc` de la licencia elegida.
+- **Pendiente por diseño**:
+  - hasta la historia 3 (T032), un permiso obtenido sin RUC todavía se acepta al presentar una
+    licencia que exige RUC;
+  - las etiquetas y reglas propias de la persona jurídica en el portal son de la historia 2 (T026 a
+    T028);
+  - los recorridos E2E de Playwright no se corrieron: se ajustan en T049.
 
 ---
 

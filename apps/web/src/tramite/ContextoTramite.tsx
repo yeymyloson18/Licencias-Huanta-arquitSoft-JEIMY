@@ -1,5 +1,28 @@
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from 'react';
-import type { IdentidadSolicitud } from '../servicios/clienteApi';
+import type { DatosIdentidad, TipoPersona } from '../servicios/clienteApi';
+
+/**
+ * La identidad confirmada: al presentar, con el tipo de persona; al subsanar, sin él, porque sale del
+ * expediente (016).
+ */
+export type IdentidadEnTramite = DatosIdentidad & { readonly tipoPersona?: TipoPersona };
+
+/** Al subsanar la identidad va sin el tipo de persona: sale del expediente (016). */
+export const sinTipoPersona = ({
+  tipoDocumento,
+  numeroDocumento,
+  fechaEmision,
+  ruc,
+  celular,
+  representante,
+}: IdentidadEnTramite): DatosIdentidad => ({
+  tipoDocumento,
+  numeroDocumento,
+  ...(fechaEmision === undefined ? {} : { fechaEmision }),
+  ...(ruc === undefined ? {} : { ruc }),
+  celular,
+  ...(representante === undefined ? {} : { representante }),
+});
 
 // Estado del trámite en línea (contracts/portal-tramite.md de la 004). Vive SOLO en memoria: nada
 // va a localStorage ni a sessionStorage. Está montado por encima de las rutas, así lo escrito
@@ -9,7 +32,7 @@ import type { IdentidadSolicitud } from '../servicios/clienteApi';
 /** Permiso de identidad confirmado (token de un solo uso, 30 minutos). */
 export interface PermisoIdentidad {
   readonly token: string;
-  readonly identidad: IdentidadSolicitud;
+  readonly identidad: IdentidadEnTramite;
   readonly venceEn: Date;
 }
 
@@ -45,13 +68,13 @@ export const BORRADOR_VACIO: BorradorSolicitud = {
 interface ValorTramite {
   readonly permiso: PermisoIdentidad | null;
   /** Identidad escrita en el paso 1; se conserva aunque el permiso venza (para no pedirla de nuevo). */
-  readonly identidad: IdentidadSolicitud | null;
+  readonly identidad: IdentidadEnTramite | null;
   readonly borrador: BorradorSolicitud;
   /** Documentos subidos con el permiso actual, por requisito. */
   readonly documentos: Readonly<Record<number, DocumentoSubido>>;
   /** Clave de idempotencia del intento de presentación en curso. */
   readonly claveIdempotencia: string;
-  readonly recordarIdentidad: (identidad: IdentidadSolicitud) => void;
+  readonly recordarIdentidad: (identidad: IdentidadEnTramite) => void;
   readonly confirmar: (token: string, expiraEnSegundos: number) => void;
   /** El permiso venció o ya se usó: se descarta con sus documentos, se conserva lo escrito. */
   readonly olvidarPermiso: () => void;
@@ -66,13 +89,13 @@ const Contexto = createContext<ValorTramite | null>(null);
 const nuevaClave = () => crypto.randomUUID();
 
 export function ProveedorTramite({ children }: { readonly children: ReactNode }) {
-  const [identidad, setIdentidad] = useState<IdentidadSolicitud | null>(null);
+  const [identidad, setIdentidad] = useState<IdentidadEnTramite | null>(null);
   const [permiso, setPermiso] = useState<PermisoIdentidad | null>(null);
   const [borrador, setBorrador] = useState<BorradorSolicitud>(BORRADOR_VACIO);
   const [documentos, setDocumentos] = useState<Record<number, DocumentoSubido>>({});
   const [claveIdempotencia, setClaveIdempotencia] = useState(nuevaClave);
 
-  const recordarIdentidad = useCallback((datos: IdentidadSolicitud) => {
+  const recordarIdentidad = useCallback((datos: IdentidadEnTramite) => {
     setIdentidad(datos);
   }, []);
 

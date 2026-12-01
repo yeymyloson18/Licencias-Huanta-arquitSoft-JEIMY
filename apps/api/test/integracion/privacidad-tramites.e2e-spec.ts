@@ -124,18 +124,20 @@ describe('Privacidad en Trámites (SC-005 de la 004)', () => {
       .filter((requisito) => requisito.condicion === 'SIEMPRE')
       .map((requisito) => requisito.id);
 
-    // 1. En línea: identidad que no coincide, formato inválido, identidad correcta y código.
+    // 1. En línea: identidad que no coincide, formato inválido, identidad correcta y código. Desde la
+    // 016 se verifica para presentar una receta (LIC-02).
+    const PARA_PRESENTAR = { ...TITULAR_PRUEBA_1, proposito: 'PRESENTAR', codigoReceta: 'LIC-02' };
     await pedir('post', '/identidad/verificar', {
-      cuerpo: { ...TITULAR_PRUEBA_1, fechaEmision: '2020-01-16' },
+      cuerpo: { ...PARA_PRESENTAR, fechaEmision: '2020-01-16' },
     });
-    await pedir('post', '/identidad/verificar', { cuerpo: { ...TITULAR_PRUEBA_1, ruc: '123' } });
+    await pedir('post', '/identidad/verificar', { cuerpo: { ...PARA_PRESENTAR, ruc: '123' } });
     await pedir('post', '/identidad/verificar', {
       cuerpo: {
-        ...TITULAR_PRUEBA_1,
+        ...PARA_PRESENTAR,
         representante: { ...REPRESENTANTE_PRUEBA, fechaEmision: '2019-05-11' },
       },
     });
-    const desafio = await pedir('post', '/identidad/verificar', { cuerpo: TITULAR_PRUEBA_1 });
+    const desafio = await pedir('post', '/identidad/verificar', { cuerpo: PARA_PRESENTAR });
     const desafioId = (desafio.body as { desafioId: string }).desafioId;
     await pedir('post', '/identidad/verificar-otp', { cuerpo: { desafioId, codigo: '000000' } });
     const codigo = await leerOtpSimulado(redis, desafioId);

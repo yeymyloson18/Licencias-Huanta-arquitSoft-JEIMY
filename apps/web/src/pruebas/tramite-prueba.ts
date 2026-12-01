@@ -3,7 +3,9 @@ import { json, problema, type Manejador } from './api-simulada';
 
 // Datos FICTICIOS para las pruebas del trámite en línea (004). La forma sigue el contrato.
 
+// La identidad al presentar, con el tipo de persona (016).
 export const IDENTIDAD_PRUEBA = {
+  tipoPersona: 'NATURAL',
   tipoDocumento: 'DNI',
   numeroDocumento: '40000001',
   fechaEmision: '2020-01-15',
@@ -24,6 +26,7 @@ export const RECETA_LIC02: Receta = {
   ruta: 'A',
   tasa: '177.10',
   plazoDias: 4,
+  exigeRuc: true,
   codigoTupa: 'PE102735B76',
   paginaTupa: 370,
   nivelRiesgo: 'MEDIO',
@@ -70,6 +73,8 @@ export const RECETA_LIC09: Receta = {
   nombre: 'Licencia provisional para bodegas',
   ruta: 'C',
   tasa: '0.00',
+  // La bodega no exige RUC a la persona natural (TUPA 2024, pág. 388; 016).
+  exigeRuc: false,
   requisitos: [RECETA_LIC02.requisitos[0] as Receta['requisitos'][number]],
 };
 
@@ -80,6 +85,7 @@ const resumen = (receta: Receta): RecetaResumen => ({
   ruta: receta.ruta ?? null,
   tasa: receta.tasa,
   plazoDias: receta.plazoDias ?? null,
+  exigeRuc: receta.exigeRuc,
 });
 
 export const LICENCIAS_PRUEBA: RecetaResumen[] = [resumen(RECETA_LIC02), resumen(RECETA_LIC09)];

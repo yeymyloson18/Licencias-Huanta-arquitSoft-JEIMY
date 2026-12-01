@@ -17,6 +17,7 @@ const nueveLicencias: RecetaResumen[] = Array.from({ length: 9 }, (_, indice) =>
   ruta: 'A',
   tasa: indice === 0 ? '159.50' : `${String(100 + indice)}.00`,
   plazoDias: indice === 0 ? 2 : 8,
+  exigeRuc: true,
 }));
 
 const respuestaJson = (cuerpo: unknown, status = 200) =>

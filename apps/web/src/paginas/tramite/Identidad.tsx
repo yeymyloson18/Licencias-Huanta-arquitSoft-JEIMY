@@ -2,6 +2,7 @@ import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { CampoFormulario } from '../../componentes/CampoFormulario';
 import {
+  aDatosIdentidad,
   aIdentidadSolicitud,
   CamposIdentidad,
   deIdentidadSolicitud,
@@ -11,15 +12,15 @@ import {
 import {
   type DesafioOtp,
   type ErrorCampo,
-  type IdentidadSolicitud,
   listarLicencias,
   type RecetaResumen,
   type ResultadoCodigoIdentidad,
   type ResultadoVerificacionIdentidad,
+  type SolicitudVerificacionIdentidad,
   verificarCodigoIdentidad,
   verificarIdentidad,
 } from '../../servicios/clienteApi';
-import { useTramite } from '../../tramite/ContextoTramite';
+import { type IdentidadEnTramite, useTramite } from '../../tramite/ContextoTramite';
 
 // Confirmación de identidad en dos pasos (CU03 de la 004, contracts/portal-tramite.md). Nada de lo
 // escrito va a la URL ni al almacenamiento del navegador.
@@ -97,6 +98,10 @@ export function Identidad() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [enviando, setEnviando] = useState(false);
+  // Lo que se pidió la última vez, para "Enviar otro código" con el mismo propósito (016).
+  const [ultimaSolicitud, setUltimaSolicitud] = useState<SolicitudVerificacionIdentidad | null>(
+    null,
+  );
 
   useEffect(() => {
     let vigente = true;
@@ -127,15 +132,40 @@ export function Identidad() {
   const inicialValida =
     licencias.tipo === 'lista' && licencias.licencias.some((r) => r.codigo === codigoInicial);
 
-  const identidadEscrita = (): IdentidadSolicitud => aIdentidadSolicitud(escrita);
+  /**
+   * Lo que se envía para verificar (016): para subsanar, el expediente y la identidad sin tipo de
+   * persona; para presentar, la licencia y el tipo de persona. Se guarda la identidad sin el propósito.
+   */
+  const solicitudEscrita = (): {
+    solicitud: SolicitudVerificacionIdentidad;
+    identidad: IdentidadEnTramite;
+  } => {
+    if (paraSubsanar !== null) {
+      const identidad = aDatosIdentidad(escrita);
+      return {
+        solicitud: { ...identidad, proposito: 'SUBSANAR', numeroExpediente: paraSubsanar },
+        identidad,
+      };
+    }
+    const identidad = aIdentidadSolicitud(escrita);
+    return {
+      solicitud: { ...identidad, proposito: 'PRESENTAR', codigoReceta: licencia },
+      identidad,
+    };
+  };
 
-  const pedirCodigo = async (identidad: IdentidadSolicitud, reenvio: boolean) => {
+  const pedirCodigo = async (
+    solicitud: SolicitudVerificacionIdentidad,
+    identidad: IdentidadEnTramite,
+    reenvio: boolean,
+  ) => {
     setEnviando(true);
     setError(null);
     setAviso(null);
-    const resultado = await verificarIdentidad(identidad);
+    const resultado = await verificarIdentidad(solicitud);
     setEnviando(false);
     if (resultado.tipo === 'ok') {
+      setUltimaSolicitud(solicitud);
       tramite.recordarIdentidad(identidad);
       setDesafio(resultado.datos);
       setCodigo('');
@@ -158,12 +188,13 @@ export function Identidad() {
       setError('Revisa los datos marcados.');
       return;
     }
-    void pedirCodigo(identidadEscrita(), false);
+    const { solicitud, identidad } = solicitudEscrita();
+    void pedirCodigo(solicitud, identidad, false);
   };
 
   const reenviar = () => {
-    if (tramite.identidad !== null) {
-      void pedirCodigo(tramite.identidad, true);
+    if (ultimaSolicitud !== null && tramite.identidad !== null) {
+      void pedirCodigo(ultimaSolicitud, tramite.identidad, true);
     }
   };
 
@@ -284,6 +315,12 @@ export function Identidad() {
                 errores={errores}
                 alCambiar={setEscrita}
                 ayudaCelular="Te enviaremos aquí el código de verificación."
+                conTipoPersona={paraSubsanar === null}
+                // Sin licencia elegida, el RUC se muestra obligatorio (lo común); al subsanar, opcional.
+                exigeRuc={paraSubsanar === null ? (elegida?.exigeRuc ?? true) : undefined}
+                {...(paraSubsanar === null
+                  ? {}
+                  : { ayudaRucOpcional: 'Si presentaste con RUC, escríbelo.' })}
               />
 
               <div className="formulario__acciones">

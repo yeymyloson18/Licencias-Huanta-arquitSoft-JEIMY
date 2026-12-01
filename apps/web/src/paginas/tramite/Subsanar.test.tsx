@@ -45,7 +45,12 @@ const llegarASubsanar = async (manejadores: Record<string, Manejador> = {}) => {
   expect(await screen.findByText('EXP-2026-000123')).toBeInTheDocument();
   await usuario.type(screen.getByLabelText('Número de documento'), '40000001');
   await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2020-01-15');
-  await usuario.type(screen.getByLabelText('RUC'), '10400000011');
+  // Al subsanar no se elige tipo de persona y el RUC es opcional (016).
+  expect(screen.queryByRole('group', { name: 'Tipo de persona' })).not.toBeInTheDocument();
+  expect(screen.getByLabelText('RUC (opcional)')).toHaveAccessibleDescription(
+    'Si presentaste con RUC, escríbelo.',
+  );
+  await usuario.type(screen.getByLabelText('RUC (opcional)'), '10400000011');
   await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000001');
   await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
   await usuario.type(await screen.findByLabelText('Código de verificación'), '123456');
@@ -90,6 +95,14 @@ describe('Página Subsanar (005)', () => {
     expect(envio?.cuerpo).toMatchObject({
       documentos: [{ requisitoId: 13, documentoId: DOCUMENTO_ID }],
     });
+    // 016: se verificó para subsanar este expediente, sin tipo de persona.
+    const verificacion = llamadas.find((l) => l.clave === 'POST /identidad/verificar');
+    expect(verificacion?.cuerpo).toMatchObject({
+      proposito: 'SUBSANAR',
+      numeroExpediente: 'EXP-2026-000123',
+    });
+    expect(verificacion?.cuerpo).not.toHaveProperty('tipoPersona');
+    expect(envio?.cuerpo).not.toHaveProperty('identidad.tipoPersona');
     expect(llamadas.every((l) => !l.clave.includes('40000001'))).toBe(true);
   });
 
