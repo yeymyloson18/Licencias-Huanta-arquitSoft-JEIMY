@@ -600,7 +600,7 @@ código.
 
 **Prueba independiente**: quickstart, escenario 7.
 
-- [ ] T043 [P] [US5] En `apps/api/test/integracion/catalogo-admin.e2e-spec.ts` y `catalogo.e2e-spec.ts`:
+- [X] T043 [P] [US5] En `apps/api/test/integracion/catalogo-admin.e2e-spec.ts` y `catalogo.e2e-spec.ts`:
   - **catálogo inicial**: la bodega con `exigeRuc = false` y las demás recetas con `true`;
   - **cambio del administrador**: si cambia la receta de riesgo bajo a `false`, `NATURAL` sin RUC con
     esa receta pasa a responder 200 en `POST /identidad/verificar` (SC-004);
@@ -608,14 +608,33 @@ código.
   - **reversión**: después se revierte.
 
   Comprobar que la caché del catálogo se invalida, como en `cache-catalogo.e2e-spec.ts`.
-- [ ] T044 [US5] Controlador y esquema de edición de recetas en
+- [X] T044 [US5] Controlador y esquema de edición de recetas en
   `apps/api/src/modulos/catalogo/presentacion/catalogo-admin.controller.ts` (y su esquema): aceptan
   `exigeRuc`.
-- [ ] T045 [P] [US5] Portal del administrador, en `apps/web/src/paginas/admin/EditarReceta.tsx`: una
+- [X] T045 [P] [US5] Portal del administrador, en `apps/web/src/paginas/admin/EditarReceta.tsx`: una
   casilla "Exige RUC" con su ayuda ("Si no se marca, la persona natural puede tramitar sin RUC"), y
   el historial muestra el cambio. Pruebas en `EditarReceta.test.tsx`.
 
 **Punto de control**: la regla vive en el catálogo (FR-007 a FR-009, EQ-06).
+
+**Estado al cierre de la historia 5 (2026-12-01)**, con resultados reales:
+
+- **API unitarias**: 139 archivos y 1574 pruebas en verde.
+- **API de integración** (PostgreSQL temporal en 5433 y Redis temporal en 6380): 70 de 70 archivos y
+  789 de 789 pruebas.
+- **Portal**: 734 pruebas en verde. Lint, tipos de todo el repositorio (E2E incluido) y formato en
+  verde.
+- **Lo hecho y lo que difiere de las tareas**:
+  - **T043**: las pruebas van en `catalogo-admin.e2e-spec.ts` (no en `catalogo.e2e-spec.ts`: el
+    catálogo inicial ya se comprueba en `bodega-sin-ruc.e2e-spec.ts` desde la historia 1). Pasaron
+    desde el primer intento, porque la edición de `exigeRuc` llegó en la fase 2 (T007 y T009). La
+    caché se comprueba con la ficha pública, que muestra el cambio en seguida.
+  - **T044**: ya estaba hecha en la fase 2 (esquema, controlador, historial y caché).
+  - **El historial**: no hay una pantalla de historial de recetas en el portal; el cambio queda en
+    el registro `catalogo.cambio_receta` con el usuario, el antes y el después, y la prueba lo
+    comprueba ahí. Por eso T045 solo suma la casilla.
+  - **T045**: la casilla "Exige RUC" con su ayuda ("Si no se marca, la persona natural puede
+    tramitar sin RUC. La persona jurídica siempre da su RUC."). Envía solo `exigeRuc` cuando cambia.
 
 ---
 

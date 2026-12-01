@@ -37,6 +37,8 @@ interface FormularioReceta {
   readonly vigenciaMeses: string;
   /** Si es `false`, el público no la ve ni la propone el asistente (historia 4). */
   readonly activa: boolean;
+  /** Si la persona natural debe dar RUC (016); la persona jurídica siempre lo da. */
+  readonly exigeRuc: boolean;
   readonly requisitos: readonly RequisitoFormulario[];
 }
 
@@ -140,6 +142,7 @@ const desdeReceta = (receta: RecetaAdmin): FormularioReceta => ({
   plazoItseDias: aTexto(receta.plazoItseDias),
   vigenciaMeses: aTexto(receta.vigenciaMeses),
   activa: receta.activa,
+  exigeRuc: receta.exigeRuc,
   requisitos: receta.requisitos.map((requisito) => ({
     clave: nuevaClave(),
     id: requisito.id,
@@ -210,6 +213,10 @@ const compararConGuardado = (receta: RecetaAdmin, formulario: FormularioReceta):
   // Un borrador anterior a este campo no lo trae: se conserva lo guardado.
   if (typeof formulario.activa === 'boolean' && formulario.activa !== receta.activa) {
     cambios.activa = formulario.activa;
+  }
+  // 016: igual que `activa`, un borrador anterior a este campo no lo trae.
+  if (typeof formulario.exigeRuc === 'boolean' && formulario.exigeRuc !== receta.exigeRuc) {
+    cambios.exigeRuc = formulario.exigeRuc;
   }
 
   if (receta.tipo === 'LICENCIA') {
@@ -630,6 +637,25 @@ export function EditarReceta() {
           </label>
           <p className="campo__ayuda" id={`${idBase}-activa-ayuda`}>
             Si la desactivas, no se mostrará al público ni la propondrá el asistente.
+          </p>
+        </div>
+
+        <div className="campo editar-receta__activa">
+          <label className="editar-receta__casilla" htmlFor={`${idBase}-exige-ruc`}>
+            <input
+              id={`${idBase}-exige-ruc`}
+              type="checkbox"
+              checked={formulario.exigeRuc}
+              aria-describedby={`${idBase}-exige-ruc-ayuda`}
+              onChange={(evento) => {
+                cambiar({ exigeRuc: evento.target.checked });
+              }}
+            />
+            Exige RUC
+          </label>
+          <p className="campo__ayuda" id={`${idBase}-exige-ruc-ayuda`}>
+            Si no se marca, la persona natural puede tramitar sin RUC. La persona jurídica siempre
+            da su RUC.
           </p>
         </div>
 

@@ -346,6 +346,49 @@ describe('Edición de una receta (/admin/catalogo/:codigo)', () => {
     expect(cuerpoPut(llamadas)).toEqual([{ activa: true }]);
   });
 
+  describe('exige RUC (016, historia 5)', () => {
+    it('la casilla "Exige RUC" explica su efecto y desmarcarla envía solo exigeRuc=false', async () => {
+      const llamadas = simular();
+      await abrir();
+
+      const exige = screen.getByRole('checkbox', { name: 'Exige RUC' });
+      expect(exige).toBeChecked();
+      expect(exige).toHaveAccessibleDescription(
+        'Si no se marca, la persona natural puede tramitar sin RUC. La persona jurídica siempre da su RUC.',
+      );
+      await userEvent.click(exige);
+      await guardar();
+
+      await screen.findByText(/Cambios guardados/);
+      expect(cuerpoPut(llamadas)).toEqual([{ exigeRuc: false }]);
+    });
+
+    it('la bodega (sin RUC) se muestra sin marcar y marcarla envía exigeRuc=true', async () => {
+      const llamadas = simular({ [RUTA_GET]: () => json(receta({ exigeRuc: false })) });
+      await abrir();
+
+      const exige = screen.getByRole('checkbox', { name: 'Exige RUC' });
+      expect(exige).not.toBeChecked();
+      await userEvent.click(exige);
+      await guardar();
+
+      await screen.findByText(/Cambios guardados/);
+      expect(cuerpoPut(llamadas)).toEqual([{ exigeRuc: true }]);
+    });
+
+    it('volver a marcar "Exige RUC" sin guardar no cuenta como cambio', async () => {
+      const llamadas = simular();
+      await abrir();
+
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Exige RUC' }));
+      await userEvent.click(screen.getByRole('checkbox', { name: 'Exige RUC' }));
+      await guardar();
+
+      expect(await screen.findByText('No hay cambios para guardar.')).toBeInTheDocument();
+      expect(cuerpoPut(llamadas)).toEqual([]);
+    });
+  });
+
   it('volver a marcar "Activa" sin guardar no cuenta como cambio', async () => {
     const llamadas = simular();
     await abrir();
