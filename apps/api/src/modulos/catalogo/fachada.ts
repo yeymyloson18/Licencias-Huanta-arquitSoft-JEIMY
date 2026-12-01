@@ -32,6 +32,8 @@ export interface RecetaVigenteDto {
   readonly ordenItse: 'POSTERIOR' | 'PREVIA' | 'DENTRO_6_MESES' | null;
   readonly plazoItseDias: number | null;
   readonly vigenciaMeses: number | null;
+  /** Si la persona natural debe dar RUC (016). */
+  readonly exigeRuc: boolean;
   /** En el orden del catálogo. */
   readonly requisitos: readonly RequisitoVigenteDto[];
 }
@@ -87,6 +89,15 @@ export class FachadaCatalogo {
     return recetas.filter((receta): receta is RecetaParaEvaluacionDto => receta !== null);
   }
 
+  /**
+   * Lo que exige la receta a la identidad del administrado (016, R-03): `null` si no existe, está
+   * desactivada o no es una licencia (las mismas que se pueden presentar).
+   */
+  async exigenciasDeReceta(codigo: string): Promise<{ readonly exigeRuc: boolean } | null> {
+    const receta = await this.obtenerRecetaVigente(codigo);
+    return receta === null ? null : { exigeRuc: receta.exigeRuc };
+  }
+
   listarRecetas(filtro: FiltroRecetas): Promise<RecetaResumenDto[]> {
     return this.listarRecetasCasoDeUso.ejecutar(filtro);
   }
@@ -111,6 +122,7 @@ export class FachadaCatalogo {
       ordenItse: receta.ordenItse,
       plazoItseDias: receta.plazoItseDias,
       vigenciaMeses: receta.vigenciaMeses,
+      exigeRuc: receta.exigeRuc,
       requisitos: receta.requisitos.map((requisito) => {
         // Las recetas leídas del catálogo siempre tienen sus requisitos guardados (con id).
         if (requisito.id === null) {

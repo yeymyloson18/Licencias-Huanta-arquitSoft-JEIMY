@@ -79,6 +79,20 @@ describe('aplicarCambios (receta editable, FR-017 a FR-020)', () => {
       });
     });
 
+    it('exigeRuc es un campo editable con su antes y después (016)', () => {
+      expect(aplicarCambios(receta('LIC-01'), { exigeRuc: false }).diferencias).toEqual({
+        exigeRuc: { antes: true, despues: false },
+      });
+      expect(aplicarCambios(receta('LIC-09'), { exigeRuc: false }).diferencias).toEqual({});
+    });
+
+    it('en la semilla solo la bodega no exige RUC (TUPA pág. 388, 016)', () => {
+      const sinRuc = leerSemillaCatalogo()
+        .filter((datos) => !datos.exigeRuc)
+        .map((datos) => datos.codigoTupa);
+      expect(sinRuc).toEqual(['PE102739212']);
+    });
+
     it('el estado activa también es un campo editable', () => {
       expect(aplicarCambios(receta('LIC-06'), { activa: false }).diferencias).toEqual({
         activa: { antes: true, despues: false },

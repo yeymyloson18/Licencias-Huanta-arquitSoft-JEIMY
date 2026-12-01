@@ -77,6 +77,9 @@ import { RepositorioCodigosOtpPostgres } from './infraestructura/repositorio-cod
 import { RepositorioSesionesPostgres } from './infraestructura/repositorio-sesiones-postgres';
 import { RepositorioAuditoriaPostgres } from './infraestructura/repositorio-auditoria-postgres';
 import { RepositorioUsuariosPostgres } from './infraestructura/repositorio-usuarios-postgres';
+import { FachadaCatalogo } from '../catalogo/fachada';
+import { FachadaTramites } from '../tramites/fachada';
+import { ExigenciasTramiteFachadas } from './infraestructura/exigencias-tramite-fachadas';
 import { AuthController } from './presentacion/auth.controller';
 import { JwtAuthGuard } from './presentacion/jwt-auth.guard';
 import { RolesGuard } from './presentacion/roles.guard';
@@ -525,6 +528,8 @@ import {
         RELOJ,
         REPOSITORIO_AUDITORIA,
         REGISTRO_EVENTOS_SEGURIDAD,
+        FachadaCatalogo,
+        FachadaTramites,
       ],
       useFactory: (
         servicio: ServicioIdentificacion,
@@ -536,6 +541,8 @@ import {
         reloj: Reloj,
         auditoria: RepositorioAuditoria,
         eventos: RegistroEventosSeguridad,
+        catalogo: FachadaCatalogo,
+        tramites: FachadaTramites,
       ) =>
         new VerificarIdentidadAdministrado({
           servicio,
@@ -547,6 +554,8 @@ import {
           reloj,
           auditoria,
           eventos,
+          // Catálogo y Trámites son @Global(): se inyectan sin importar sus módulos (research R-03).
+          exigencias: new ExigenciasTramiteFachadas(catalogo, tramites),
         }),
     },
     {

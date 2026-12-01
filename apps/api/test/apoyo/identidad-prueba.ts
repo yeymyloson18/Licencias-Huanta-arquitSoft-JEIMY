@@ -7,7 +7,9 @@ import { leerOtpSimulado } from './redis-prueba';
 // Apoyo de las pruebas de la 004: identidad del administrado y documentos, con los datos FICTICIOS
 // del servicio de identificación simulado (specs/004-solicitud-consulta/quickstart.md).
 
+// Desde la 016 la identidad lleva el tipo de persona (sirve igual para verificar y para presentar).
 export const TITULAR_PRUEBA_1 = {
+  tipoPersona: 'NATURAL',
   tipoDocumento: 'DNI',
   numeroDocumento: '40000001',
   fechaEmision: '2020-01-15',
@@ -16,6 +18,7 @@ export const TITULAR_PRUEBA_1 = {
 } as const;
 
 export const TITULAR_EXTRANJERO = {
+  tipoPersona: 'NATURAL',
   tipoDocumento: 'CE',
   numeroDocumento: '000123456',
   ruc: '15000123456',
@@ -28,6 +31,23 @@ export const REPRESENTANTE_PRUEBA = {
   fechaEmision: '2019-05-10',
 } as const;
 
+/** Persona natural sin RUC del simulado (016): la bodega. */
+export const BODEGUERA_SIN_RUC = {
+  tipoPersona: 'NATURAL',
+  tipoDocumento: 'DNI',
+  numeroDocumento: '40000003',
+  fechaEmision: '2021-03-20',
+  celular: '987000003',
+} as const;
+
+/** Extranjero sin RUC del simulado (016). */
+export const EXTRANJERO_SIN_RUC = {
+  tipoPersona: 'NATURAL',
+  tipoDocumento: 'CE',
+  numeroDocumento: '000654321',
+  celular: '987000005',
+} as const;
+
 /** Documento reservado del simulado: responde "no disponible". */
 export const DNI_SERVICIO_CAIDO = '49999999';
 
@@ -37,8 +57,20 @@ export const PNG_PRUEBA = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a,
 
 export type DatosIdentidadPrueba = Record<string, unknown>;
 
+/** La identidad sin lo que pide solo la verificación (016): sirve como `identidad` al presentar. */
+export const comoIdentidadDeSolicitud = (datos: DatosIdentidadPrueba): DatosIdentidadPrueba => {
+  const { proposito: _p, codigoReceta: _c, numeroExpediente: _n, ...identidad } = datos;
+  return identidad;
+};
+
+/**
+ * Verifica la identidad. Desde la 016 lleva un propósito: por omisión, presentar la licencia de riesgo
+ * medio (LIC-02, exige RUC), que es la que presentan las pruebas de la 004.
+ */
 export const verificarIdentidad = (app: INestApplication<App>, datos: DatosIdentidadPrueba) =>
-  request(app.getHttpServer()).post('/api/v1/identidad/verificar').send(datos);
+  request(app.getHttpServer())
+    .post('/api/v1/identidad/verificar')
+    .send({ proposito: 'PRESENTAR', codigoReceta: 'LIC-02', ...datos });
 
 /** Confirma la identidad por el flujo real (código leído del envío simulado) y devuelve el token. */
 export const confirmarIdentidad = async (

@@ -1,6 +1,8 @@
 import type { PrismaServicio } from '../../../compartido/infraestructura/prisma.servicio';
 import type { RepositorioVerificaciones } from '../dominio/puertos/repositorio-verificaciones';
+import { esTipoPersona } from '../dominio/identidad-administrado';
 import {
+  type DatosPermiso,
   type HuellasIdentidad,
   type ResultadoServicioRegistrado,
   VerificacionIdentidad,
@@ -12,11 +14,46 @@ const PROPOSITO = 'IDENTIDAD_ADMINISTRADO';
 const columnasHuellas = (huellas: HuellasIdentidad) => ({
   tipo_documento: huellas.tipoDocumento,
   documento_hmac: aBytes(huellas.documentoHmac),
-  ruc_hmac: aBytes(huellas.rucHmac),
+  ruc_hmac: huellas.rucHmac === null ? null : aBytes(huellas.rucHmac),
   con_representante: huellas.representanteHmac !== null,
   representante_documento_hmac:
     huellas.representanteHmac === null ? null : aBytes(huellas.representanteHmac),
 });
+
+/** El propósito del permiso en sus columnas (016, research R-06). */
+const columnasPermiso = (permiso: DatosPermiso) => ({
+  proposito: permiso.proposito,
+  codigo_receta: permiso.proposito === 'PRESENTAR' ? permiso.referencia : null,
+  numero_expediente: permiso.proposito === 'SUBSANAR' ? permiso.referencia : null,
+  tipo_persona: permiso.tipoPersona,
+});
+
+/** `null` en las filas anteriores a la 016 (sin propósito): su permiso ya no sirve. */
+const leerPermiso = (fila: {
+  proposito: string | null;
+  codigo_receta: string | null;
+  numero_expediente: string | null;
+  tipo_persona: string | null;
+}): DatosPermiso | null => {
+  if (!esTipoPersona(fila.tipo_persona)) {
+    return null;
+  }
+  if (fila.proposito === 'PRESENTAR' && fila.codigo_receta !== null) {
+    return {
+      proposito: 'PRESENTAR',
+      referencia: fila.codigo_receta,
+      tipoPersona: fila.tipo_persona,
+    };
+  }
+  if (fila.proposito === 'SUBSANAR' && fila.numero_expediente !== null) {
+    return {
+      proposito: 'SUBSANAR',
+      referencia: fila.numero_expediente,
+      tipoPersona: fila.tipo_persona,
+    };
+  }
+  return null;
+};
 
 /**
  * Adaptador de `seguridad.verificacion_identidad` y de su código en `seguridad.codigo_otp`
@@ -44,6 +81,7 @@ export class RepositorioVerificacionesPostgres implements RepositorioVerificacio
         data: {
           id: verificacion.id,
           ...columnasHuellas(verificacion.huellas),
+          ...(verificacion.permiso === null ? {} : columnasPermiso(verificacion.permiso)),
           resultado_servicio: 'VALIDO',
           codigo_otp_id: verificacion.id,
           confirmada_en: verificacion.confirmadaEn,
@@ -57,9 +95,16 @@ export class RepositorioVerificacionesPostgres implements RepositorioVerificacio
     huellas: HuellasIdentidad,
     resultado: Exclude<ResultadoServicioRegistrado, 'VALIDO'>,
     en: Date,
+    permiso: DatosPermiso,
   ): Promise<void> {
     await this.prisma.verificacion_identidad.create({
-      data: { id, ...columnasHuellas(huellas), resultado_servicio: resultado, creada_en: en },
+      data: {
+        id,
+        ...columnasHuellas(huellas),
+        ...columnasPermiso(permiso),
+        resultado_servicio: resultado,
+        creada_en: en,
+      },
     });
   }
 
@@ -84,6 +129,7 @@ export class RepositorioVerificacionesPostgres implements RepositorioVerificacio
       rucHmac: fila.ruc_hmac,
       celularHmac: fila.codigo_otp.destino_hmac,
       representanteHmac: fila.representante_documento_hmac,
+      permiso: leerPermiso(fila),
       codigoHash: fila.codigo_otp.codigo_hash,
       intentos: fila.codigo_otp.intentos,
       venceEn: fila.codigo_otp.vence_en,

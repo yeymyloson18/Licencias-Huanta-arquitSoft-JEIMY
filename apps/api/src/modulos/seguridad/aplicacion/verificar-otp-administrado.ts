@@ -39,9 +39,11 @@ export class VerificarOtpAdministrado {
     if (!reserva.permitido) {
       throw new ErrorDemasiadosIntentos(reserva.segundosRestantes);
     }
-    if (verificacion === null) {
+    // Una verificación anterior a la 016 no tiene propósito: su código ya no da permiso (016).
+    if (verificacion?.permiso == null) {
       throw new ErrorAutenticacion();
     }
+    const permiso = verificacion.permiso;
 
     const esCorrecto = this.d.generador.igualesEnTiempoConstante(
       this.d.generador.hmacCodigo(verificacion.id, entrada.codigo),
@@ -55,7 +57,10 @@ export class VerificarOtpAdministrado {
     await this.d.limitador.liberarIntentoIdentidad(documento, entrada.ip);
 
     return {
-      token: await this.d.emisor.firmarIdentidad(verificacion.id),
+      token: await this.d.emisor.firmarIdentidad(verificacion.id, {
+        proposito: permiso.proposito,
+        referencia: permiso.referencia,
+      }),
       expiraEn: this.d.emisor.segundosDeVidaIdentidad,
     };
   }

@@ -110,9 +110,9 @@ export class PresentarSolicitud {
       return { tipo: 'EXISTENTE', expediente: existente };
     }
 
-    await this.confirmarIdentidad(canal, solicitud.identidad);
-
     const receta = await this.leerReceta(solicitud);
+    const tipoPersona = await this.confirmarIdentidad(canal, solicitud.identidad, receta);
+
     const conRepresentante = solicitud.identidad.representante !== undefined;
     const establecimiento: Establecimiento = {
       nombreComercial: solicitud.nombreComercial,
@@ -154,9 +154,14 @@ export class PresentarSolicitud {
           receta,
           canal: canal.tipo,
           titular: {
+            tipoPersona,
             tipoDocumento: identidad.tipoDocumento,
             numeroDocumento: identidad.numeroDocumento.trim().toUpperCase(),
-            ruc: identidad.ruc.trim(),
+            // Sin RUC (la bodega, 016): `null`; Seguridad ya validó que la receta lo permite.
+            ruc:
+              identidad.ruc === undefined || identidad.ruc.trim() === ''
+                ? null
+                : identidad.ruc.trim(),
             celular: identidad.celular.trim(),
             correo: solicitud.correo,
             nombre: solicitud.nombreTitular,
@@ -229,13 +234,16 @@ export class PresentarSolicitud {
     return conSiguientePaso(existente.registrado);
   }
 
+  /** Devuelve el tipo de persona con que se presenta (016). */
   private async confirmarIdentidad(
     canal: CanalEntrante,
     identidad: IdentidadSolicitud,
-  ): Promise<void> {
+    receta: RecetaAlPresentar,
+  ): Promise<'NATURAL' | 'JURIDICA'> {
     if (canal.tipo === 'MESA_PARTES') {
-      await this.verificarPresencial(identidad);
-      return;
+      await this.verificarPresencial(identidad, receta);
+      // El esquema `IdentidadSolicitud` exige el tipo de persona y Seguridad ya lo validó.
+      return identidad.tipoPersona ?? 'NATURAL';
     }
     const resultado = await this.d.verificador.confirmarEnLinea(canal.verificacionId, identidad);
     if (resultado.tipo === 'DATOS_INVALIDOS') {
@@ -249,11 +257,17 @@ export class PresentarSolicitud {
     if (resultado.tipo === 'NO_CONFIRMADA') {
       throw new ErrorIdentidadNoConfirmada();
     }
+    return resultado.tipoPersona;
   }
 
   /** Mesa de partes: el servicio de identificación comprueba al titular, sin código. */
-  private async verificarPresencial(identidad: IdentidadSolicitud): Promise<void> {
-    const resultado = await this.d.verificador.verificarPresencial(identidad);
+  private async verificarPresencial(
+    identidad: IdentidadSolicitud,
+    receta: RecetaAlPresentar,
+  ): Promise<void> {
+    const resultado = await this.d.verificador.verificarPresencial(identidad, {
+      exigeRuc: receta.exigeRuc,
+    });
     switch (resultado.tipo) {
       case 'VALIDA':
         return;

@@ -8,11 +8,17 @@ import type { RecetaAlPresentar } from './receta-al-presentar';
 // los cifra al guardarlos (FR-034).
 
 export type Canal = 'EN_LINEA' | 'MESA_PARTES';
+export type TipoPersona = 'NATURAL' | 'JURIDICA';
+/** De quién es el documento guardado (016): del representante legal en la persona jurídica. */
+export type DocumentoDe = 'TITULAR' | 'REPRESENTANTE_LEGAL';
 
 export interface TitularSolicitud {
+  readonly tipoPersona: TipoPersona;
+  /** Documento de quien presenta: el de la persona natural o el del representante legal (016). */
   readonly tipoDocumento: 'DNI' | 'CE';
   readonly numeroDocumento: string;
-  readonly ruc: string;
+  /** `null` si la persona natural presentó sin RUC una receta que no lo exige (016). */
+  readonly ruc: string | null;
   readonly celular: string;
   readonly correo: string | null;
   readonly nombre: string;
@@ -54,6 +60,8 @@ export interface Expediente {
   readonly estado: 'REGISTRADO';
   readonly canal: Canal;
   readonly titular: TitularSolicitud;
+  /** `REPRESENTANTE_LEGAL` si y solo si el titular es persona jurídica (016). */
+  readonly documentoDe: DocumentoDe;
   readonly representante: RepresentanteSolicitud | null;
   readonly establecimiento: Establecimiento;
   readonly documentos: readonly DocumentoDelExpediente[];
@@ -194,6 +202,7 @@ export const crearExpediente = (datos: DatosNuevoExpediente): Expediente => {
       correo: limpiar(datos.titular.correo),
       razonSocial: limpiar(datos.titular.razonSocial),
     },
+    documentoDe: datos.titular.tipoPersona === 'JURIDICA' ? 'REPRESENTANTE_LEGAL' : 'TITULAR',
     representante: datos.representante,
     establecimiento: {
       ...datos.establecimiento,

@@ -23,6 +23,7 @@ const lic01 = crearReceta({
   ruta: 'A',
   tasa: '159.50',
   plazoDias: 2,
+  exigeRuc: true,
 });
 const trf01 = crearReceta({
   codigo: 'TRF-01',
@@ -31,6 +32,7 @@ const trf01 = crearReceta({
   ruta: null,
   tasa: '45.10',
   plazoDias: null,
+  exigeRuc: true,
 });
 
 const aPlano = (receta: Receta) => ({
@@ -40,6 +42,7 @@ const aPlano = (receta: Receta) => ({
   ruta: receta.ruta,
   tasa: receta.tasa.aTextoSoles(),
   plazoDias: receta.plazoDias?.dias ?? null,
+  exigeRuc: true,
 });
 
 class RedisFalso implements ClienteCache {

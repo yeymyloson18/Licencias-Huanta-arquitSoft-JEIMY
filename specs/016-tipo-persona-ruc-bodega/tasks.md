@@ -78,7 +78,7 @@ historias.
 
 ### Datos
 
-- [ ] T004 Escribir la migración `apps/api/prisma/migrations/0014_tipo_persona_ruc_opcional/migration.sql`
+- [X] T004 Escribir la migración `apps/api/prisma/migrations/0014_tipo_persona_ruc_opcional/migration.sql`
   y actualizar `apps/api/prisma/schema.prisma`, con las columnas, nulos y checks de T003:
   - `exige_ruc = false` solo en la bodega;
   - en `receta_al_presentar` de los expedientes existentes, `jsonb_set(..., '{exigeRuc}', 'true')`;
@@ -91,7 +91,7 @@ historias.
   (`docs/07-despliegue/guia-vps.md`, "agregar antes de quitar"): solo agrega columnas con valor por
   omisión, quita el `not null` de `ruc_cifrado` y `ruc_hmac`, y no borra ni renombra nada.
   Comprobarlo con `infra/produccion/revisar-migraciones.sh`.
-- [ ] T005 Comando que completa `tipo_persona` (`JURIDICA` si el RUC descifrado empieza con `20`) y
+- [X] T005 Comando que completa `tipo_persona` (`JURIDICA` si el RUC descifrado empieza con `20`) y
   `documento_de` (`REPRESENTANTE_LEGAL` en esos) en los expedientes que quedaron con los valores
   provisionales de T004:
   - **Lógica**: en
@@ -112,10 +112,10 @@ historias.
 
 ### Catálogo: dato "exige RUC" (R-01)
 
-- [ ] T006 [P] Pruebas primero en `apps/api/test/unit/modulos/catalogo/` (receta y aplicar cambios):
+- [X] T006 [P] Pruebas primero en `apps/api/test/unit/modulos/catalogo/` (receta y aplicar cambios):
   - `exigeRuc` se lee y se cambia con `CambiosReceta.exigeRuc`;
   - el cambio queda en el historial con "antes" y "después".
-- [ ] T007 Sumar `exigeRuc` a `apps/api/src/modulos/catalogo/dominio/receta.ts`, `receta-completa.ts`,
+- [X] T007 Sumar `exigeRuc` a `apps/api/src/modulos/catalogo/dominio/receta.ts`, `receta-completa.ts`,
   `cambios-receta.ts`, `aplicar-cambios.ts` y `diferencia-receta.ts`, al repositorio
   (`infraestructura/repositorio-catalogo-postgres.ts` y su caché), a `RecetaResumenDto`
   (`aplicacion/listar-recetas.ts`) y a la ficha (`aplicacion/obtener-ficha.ts`). Agregar a
@@ -124,7 +124,7 @@ historias.
 
 ### Seguridad: reglas, permiso y servicio
 
-- [ ] T008 [P] Pruebas primero en
+- [X] T008 [P] Pruebas primero en
   `apps/api/test/unit/modulos/seguridad/dominio/identidad-administrado.spec.ts`, con la tabla de
   reglas de data-model.md:
   - `JURIDICA`: RUC `^20[0-9]{9}$` obligatorio (error en `ruc` si falta o empieza con 10, 15 o 17);
@@ -135,7 +135,7 @@ historias.
   - el apoderado, opcional;
   - los espacios del RUC, recortados;
   - los errores llevan solo nombres de campos.
-- [ ] T009 Implementar en `apps/api/src/modulos/seguridad/dominio/identidad-administrado.ts`:
+- [X] T009 Implementar en `apps/api/src/modulos/seguridad/dominio/identidad-administrado.ts`:
   - `TipoPersona = 'NATURAL' | 'JURIDICA'`;
   - `IdentidadAdministrado.tipoPersona` y `ruc: string | null`;
   - `crearIdentidadAdministrado(datos, exigencias: { exigeRuc: boolean })` con las reglas de T008
@@ -143,7 +143,7 @@ historias.
 
   Ajustar `apps/api/src/modulos/seguridad/aplicacion/identidad-comun.ts`: `calcularHuellas` da
   `rucHmac = null` sin RUC (FR-018), y `datosParaServicio` lleva el tipo de persona.
-- [ ] T010 [P] Crear el puerto
+- [X] T010 [P] Crear el puerto
   `apps/api/src/modulos/seguridad/dominio/puertos/exigencias-tramite.ts` (`ExigenciasTramite`, R-03):
   - `paraPresentar(codigoReceta)`, que devuelve `{ exigeRuc }` o `null`;
   - `paraSubsanar(numero, documento)`, que devuelve `{ tipoPersona, exigeRuc }` o `null`.
@@ -156,7 +156,7 @@ historias.
   ciclos. Comprobar además que la aplicación de prueba arranca
   (`apps/api/test/apoyo/aplicacion-prueba.ts`, con cualquier prueba de integración), sin errores de
   dependencias circulares de Nest.
-- [ ] T011 Permiso con propósito (R-06):
+- [X] T011 Permiso con propósito (R-06):
   - **Dominio**: `apps/api/src/modulos/seguridad/dominio/verificacion-identidad.ts` suma `proposito`,
     `codigoReceta`, `numeroExpediente` y `tipoPersona`, y `rucHmac: Uint8Array | null`.
   - **Repositorio**: guarda y lee las columnas nuevas
@@ -166,13 +166,13 @@ historias.
     devuelve `{ verificacionId, prp, ref }`, o `null` si **falta** `prp` o `ref`: un token anterior a
     la 016 se rechaza, sin código especial.
   - **Pruebas**: un token sin `prp` o `ref` devuelve `null`, y uno con ellos devuelve los tres datos.
-- [ ] T012 Guardas: `apps/api/src/modulos/seguridad/presentacion/solicitante.guard.ts` y
+- [X] T012 Guardas: `apps/api/src/modulos/seguridad/presentacion/solicitante.guard.ts` y
   `token-identidad.guard.ts` dejan en la petición `{ verificacionId, proposito, referencia }`
   (`Solicitante` EN_LINEA ampliado). Con un token sin `prp` o `ref` responden **401**, como un token
   vencido. Prueba de integración en `apps/api/test/integracion/identidad-administrado.e2e-spec.ts`:
   un token firmado con la clave de prueba sin `prp` ni `ref` da 401 en `POST /documentos`,
   `POST /expedientes` y `POST /expedientes/{n}/subsanar`.
-- [ ] T013 [P] Servicio de identificación (R-10):
+- [X] T013 [P] Servicio de identificación (R-10):
   - **Puerto**: `apps/api/src/modulos/seguridad/dominio/puertos/servicio-identificacion.ts` recibe
     `tipoPersona`, y `titular.ruc: string | null`.
   - **Simulado** (`apps/api/src/modulos/seguridad/infraestructura/servicio-identificacion-simulado.ts`):
@@ -186,7 +186,7 @@ historias.
   - **Pruebas** en `apps/api/test/unit/modulos/seguridad/infraestructura/`: `40000004` con
     `20600000001` coincide; **`40000001` con `20600000001` da `NO_COINCIDE`**; `40000003` sin RUC
     coincide; `40000001` sin RUC coincide.
-- [ ] T014 `FachadaSeguridad.confirmarIdentidadEnLinea`
+- [X] T014 `FachadaSeguridad.confirmarIdentidadEnLinea`
   (`apps/api/src/modulos/seguridad/fachada.ts` y `aplicacion/confirmar-identidad-en-linea.ts`):
   - compara también el tipo de persona y el RUC (nulo con nulo);
   - devuelve `{ tipo: 'CONFIRMADA', proposito, referencia, tipoPersona, conRuc }`, o los resultados
@@ -199,7 +199,7 @@ historias.
 
 ### Trámites: expediente
 
-- [ ] T015 Expediente con tipo de persona:
+- [X] T015 Expediente con tipo de persona:
   - **Dominio** (`apps/api/src/modulos/tramites/dominio/expediente.ts`): suma `tipoPersona` y
     `documentoDe` (`'TITULAR' | 'REPRESENTANTE_LEGAL'`, que es `REPRESENTANTE_LEGAL` si y solo si es
     `JURIDICA`), y `ruc: string | null`.
@@ -211,6 +211,32 @@ historias.
 
 **Punto de control**: la API compila contra el contrato nuevo; las reglas, el permiso y el servicio
 tienen sus pruebas en verde.
+
+**Estado al cierre de la fase 2 (2026-12-01)**:
+
+- **Migración 0014**: pasa `revisar-migraciones.sh` (compatible con la versión anterior).
+  `esquema-equivalente.e2e-spec.ts` confirma que la base migrada coincide con
+  `docs/05-modelo-de-datos/`.
+- **Pruebas**:
+  - unitarias de la API: 136 archivos y 1512 pruebas en verde;
+  - de integración del esquema, del comando `completar-tipo-persona` y de la identidad: 24 en verde,
+    con una base y un Redis temporales en los puertos 5433 y 6382;
+  - lint, formato y regla de dependencia (387 módulos, sin ciclos) en verde.
+- **Desvíos del plan, a propósito**:
+  - **T011 y T012**: `verificarIdentidad` sigue devolviendo solo el id de la verificación, pero
+    **solo si** el token trae `prp` y `ref`. Por eso las guardas y `Solicitante` no cambian: un
+    permiso anterior a la 016 da 401 solo. El propósito, la referencia, el tipo de persona y si se
+    verificó con RUC se leen de la base al confirmar (`PermisoConfirmado`), que es la fuente de
+    verdad (R-06).
+  - **R-09 (mesa de partes)**: la verificación presencial recibe `exigeRuc` de Trámites, que ya tiene
+    la receta elegida, en vez de pedirlo por el puerto de exigencias. Eso adelanta parte de T024.
+- **Adelantado para que compile**:
+  - parte de T018: verificar para presentar con la receta y el tipo de persona;
+  - parte de T019: el expediente guarda el tipo de persona y el RUC nulo;
+  - parte de T041: la comprobación del titular al subsanar acepta el RUC ausente.
+- **Seguridad, corregido sobre la marcha**: al subsanar, un expediente que no corresponde cuenta como
+  intento fallido en el limitador antes de responder. Sin eso se podrían probar números de
+  expediente sin límite.
 
 ---
 

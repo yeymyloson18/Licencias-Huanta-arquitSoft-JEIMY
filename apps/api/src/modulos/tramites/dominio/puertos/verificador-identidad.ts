@@ -1,9 +1,13 @@
-/** Identidad tal como llega en la solicitud (esquema `SolicitudVerificacionIdentidad`). */
+/**
+ * Identidad tal como llega en la solicitud (esquemas `IdentidadSolicitud` y `DatosIdentidad`). Al
+ * presentar trae el tipo de persona; al subsanar, no (sale del expediente, 016).
+ */
 export interface IdentidadSolicitud {
+  readonly tipoPersona?: 'NATURAL' | 'JURIDICA';
   readonly tipoDocumento: 'DNI' | 'CE';
   readonly numeroDocumento: string;
   readonly fechaEmision?: string;
-  readonly ruc: string;
+  readonly ruc?: string;
   readonly celular: string;
   readonly representante?: {
     readonly tipoDocumento: 'DNI' | 'CE';
@@ -12,8 +16,17 @@ export interface IdentidadSolicitud {
   };
 }
 
+/** Lo que recuerda el permiso confirmado (016, research R-06). */
+export interface PermisoConfirmado {
+  readonly proposito: 'PRESENTAR' | 'SUBSANAR';
+  /** Código de receta (al presentar) o número de expediente (al subsanar). */
+  readonly referencia: string;
+  readonly tipoPersona: 'NATURAL' | 'JURIDICA';
+  readonly conRuc: boolean;
+}
+
 export type ResultadoIdentidad =
-  | { readonly tipo: 'CONFIRMADA' }
+  | ({ readonly tipo: 'CONFIRMADA' } & PermisoConfirmado)
   | { readonly tipo: 'NO_CONFIRMADA' }
   | { readonly tipo: 'DATOS_INVALIDOS'; readonly campos: readonly string[] };
 
@@ -33,5 +46,9 @@ export interface VerificadorIdentidad {
     verificacionId: string,
     identidad: IdentidadSolicitud,
   ): Promise<ResultadoIdentidad>;
-  verificarPresencial(identidad: IdentidadSolicitud): Promise<ResultadoIdentidadPresencial>;
+  /** `exigeRuc`: el de la receta elegida (016, R-09). */
+  verificarPresencial(
+    identidad: IdentidadSolicitud,
+    exigencias: { readonly exigeRuc: boolean },
+  ): Promise<ResultadoIdentidadPresencial>;
 }

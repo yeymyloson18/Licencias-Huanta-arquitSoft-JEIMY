@@ -4,6 +4,7 @@ import type {
   EmisorTokensConsulta,
   EmisorTokensIdentidad,
   ReclamosAcceso,
+  ReclamosPermiso,
 } from '../dominio/puertos/emisor-tokens';
 import { esRol } from '../dominio/rol';
 
@@ -67,9 +68,9 @@ export class EmisorTokensJwt implements EmisorTokens, EmisorTokensIdentidad, Emi
     }
   }
 
-  firmarIdentidad(verificacionId: string): Promise<string> {
+  firmarIdentidad(verificacionId: string, permiso: ReclamosPermiso): Promise<string> {
     return this.jwt.signAsync(
-      {},
+      { prp: permiso.proposito, ref: permiso.referencia },
       {
         algorithm: 'HS256',
         audience: AUDIENCIA_IDENTIDAD,
@@ -85,8 +86,12 @@ export class EmisorTokensJwt implements EmisorTokens, EmisorTokensIdentidad, Emi
         algorithms: ['HS256'],
         audience: AUDIENCIA_IDENTIDAD,
       });
-      const jti = (carga as { jti?: unknown } | null)?.jti;
-      return typeof jti === 'string' && jti.length > 0 ? jti : null;
+      const { jti, prp, ref } = (carga ?? {}) as { jti?: unknown; prp?: unknown; ref?: unknown };
+      // Un permiso sin `prp` ni `ref` es anterior a la 016: no se acepta (401) y la persona vuelve a
+      // verificar su identidad. No hay código para tratarlo como verificado con RUC.
+      const conPermiso =
+        (prp === 'PRESENTAR' || prp === 'SUBSANAR') && typeof ref === 'string' && ref.length > 0;
+      return conPermiso && typeof jti === 'string' && jti.length > 0 ? jti : null;
     } catch {
       return null;
     }

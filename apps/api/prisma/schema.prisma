@@ -36,6 +36,7 @@ model Receta {
   plazo_itse_dias Int?              @db.SmallInt
   vigencia_meses  Int?              @db.SmallInt
   activa          Boolean           @default(true)
+  exige_ruc       Boolean           @default(true)
   actualizada_por String?           @db.Uuid
   actualizada_en  DateTime          @default(now()) @db.Timestamptz(6)
   cambio_receta   cambio_receta[]
@@ -376,13 +377,17 @@ model verificacion_identidad {
   id                           String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tipo_documento               String      @db.VarChar(3)
   documento_hmac               Bytes
-  ruc_hmac                     Bytes
+  ruc_hmac                     Bytes?
   con_representante            Boolean     @default(false)
   resultado_servicio           String      @db.VarChar(20)
   codigo_otp_id                String?     @db.Uuid
   confirmada_en                DateTime?   @db.Timestamptz(6)
   creada_en                    DateTime    @default(now()) @db.Timestamptz(6)
   representante_documento_hmac Bytes?
+  proposito                    String?     @db.VarChar(10)
+  codigo_receta                String?     @db.VarChar(10)
+  numero_expediente            String?     @db.VarChar(20)
+  tipo_persona                 String?     @db.VarChar(8)
   codigo_otp                   codigo_otp? @relation(fields: [codigo_otp_id], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   @@schema("seguridad")
@@ -434,8 +439,8 @@ model expediente {
   tipo_documento          String               @db.VarChar(3)
   documento_cifrado       Bytes
   documento_hmac          Bytes
-  ruc_cifrado             Bytes
-  ruc_hmac                Bytes
+  ruc_cifrado             Bytes?
+  ruc_hmac                Bytes?
   nombre_titular          String               @db.VarChar(150)
   razon_social            String?              @db.VarChar(200)
   celular_cifrado         Bytes
@@ -456,6 +461,8 @@ model expediente {
   receta_al_presentar     Json
   verificacion_id         String?              @db.Uuid
   con_representante       Boolean              @default(false)
+  tipo_persona            String               @default("NATURAL") @db.VarChar(8)
+  documento_de            String               @default("TITULAR") @db.VarChar(20)
   clave_idempotencia      clave_idempotencia[]
   documento               documento[]
   historial_estado        historial_estado[]

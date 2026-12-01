@@ -17,6 +17,7 @@ const resumen = (codigo: string): RecetaResumenDto => ({
   ruta: 'A',
   tasa: '177.10',
   plazoDias: 15,
+  exigeRuc: true,
 });
 
 const vigente = (codigo: string): RecetaVigenteDto => ({
@@ -30,6 +31,7 @@ const vigente = (codigo: string): RecetaVigenteDto => ({
   ordenItse: 'PREVIA',
   plazoItseDias: 7,
   vigenciaMeses: null,
+  exigeRuc: true,
   requisitos: [
     { id: 2, orden: 2, descripcion: 'Segundo', obligatorio: true, condicion: 'SIEMPRE' },
     { id: 1, orden: 1, descripcion: 'Primero', obligatorio: true, condicion: 'SIEMPRE' },

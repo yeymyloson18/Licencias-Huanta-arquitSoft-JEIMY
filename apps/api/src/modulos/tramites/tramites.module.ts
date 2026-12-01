@@ -3,6 +3,7 @@ import { DespachadorEventos } from '../../compartido/infraestructura/despachador
 import { AplicarPagoRegistrado } from './aplicacion/aplicar-pago-registrado';
 import type { LectorParaCaja } from './dominio/puertos/lector-para-caja';
 import { FachadaTramites } from './fachada';
+import { CompletarTipoPersona } from './infraestructura/completar-tipo-persona';
 import { LectorParaCajaPostgres } from './infraestructura/lector-para-caja-postgres';
 import { manejadorPagoRegistrado } from './infraestructura/manejador-pago-registrado';
 import { CajaController, LECTOR_PARA_CAJA } from './presentacion/caja.controller';
@@ -292,6 +293,13 @@ const reloj = new RelojSistema();
       provide: LECTOR_PARA_CAJA,
       inject: [PrismaServicio],
       useFactory: (prisma: PrismaServicio): LectorParaCaja => new LectorParaCajaPostgres(prisma),
+    },
+    {
+      // Comando del despliegue de la 016 (T005): tipo de persona de los expedientes existentes.
+      provide: CompletarTipoPersona,
+      inject: [PrismaServicio, PROTECTOR_DATOS],
+      useFactory: (prisma: PrismaServicio, protector: ProtectorDatos) =>
+        new CompletarTipoPersona(prisma, protector),
     },
     {
       provide: FachadaTramites,

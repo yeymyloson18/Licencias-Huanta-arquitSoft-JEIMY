@@ -13,13 +13,26 @@ const documentoIdentidad = {
   fechaEmision: z.iso.date('Debe ser una fecha AAAA-MM-DD').optional(),
 };
 
-export const esquemaIdentidadSolicitud = z.strictObject({
+const datosIdentidad = {
   ...documentoIdentidad,
-  ruc: z.string('Debe ser un texto').regex(/^(10|15|17|20)[0-9]{9}$/, 'El RUC no es válido'),
+  // Opcional según el tipo de persona y la receta (016); esas reglas las aplica Seguridad.
+  ruc: z
+    .string('Debe ser un texto')
+    .regex(/^(10|15|17|20)[0-9]{9}$/, 'El RUC no es válido')
+    .optional(),
   celular: z
     .string('Debe ser un texto')
     .regex(/^9[0-9]{8}$/, 'El celular debe tener 9 dígitos y empezar con 9'),
   representante: z.strictObject(documentoIdentidad).optional(),
+};
+
+/** Esquema `DatosIdentidad` del contrato: la identidad al subsanar, sin tipo de persona (016). */
+export const esquemaIdentidadSubsanacion = z.strictObject(datosIdentidad);
+
+/** Esquema `IdentidadSolicitud` del contrato: la identidad al presentar, con el tipo de persona. */
+export const esquemaIdentidadSolicitud = z.strictObject({
+  ...datosIdentidad,
+  tipoPersona: z.enum(['NATURAL', 'JURIDICA'], 'Debe ser NATURAL o JURIDICA'),
 });
 
 const textoOpcional = (maximo: number) =>

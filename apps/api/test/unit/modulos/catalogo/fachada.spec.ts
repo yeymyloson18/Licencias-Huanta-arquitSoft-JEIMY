@@ -72,6 +72,23 @@ describe('FachadaCatalogo.obtenerRecetaVigente (004)', () => {
   });
 });
 
+describe('FachadaCatalogo.exigenciasDeReceta (016)', () => {
+  it('la bodega no exige RUC y una licencia de riesgo bajo sí', async () => {
+    const fachada = fachadaCon(repositorioConIds());
+    expect(await fachada.exigenciasDeReceta('LIC-09')).toEqual({ exigeRuc: false });
+    expect(await fachada.exigenciasDeReceta('LIC-01')).toEqual({ exigeRuc: true });
+  });
+
+  it('devuelve null si la receta no existe, está desactivada o no es una licencia', async () => {
+    const repositorio = repositorioConIds();
+    repositorio.desactivar('LIC-06');
+    const fachada = fachadaCon(repositorio);
+    expect(await fachada.exigenciasDeReceta('LIC-00')).toBeNull();
+    expect(await fachada.exigenciasDeReceta('LIC-06')).toBeNull();
+    expect(await fachada.exigenciasDeReceta('TRF-01')).toBeNull();
+  });
+});
+
 describe('FachadaCatalogo para la evaluación (005)', () => {
   // Clasificación de la semilla: LIC-05 corporativa; LIC-06 a LIC-08 cesionarios.
   const clasificacion: LectorClasificacionRecetas = {

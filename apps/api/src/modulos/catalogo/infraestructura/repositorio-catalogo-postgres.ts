@@ -48,6 +48,7 @@ export const aRecetaCompleta = (fila: FilaRecetaCompleta): RecetaCompleta =>
     plazoItseDias: fila.plazo_itse_dias,
     vigenciaMeses: fila.vigencia_meses,
     activa: fila.activa,
+    exigeRuc: fila.exige_ruc,
     requisitos: fila.requisito.map((requisito) => ({
       id: Number(requisito.id),
       orden: requisito.orden,
@@ -90,7 +91,15 @@ export class RepositorioCatalogoPostgres implements RepositorioCatalogo {
     const filas = await this.prisma.receta.findMany({
       where: { activa: true, ...(filtro.tipo ? { tipo: filtro.tipo } : {}) },
       orderBy: { codigo: 'asc' },
-      select: { codigo: true, nombre: true, tipo: true, ruta: true, tasa: true, plazo_dias: true },
+      select: {
+        codigo: true,
+        nombre: true,
+        tipo: true,
+        ruta: true,
+        tasa: true,
+        plazo_dias: true,
+        exige_ruc: true,
+      },
     });
 
     return filas.map((fila) =>
@@ -100,6 +109,7 @@ export class RepositorioCatalogoPostgres implements RepositorioCatalogo {
         ...leerTipoYRuta(fila),
         tasa: fila.tasa.toFixed(2),
         plazoDias: fila.plazo_dias,
+        exigeRuc: fila.exige_ruc,
       }),
     );
   }

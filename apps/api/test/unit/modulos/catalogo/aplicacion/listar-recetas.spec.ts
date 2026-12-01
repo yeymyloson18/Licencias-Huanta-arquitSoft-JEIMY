@@ -38,6 +38,7 @@ const lic01 = crearReceta({
   ruta: 'A',
   tasa: '159.50',
   plazoDias: 2,
+  exigeRuc: true,
 });
 const lic09 = crearReceta({
   codigo: 'LIC-09',
@@ -46,6 +47,7 @@ const lic09 = crearReceta({
   ruta: 'C',
   tasa: '0.00',
   plazoDias: 5,
+  exigeRuc: true,
 });
 const trf01 = crearReceta({
   codigo: 'TRF-01',
@@ -54,6 +56,7 @@ const trf01 = crearReceta({
   ruta: null,
   tasa: '45.10',
   plazoDias: null,
+  exigeRuc: true,
 });
 
 describe('ListarRecetas', () => {
@@ -88,6 +91,7 @@ describe('ListarRecetas', () => {
         ruta: 'A',
         tasa: '159.50',
         plazoDias: 2,
+        exigeRuc: true,
       },
       {
         codigo: 'LIC-09',
@@ -96,6 +100,7 @@ describe('ListarRecetas', () => {
         ruta: 'C',
         tasa: '0.00',
         plazoDias: 5,
+        exigeRuc: true,
       },
     ]);
   });

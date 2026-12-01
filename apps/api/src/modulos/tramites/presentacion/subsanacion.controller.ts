@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { ErrorProblema } from '../../../compartido/presentacion/error-problema';
 import { type Solicitante, SolicitanteActual, SolicitanteGuard } from '../../seguridad/fachada';
 import { type ExpedienteSubsanado, SubsanarObservacion } from '../aplicacion/subsanar-observacion';
-import { esquemaIdentidadSolicitud, validarConEsquema } from './esquemas-tramites';
+import { esquemaIdentidadSubsanacion, validarConEsquema } from './esquemas-tramites';
 import { traducirErrorTramites } from './traducir-errores';
 
 interface RespuestaHttp {
@@ -13,7 +13,7 @@ interface RespuestaHttp {
 const PATRON_NUMERO = /^EXP-[0-9]{4}-[0-9]{6}$/;
 
 const esquemaSubsanacion = z.strictObject({
-  identidad: esquemaIdentidadSolicitud.optional(),
+  identidad: esquemaIdentidadSubsanacion.optional(),
   documentos: z
     .array(
       z.strictObject({

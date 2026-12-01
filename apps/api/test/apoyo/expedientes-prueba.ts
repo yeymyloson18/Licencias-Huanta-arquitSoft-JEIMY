@@ -22,7 +22,10 @@ export interface OpcionesExpedienteDePrueba {
   readonly canal?: 'EN_LINEA' | 'MESA_PARTES';
   readonly estado?: string;
   readonly documento?: string;
-  readonly ruc?: string;
+  /** `null`: sin RUC (016). */
+  readonly ruc?: string | null;
+  /** Por omisión, NATURAL (TITULAR); JURIDICA guarda el documento del representante legal (016). */
+  readonly tipoPersona?: 'NATURAL' | 'JURIDICA';
   readonly nombreTitular?: string;
   readonly presentadoEn?: Date;
   readonly conRepresentante?: boolean;
@@ -34,7 +37,7 @@ export interface ExpedienteSembrado {
   readonly codigoReceta: string;
   readonly ruta: string;
   readonly documento: string;
-  readonly ruc: string;
+  readonly ruc: string | null;
 }
 
 /** Copia de la receta vigente, con la forma de `receta_al_presentar` (data-model.md §1). */
@@ -56,6 +59,7 @@ const leerRecetaAlPresentar = async (prisma: PrismaClient, codigo: string) => {
       ordenItse: receta.orden_itse,
       plazoItseDias: receta.plazo_itse_dias,
       vigenciaMeses: receta.vigencia_meses,
+      exigeRuc: receta.exige_ruc,
       requisitos: receta.requisito.map((requisito) => ({
         id: Number(requisito.id),
         orden: requisito.orden,
@@ -76,7 +80,8 @@ export const sembrarExpediente = async (
   const codigoReceta = opciones.codigoReceta ?? 'LIC-02';
   const canal = opciones.canal ?? 'EN_LINEA';
   const documento = opciones.documento ?? TITULAR_DE_PRUEBA.documento;
-  const ruc = opciones.ruc ?? TITULAR_DE_PRUEBA.ruc;
+  const ruc = opciones.ruc === undefined ? TITULAR_DE_PRUEBA.ruc : opciones.ruc;
+  const tipoPersona = opciones.tipoPersona ?? 'NATURAL';
   const presentadoEn = opciones.presentadoEn ?? new Date();
   const conRepresentante = opciones.conRepresentante ?? false;
   const { receta, copia } = await leerRecetaAlPresentar(prisma, codigoReceta);
@@ -98,8 +103,10 @@ export const sembrarExpediente = async (
       tipo_documento: TITULAR_DE_PRUEBA.tipoDocumento,
       documento_cifrado: bytes(documento),
       documento_hmac: huella(documento),
-      ruc_cifrado: bytes(ruc),
-      ruc_hmac: huella(ruc),
+      ruc_cifrado: ruc === null ? null : bytes(ruc),
+      ruc_hmac: ruc === null ? null : huella(ruc),
+      tipo_persona: tipoPersona,
+      documento_de: tipoPersona === 'JURIDICA' ? 'REPRESENTANTE_LEGAL' : 'TITULAR',
       nombre_titular: opciones.nombreTitular ?? TITULAR_DE_PRUEBA.nombre,
       celular_cifrado: bytes(TITULAR_DE_PRUEBA.celular),
       correo_cifrado: bytes(TITULAR_DE_PRUEBA.correo),

@@ -154,10 +154,11 @@ export class SubsanarObservacion {
       throw new ErrorIdentidadNoConfirmada();
     }
     const documento = identidad.numeroDocumento.trim().toUpperCase();
-    const ruc = identidad.ruc.trim();
+    // Sin RUC (la bodega, 016) el titular se comprueba solo por su documento.
+    const ruc = identidad.ruc?.trim() ?? '';
     const esTitular =
       (await this.d.repositorio.esDelTitular(numero, documento)) ||
-      (await this.d.repositorio.esDelTitular(numero, ruc));
+      (ruc !== '' && (await this.d.repositorio.esDelTitular(numero, ruc)));
     if (!esTitular) {
       throw new ErrorNoEsTitular();
     }

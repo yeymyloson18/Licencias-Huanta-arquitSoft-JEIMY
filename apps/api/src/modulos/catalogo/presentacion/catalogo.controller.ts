@@ -65,6 +65,7 @@ export class CatalogoController {
       ruta: receta.ruta,
       tasa: receta.tasa,
       plazoDias: receta.plazoDias,
+      exigeRuc: receta.exigeRuc,
     }));
   }
 

@@ -25,6 +25,7 @@ const solicitud = (cambios: Partial<SolicitudEntrante> = {}): SolicitudEntrante 
   codigoReceta: 'LIC-02',
   expedienteOrigen: null,
   identidad: {
+    tipoPersona: 'NATURAL',
     tipoDocumento: 'DNI',
     numeroDocumento: '40000001',
     fechaEmision: '2020-01-15',
@@ -305,7 +306,76 @@ const solicitudReceta = (ruta: 'A' | 'B' | 'C') => ({
   ordenItse: 'DENTRO_6_MESES',
   plazoItseDias: null,
   vigenciaMeses: 12,
+  exigeRuc: false,
   requisitos: [],
+});
+
+describe('PresentarSolicitud: la bodega sin RUC (016, historia 1)', () => {
+  /** La bodega LIC-09, que no exige RUC, con un permiso de presentarla obtenido sin RUC. */
+  const prepararBodega = () => {
+    const contexto = preparar();
+    contexto.catalogo.recetas.set('LIC-09', { ...solicitudReceta('C'), codigo: 'LIC-09' });
+    contexto.verificador.resultado = {
+      tipo: 'CONFIRMADA',
+      proposito: 'PRESENTAR',
+      referencia: 'LIC-09',
+      tipoPersona: 'NATURAL',
+      conRuc: false,
+    };
+    return contexto;
+  };
+  const bodegaSinRuc = (): SolicitudEntrante => {
+    const { ruc: _sinRuc, ...identidad } = solicitud().identidad;
+    return solicitud({
+      codigoReceta: 'LIC-09',
+      identidad: { ...identidad, numeroDocumento: '40000003', fechaEmision: '2021-03-20' },
+      documentos: [],
+    });
+  };
+
+  it('registra el expediente sin RUC, con el tipo de persona del permiso y la receta guardada', async () => {
+    const { casoDeUso, unidad } = prepararBodega();
+
+    const resultado = await presentar(casoDeUso, bodegaSinRuc());
+
+    expect(resultado.tipo).toBe('CREADO');
+    const expediente = unidad.expedientes[0];
+    expect(expediente?.titular.ruc).toBeNull();
+    expect(expediente?.titular.tipoPersona).toBe('NATURAL');
+    expect(expediente?.documentoDe).toBe('TITULAR');
+    expect(expediente?.receta.exigeRuc).toBe(false);
+  });
+
+  it('un RUC escrito con espacios se recorta, y uno vacío cuenta como sin RUC', async () => {
+    const { casoDeUso, unidad } = prepararBodega();
+    const conEspacios = bodegaSinRuc();
+
+    await presentar(casoDeUso, {
+      ...conEspacios,
+      identidad: { ...conEspacios.identidad, ruc: '   ' },
+    });
+
+    expect(unidad.expedientes[0]?.titular.ruc).toBeNull();
+  });
+
+  it('en mesa de partes la verificación presencial recibe lo que exige la receta elegida', async () => {
+    const { casoDeUso, verificador, documentos } = prepararBodega();
+    for (const documento of documentos.documentos.values()) {
+      documentos.documentos.set(documento.id, {
+        ...documento,
+        verificacionId: null,
+        usuarioId: 'usuario-mesa-1',
+      });
+    }
+
+    await casoDeUso.ejecutar({
+      solicitud: bodegaSinRuc(),
+      claveIdempotencia: 'clave-mesa',
+      canal: { tipo: 'MESA_PARTES', usuarioId: 'usuario-mesa-1' },
+    });
+
+    expect(verificador.exigenciasPresenciales).toEqual([{ exigeRuc: false }]);
+  });
 });
 
 describe('PresentarSolicitud en mesa de partes (historia 3 de la 004)', () => {

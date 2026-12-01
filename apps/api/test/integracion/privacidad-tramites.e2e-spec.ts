@@ -292,7 +292,9 @@ describe('Privacidad en Trámites (SC-005 de la 004)', () => {
     const filas = await prisma.expediente.findMany();
     const enBruto = filas
       .map((fila) =>
+        // Sin RUC (016) su columna es nula: no hay nada que revisar.
         [fila.documento_cifrado, fila.ruc_cifrado, fila.celular_cifrado, fila.direccion_cifrada]
+          .filter((bytes): bytes is Uint8Array<ArrayBuffer> => bytes !== null)
           .map((bytes) => Buffer.from(bytes).toString('latin1'))
           .join('|'),
       )

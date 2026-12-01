@@ -8,6 +8,7 @@ import { VerificarIdentidadAdministrado } from '../../../../../src/modulos/segur
 import { ErrorEnvioOtp } from '../../../../../src/modulos/seguridad/dominio/puertos/enviador-otp';
 import { ErrorLimitadorNoDisponible } from '../../../../../src/modulos/seguridad/dominio/puertos/limitador-intentos';
 import {
+  ExigenciasTramiteFalsas,
   LimitadorIdentidadFalso,
   RepositorioVerificacionesEnMemoria,
   ServicioIdentificacionFalso,
@@ -15,14 +16,18 @@ import {
 import { AuditoriaEnMemoria, EventosFalsos } from './dobles';
 import { EnviadorFalso, GeneradorFalso, ProtectorFalso, RelojFalso, T0 } from './dobles';
 
-// Datos FICTICIOS (quickstart.md de la 004).
+// Datos FICTICIOS (quickstart.md de la 004 y de la 016). Desde la 016 se verifica para presentar una
+// receta, con el tipo de persona.
 const TITULAR = {
+  proposito: 'PRESENTAR',
+  codigoReceta: 'LIC-01',
+  tipoPersona: 'NATURAL',
   tipoDocumento: 'DNI',
   numeroDocumento: '40000001',
   fechaEmision: '2020-01-15',
   ruc: '10400000011',
   celular: '987000001',
-};
+} as const;
 
 const preparar = () => {
   const servicio = new ServicioIdentificacionFalso();
@@ -32,6 +37,7 @@ const preparar = () => {
   const reloj = new RelojFalso();
   const auditoria = new AuditoriaEnMemoria();
   const eventos = new EventosFalsos();
+  const exigencias = new ExigenciasTramiteFalsas();
   const casoDeUso = new VerificarIdentidadAdministrado({
     servicio,
     verificaciones,
@@ -42,8 +48,19 @@ const preparar = () => {
     reloj,
     auditoria,
     eventos,
+    exigencias,
   });
-  return { casoDeUso, servicio, verificaciones, limitador, enviador, reloj, auditoria, eventos };
+  return {
+    casoDeUso,
+    servicio,
+    verificaciones,
+    limitador,
+    enviador,
+    reloj,
+    auditoria,
+    eventos,
+    exigencias,
+  };
 };
 
 const errorDe = async (promesa: Promise<unknown>): Promise<unknown> => {
@@ -256,8 +273,10 @@ describe('VerificarIdentidadAdministrado (CU03, FR-001 a FR-007 de la 004)', () 
     const { casoDeUso, servicio } = preparar();
 
     await casoDeUso.ejecutar({
+      ...TITULAR,
       tipoDocumento: 'CE',
       numeroDocumento: '000123456',
+      fechaEmision: undefined,
       ruc: '15000123456',
       celular: '987000002',
       ip: '10.0.0.1',
@@ -266,6 +285,127 @@ describe('VerificarIdentidadAdministrado (CU03, FR-001 a FR-007 de la 004)', () 
     expect(servicio.consultas[0]?.titular).toMatchObject({
       tipoDocumento: 'CE',
       fechaEmision: null,
+    });
+  });
+});
+
+describe('VerificarIdentidadAdministrado: tipo de persona y propósito (016)', () => {
+  const BODEGUERA = {
+    ...TITULAR,
+    codigoReceta: 'LIC-09',
+    numeroDocumento: '40000003',
+    fechaEmision: '2021-03-20',
+    ruc: undefined,
+    celular: '987000003',
+    ip: '10.0.0.3',
+  };
+
+  it('la persona natural sin RUC verifica la bodega y el permiso recuerda la receta, sin huella de RUC', async () => {
+    const { casoDeUso, verificaciones, servicio } = preparar();
+
+    await casoDeUso.ejecutar(BODEGUERA);
+
+    const verificacion = verificaciones.verificaciones.get('id-1');
+    expect(verificacion?.huellas.rucHmac).toBeNull();
+    expect(verificacion?.permiso).toEqual({
+      proposito: 'PRESENTAR',
+      referencia: 'LIC-09',
+      tipoPersona: 'NATURAL',
+    });
+    expect(servicio.consultas[0]).toMatchObject({
+      tipoPersona: 'NATURAL',
+      titular: { numeroDocumento: '40000003', ruc: null },
+    });
+  });
+
+  it('sin RUC con una receta que lo exige se rechaza en ruc, antes del servicio', async () => {
+    const { casoDeUso, servicio } = preparar();
+
+    const error = await errorDe(casoDeUso.ejecutar({ ...BODEGUERA, codigoReceta: 'LIC-01' }));
+
+    expect((error as ErrorDatosInvalidos).campos).toEqual(['ruc']);
+    expect(servicio.consultas).toEqual([]);
+  });
+
+  it('una receta que no existe o no está activa se rechaza en codigoReceta', async () => {
+    const { casoDeUso, servicio } = preparar();
+
+    const error = await errorDe(
+      casoDeUso.ejecutar({ ...TITULAR, codigoReceta: 'LIC-00', ip: '10.0.0.1' }),
+    );
+
+    expect(error).toBeInstanceOf(ErrorDatosInvalidos);
+    expect((error as ErrorDatosInvalidos).campos).toEqual(['codigoReceta']);
+    expect(servicio.consultas).toEqual([]);
+  });
+
+  it('la persona jurídica con un RUC 10 se rechaza en ruc', async () => {
+    const { casoDeUso } = preparar();
+
+    const error = await errorDe(
+      casoDeUso.ejecutar({ ...TITULAR, tipoPersona: 'JURIDICA', ip: '10.0.0.1' }),
+    );
+
+    expect((error as ErrorDatosInvalidos).campos).toEqual(['ruc']);
+  });
+
+  it('un rechazo del servicio guarda también su propósito', async () => {
+    const { casoDeUso, servicio, verificaciones } = preparar();
+    servicio.resultado = 'NO_COINCIDE';
+
+    await errorDe(casoDeUso.ejecutar({ ...TITULAR, ip: '10.0.0.1' }));
+
+    expect(verificaciones.rechazos[0]?.permiso).toEqual({
+      proposito: 'PRESENTAR',
+      referencia: 'LIC-01',
+      tipoPersona: 'NATURAL',
+    });
+  });
+
+  describe('para subsanar', () => {
+    const SUBSANAR = {
+      proposito: 'SUBSANAR',
+      numeroExpediente: 'EXP-2026-000001',
+      tipoDocumento: 'DNI',
+      numeroDocumento: '40000003',
+      fechaEmision: '2021-03-20',
+      celular: '987000003',
+      ip: '10.0.0.3',
+    } as const;
+
+    it('toma del expediente el tipo de persona y si exige RUC, y el permiso queda atado a él', async () => {
+      const { casoDeUso, exigencias, verificaciones } = preparar();
+      exigencias.expedientes.set('EXP-2026-000001|DNI:40000003', {
+        tipoPersona: 'NATURAL',
+        exigeRuc: false,
+      });
+
+      await casoDeUso.ejecutar(SUBSANAR);
+
+      expect(verificaciones.verificaciones.get('id-1')?.permiso).toEqual({
+        proposito: 'SUBSANAR',
+        referencia: 'EXP-2026-000001',
+        tipoPersona: 'NATURAL',
+      });
+    });
+
+    it('un expediente que no corresponde responde "no coincide" y cuenta como intento', async () => {
+      const { casoDeUso, servicio, limitador } = preparar();
+
+      const error = await errorDe(casoDeUso.ejecutar(SUBSANAR));
+
+      expect(error).toBeInstanceOf(ErrorIdentidadNoCoincide);
+      expect(servicio.consultas).toEqual([]);
+      expect([...limitador.fallos.values()].some((cuenta) => cuenta === 1)).toBe(true);
+    });
+
+    it('después de 5 intentos con expedientes que no corresponden bloquea el 6.º', async () => {
+      const { casoDeUso } = preparar();
+      for (let intento = 0; intento < 5; intento += 1) {
+        await errorDe(casoDeUso.ejecutar(SUBSANAR));
+      }
+
+      expect(await errorDe(casoDeUso.ejecutar(SUBSANAR))).toBeInstanceOf(ErrorDemasiadosIntentos);
     });
   });
 });

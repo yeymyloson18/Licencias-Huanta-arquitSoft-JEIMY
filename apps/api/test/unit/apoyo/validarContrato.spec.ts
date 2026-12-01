@@ -70,6 +70,7 @@ describe('esperarCumpleContrato', () => {
       nombre: 'Transferencia',
       tipo: 'TRAMITE_CONECTADO',
       tasa: '45.10',
+      exigeRuc: true,
     };
 
     await expect(

@@ -19,6 +19,8 @@ export interface CambiosReceta {
   readonly plazoItseDias?: number | null;
   readonly vigenciaMeses?: number | null;
   readonly activa?: boolean;
+  /** Si la persona natural debe dar RUC (016). */
+  readonly exigeRuc?: boolean;
   /** Reemplaza la lista completa; el orden lo da la posición (FR-020). */
   readonly requisitos?: readonly CambioRequisito[];
 }
@@ -32,6 +34,7 @@ export const CAMPOS_EDITABLES = [
   'plazoItseDias',
   'vigenciaMeses',
   'activa',
+  'exigeRuc',
   'requisitos',
 ] as const;
 

@@ -235,6 +235,7 @@ export const aplicarCambios = (
     plazoItseDias,
     vigenciaMeses,
     activa: cambios.activa ?? receta.activa,
+    exigeRuc: cambios.exigeRuc ?? receta.exigeRuc,
     requisitos: Object.freeze([...requisitos]),
   });
   const diferencias = calcularDiferencias(receta, candidata);

@@ -74,6 +74,7 @@ const guardar = async (
       plazo_itse_dias: receta.plazoItseDias,
       vigencia_meses: receta.vigenciaMeses,
       activa: receta.activa,
+      exige_ruc: receta.exigeRuc,
       actualizada_por: usuarioId,
       actualizada_en: en,
     },

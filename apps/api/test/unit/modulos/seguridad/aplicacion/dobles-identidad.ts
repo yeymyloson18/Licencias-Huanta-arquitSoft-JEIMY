@@ -1,10 +1,18 @@
 // Dobles en memoria de los puertos de la identidad del administrado (004).
-import type { EmisorTokensIdentidad } from '../../../../../src/modulos/seguridad/dominio/puertos/emisor-tokens';
+import type {
+  EmisorTokensIdentidad,
+  ReclamosPermiso,
+} from '../../../../../src/modulos/seguridad/dominio/puertos/emisor-tokens';
 import {
   ErrorLimitadorNoDisponible,
   type LimitadorIntentosIdentidad,
   type ResultadoReserva,
 } from '../../../../../src/modulos/seguridad/dominio/puertos/limitador-intentos';
+import type {
+  ExigenciasParaPresentar,
+  ExigenciasParaSubsanar,
+  ExigenciasTramite,
+} from '../../../../../src/modulos/seguridad/dominio/puertos/exigencias-tramite';
 import type { RepositorioVerificaciones } from '../../../../../src/modulos/seguridad/dominio/puertos/repositorio-verificaciones';
 import type {
   DatosIdentificacion,
@@ -12,10 +20,34 @@ import type {
   ServicioIdentificacion,
 } from '../../../../../src/modulos/seguridad/dominio/puertos/servicio-identificacion';
 import {
+  type DatosPermiso,
   type HuellasIdentidad,
   type ResultadoServicioRegistrado,
   VerificacionIdentidad,
 } from '../../../../../src/modulos/seguridad/dominio/verificacion-identidad';
+
+/** Exigencias por receta y por expediente (016): la bodega LIC-09 no exige RUC. */
+export class ExigenciasTramiteFalsas implements ExigenciasTramite {
+  readonly recetas = new Map<string, ExigenciasParaPresentar>([
+    ['LIC-01', { exigeRuc: true }],
+    ['LIC-09', { exigeRuc: false }],
+  ]);
+  /** Clave `<numero>|<tipo>:<documento>` del titular de un expediente observado. */
+  readonly expedientes = new Map<string, ExigenciasParaSubsanar>();
+  readonly consultasSubsanar: string[] = [];
+
+  paraPresentar(codigoReceta: string): Promise<ExigenciasParaPresentar | null> {
+    return Promise.resolve(this.recetas.get(codigoReceta) ?? null);
+  }
+  paraSubsanar(
+    numero: string,
+    documento: { tipoDocumento: string; numeroDocumento: string },
+  ): Promise<ExigenciasParaSubsanar | null> {
+    const clave = `${numero}|${documento.tipoDocumento}:${documento.numeroDocumento}`;
+    this.consultasSubsanar.push(clave);
+    return Promise.resolve(this.expedientes.get(clave) ?? null);
+  }
+}
 
 export class ServicioIdentificacionFalso implements ServicioIdentificacion {
   resultado: ResultadoIdentificacion = 'COINCIDE';
@@ -31,6 +63,7 @@ const copiar = (v: VerificacionIdentidad): VerificacionIdentidad =>
   VerificacionIdentidad.reconstruir({
     id: v.id,
     ...v.huellas,
+    permiso: v.permiso,
     codigoHash: v.codigoHash,
     intentos: v.intentos,
     venceEn: v.venceEn,
@@ -39,7 +72,12 @@ const copiar = (v: VerificacionIdentidad): VerificacionIdentidad =>
 
 export class RepositorioVerificacionesEnMemoria implements RepositorioVerificaciones {
   readonly verificaciones = new Map<string, VerificacionIdentidad>();
-  readonly rechazos: { id: string; huellas: HuellasIdentidad; resultado: string }[] = [];
+  readonly rechazos: {
+    id: string;
+    huellas: HuellasIdentidad;
+    resultado: string;
+    permiso: DatosPermiso;
+  }[] = [];
 
   crear(verificacion: VerificacionIdentidad): Promise<void> {
     this.verificaciones.set(verificacion.id, copiar(verificacion));
@@ -49,8 +87,10 @@ export class RepositorioVerificacionesEnMemoria implements RepositorioVerificaci
     id: string,
     huellas: HuellasIdentidad,
     resultado: Exclude<ResultadoServicioRegistrado, 'VALIDO'>,
+    _en: Date,
+    permiso: DatosPermiso,
   ): Promise<void> {
-    this.rechazos.push({ id, huellas, resultado });
+    this.rechazos.push({ id, huellas, resultado, permiso });
     return Promise.resolve();
   }
   obtenerPorId(id: string): Promise<VerificacionIdentidad | null> {
@@ -120,13 +160,20 @@ export class LimitadorIdentidadFalso implements LimitadorIntentosIdentidad {
   }
 }
 
-/** Token `identidad:<verificacionId>`. */
+/** Token `identidad:<verificacionId>:<prp>:<ref>` (016: con el propósito del permiso). */
 export class EmisorIdentidadFalso implements EmisorTokensIdentidad {
   readonly segundosDeVidaIdentidad = 1800;
-  firmarIdentidad(verificacionId: string): Promise<string> {
-    return Promise.resolve(`identidad:${verificacionId}`);
+  readonly firmados: { verificacionId: string; permiso: ReclamosPermiso }[] = [];
+  firmarIdentidad(verificacionId: string, permiso: ReclamosPermiso): Promise<string> {
+    this.firmados.push({ verificacionId, permiso });
+    return Promise.resolve(
+      `identidad:${verificacionId}:${permiso.proposito}:${permiso.referencia}`,
+    );
   }
   verificarIdentidad(token: string): Promise<string | null> {
-    return Promise.resolve(token.startsWith('identidad:') ? token.slice(10) : null);
+    const [prefijo, verificacionId, proposito, referencia] = token.split(':');
+    const valido =
+      prefijo === 'identidad' && verificacionId !== undefined && proposito && referencia;
+    return Promise.resolve(valido ? verificacionId : null);
   }
 }

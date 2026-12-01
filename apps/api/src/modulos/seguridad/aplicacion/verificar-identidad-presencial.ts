@@ -1,4 +1,7 @@
-import type { DatosIdentidadAdministrado } from '../dominio/identidad-administrado';
+import type {
+  DatosIdentidadAdministrado,
+  ExigenciasIdentidad,
+} from '../dominio/identidad-administrado';
 import type { ServicioIdentificacion } from '../dominio/puertos/servicio-identificacion';
 import { ErrorIdentidadNoCoincide, ErrorIdentificacionNoDisponible } from './errores';
 import { datosParaServicio, leerIdentidad } from './identidad-comun';
@@ -12,8 +15,12 @@ import { datosParaServicio, leerIdentidad } from './identidad-comun';
 export class VerificarIdentidadPresencial {
   constructor(private readonly servicio: ServicioIdentificacion) {}
 
-  async ejecutar(datos: DatosIdentidadAdministrado): Promise<void> {
-    const identidad = leerIdentidad(datos);
+  /** `exigencias`: lo que exige la receta elegida (016, R-09); la da Trámites, que la conoce. */
+  async ejecutar(
+    datos: DatosIdentidadAdministrado,
+    exigencias: ExigenciasIdentidad,
+  ): Promise<void> {
+    const identidad = leerIdentidad(datos, exigencias);
     const resultado = await this.servicio.verificar(datosParaServicio(identidad));
     if (resultado === 'NO_DISPONIBLE') {
       throw new ErrorIdentificacionNoDisponible();
