@@ -319,12 +319,126 @@ describe('Página Identidad del trámite', () => {
       montarEn('/tramite/identidad?licencia=LIC-02');
       const usuario = userEvent.setup();
       await screen.findByText('Licencia de funcionamiento – riesgo medio');
+      // Con el RUC escrito, la revisión del navegador lo deja pasar y responde el servidor.
+      await usuario.type(screen.getByLabelText('RUC'), '10400000011');
 
       await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
 
       expect(
         await screen.findByRole('group', { name: 'Tipo de persona' }),
       ).toHaveAccessibleDescription('Debe ser NATURAL o JURIDICA');
+    });
+  });
+
+  describe('el tipo de persona decide qué RUC y qué documento se piden (016, historia 2)', () => {
+    /** Monta la página con la licencia, elige el tipo de persona y escribe el RUC (si se da). */
+    const prepararCon = async (licencia: string, tipo: string, ruc: string) => {
+      const llamadas = simularApi({
+        ...baseTramite,
+        'POST /identidad/verificar': () => json(DESAFIO_PRUEBA),
+      });
+      montarEn(`/tramite/identidad?licencia=${licencia}`);
+      const usuario = userEvent.setup();
+      await screen.findByRole('group', { name: 'Tipo de persona' });
+      await usuario.click(await screen.findByLabelText(tipo));
+      await usuario.type(screen.getByLabelText('Número de documento'), '40000004');
+      await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2018-07-01');
+      if (ruc !== '') {
+        await usuario.type(screen.getByRole('textbox', { name: /^RUC/ }), ruc);
+      }
+      await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000004');
+      return { llamadas, usuario };
+    };
+
+    it('con persona jurídica el documento es el del representante legal y el RUC, obligatorio', async () => {
+      simularApi(baseTramite);
+      montarEn('/tramite/identidad?licencia=LIC-09');
+      const usuario = userEvent.setup();
+      await screen.findByText('Licencia provisional para bodegas');
+
+      await usuario.click(screen.getByLabelText('Persona jurídica (empresa)'));
+
+      expect(
+        screen.getByRole('group', {
+          name: 'DNI o carné de extranjería del representante legal',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('RUC de la empresa')).toBeRequired();
+      expect(screen.queryByLabelText('RUC (opcional)')).not.toBeInTheDocument();
+    });
+
+    it.each([
+      [
+        'LIC-02',
+        'Persona jurídica (empresa)',
+        '10400000011',
+        'El RUC de una persona jurídica empieza con 20',
+      ],
+      [
+        'LIC-02',
+        'Persona natural',
+        '20600000001',
+        'El RUC de una persona natural empieza con 10, 15 o 17',
+      ],
+      [
+        'LIC-09',
+        'Persona natural',
+        '20600000001',
+        'El RUC de una persona natural empieza con 10, 15 o 17',
+      ],
+      ['LIC-02', 'Persona natural', '', 'Ingresa tu RUC: esta licencia lo exige'],
+      ['LIC-02', 'Persona jurídica (empresa)', '', 'Ingresa tu RUC: esta licencia lo exige'],
+      [
+        'LIC-09',
+        'Persona jurídica (empresa)',
+        '',
+        'Ingresa el RUC de la empresa: la persona jurídica siempre lo da',
+      ],
+    ])(
+      '%s, %s y RUC "%s": se señala el campo sin pedir el código',
+      async (licencia, tipo, ruc, mensaje) => {
+        const { llamadas, usuario } = await prepararCon(licencia, tipo, ruc);
+
+        await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
+
+        const campo = await screen.findByRole('textbox', { name: /^RUC/ });
+        expect(campo).toHaveAttribute('aria-invalid', 'true');
+        expect(campo).toHaveAccessibleDescription(expect.stringContaining(mensaje));
+        expect(llamadas.some((l) => l.clave === 'POST /identidad/verificar')).toBe(false);
+      },
+    );
+
+    it('la persona jurídica con su RUC 20 pide el código con el tipo de persona', async () => {
+      const { llamadas, usuario } = await prepararCon(
+        'LIC-02',
+        'Persona jurídica (empresa)',
+        '20600000001',
+      );
+
+      await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
+
+      await screen.findByLabelText('Código de verificación');
+      expect(llamadas.find((l) => l.clave === 'POST /identidad/verificar')?.cuerpo).toMatchObject({
+        proposito: 'PRESENTAR',
+        codigoReceta: 'LIC-02',
+        tipoPersona: 'JURIDICA',
+        ruc: '20600000001',
+      });
+    });
+
+    it('cambiar el tipo de persona o la licencia no borra el RUC escrito', async () => {
+      simularApi(baseTramite);
+      montarEn('/tramite/identidad');
+      const usuario = userEvent.setup();
+      const selector = await screen.findByLabelText('Licencia que solicitas');
+      await usuario.selectOptions(selector, 'LIC-02');
+      await usuario.click(screen.getByLabelText('Persona natural'));
+      await usuario.type(screen.getByLabelText('RUC'), '10400000011');
+
+      await usuario.click(screen.getByLabelText('Persona jurídica (empresa)'));
+      await usuario.selectOptions(selector, 'LIC-09');
+
+      expect(screen.getByLabelText('RUC de la empresa')).toHaveValue('10400000011');
     });
   });
 });

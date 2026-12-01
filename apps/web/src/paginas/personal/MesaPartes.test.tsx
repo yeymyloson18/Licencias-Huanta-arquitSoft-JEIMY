@@ -229,6 +229,91 @@ describe('Página Mesa de partes (registro presencial)', () => {
     expect(screen.getByText('Listo: solicitud.pdf')).toBeInTheDocument();
   });
 
+  describe('tipo de persona (016, historia 2)', () => {
+    /** La empresa ficticia: RUC 20 y el DNI de su representante legal. */
+    const llenarEmpresa = async (usuario: Usuario, ruc = '20600000001') => {
+      await usuario.click(screen.getByLabelText('Persona jurídica (empresa)'));
+      await usuario.type(screen.getByLabelText('Número de documento'), '40000004');
+      await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2018-07-01');
+      await usuario.type(screen.getByLabelText('RUC de la empresa'), ruc);
+      await usuario.type(screen.getByLabelText('Celular'), '987000004');
+      await usuario.type(
+        screen.getByLabelText('Razón social de la empresa'),
+        'Empresa Ficticia S.A.C.',
+      );
+      await usuario.type(
+        screen.getByLabelText('Nombre del representante legal'),
+        'Representante Legal de Prueba',
+      );
+      await usuario.type(screen.getByLabelText('Giro'), 'Oficina');
+      await usuario.type(screen.getByLabelText('Dirección'), 'Av. Ficticia 789');
+      await usuario.type(screen.getByLabelText('Zona'), 'Centro');
+      await usuario.upload(
+        screen.getByLabelText('Subir archivo: Solicitud con declaración jurada'),
+        new File(['%PDF-1.4 ficticio'], 'solicitud.pdf', { type: 'application/pdf' }),
+      );
+      await screen.findByText('Listo: solicitud.pdf');
+    };
+
+    it('con persona jurídica pide el documento del representante legal y la razón social', async () => {
+      const { usuario } = await abrir();
+
+      await usuario.click(screen.getByLabelText('Persona jurídica (empresa)'));
+
+      expect(
+        screen.getByRole('group', { name: 'DNI o carné de extranjería del representante legal' }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('RUC de la empresa')).toBeRequired();
+      expect(screen.getByLabelText('Razón social de la empresa')).toBeRequired();
+      expect(screen.getByLabelText('Nombre del representante legal')).toBeRequired();
+    });
+
+    it('un RUC que no es de persona jurídica se marca en el campo y no registra nada', async () => {
+      const { llamadas, usuario } = await abrir();
+      await llenarEmpresa(usuario, '10400000011');
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      expect(await screen.findByText('Revisa los datos del titular marcados.')).toBeInTheDocument();
+      const ruc = screen.getByLabelText('RUC de la empresa');
+      expect(ruc).toHaveAttribute('aria-invalid', 'true');
+      expect(ruc).toHaveAccessibleDescription('El RUC de una persona jurídica empieza con 20');
+      expect(llamadas.some((l) => l.clave === 'POST /expedientes')).toBe(false);
+    });
+
+    it('la persona natural sin RUC con una licencia que lo exige se marca en el campo', async () => {
+      const { llamadas, usuario } = await abrir();
+      await usuario.click(screen.getByLabelText('Persona natural'));
+      await usuario.type(screen.getByLabelText('Número de documento'), '40000003');
+      await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2021-03-20');
+      await usuario.type(screen.getByLabelText('Celular'), '987000003');
+      await llenarFormulario(usuario);
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      expect(await screen.findByLabelText('RUC')).toHaveAccessibleDescription(
+        'Ingresa tu RUC: esta licencia lo exige',
+      );
+      expect(llamadas.some((l) => l.clave === 'POST /expedientes')).toBe(false);
+    });
+
+    it('registra a la empresa con su razón social y el tipo de persona', async () => {
+      const { llamadas, usuario } = await abrir({
+        'POST /expedientes': () => json(EXPEDIENTE, 201),
+      });
+      await llenarEmpresa(usuario);
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      expect(await screen.findByText('EXP-2026-000200')).toBeInTheDocument();
+      expect(llamadas.find((l) => l.clave === 'POST /expedientes')?.cuerpo).toMatchObject({
+        identidad: { tipoPersona: 'JURIDICA', ruc: '20600000001', numeroDocumento: '40000004' },
+        razonSocial: 'Empresa Ficticia S.A.C.',
+        nombreTitular: 'Representante Legal de Prueba',
+      });
+    });
+  });
+
   it('otro rol ve que no tiene permiso', async () => {
     simularApi(base(['CAJA']));
     montarEn('/personal/mesa-partes/nueva');

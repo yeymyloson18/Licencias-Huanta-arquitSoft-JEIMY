@@ -41,16 +41,18 @@ const manejadoresBase: Record<string, Manejador> = {
 /** Confirma la identidad por la pantalla real y llega al formulario. */
 const llegarAlFormulario = async (
   manejadores: Record<string, Manejador> = {},
-  { licencia = 'LIC-02', representante = false, esperarFormulario = true } = {},
+  { licencia = 'LIC-02', representante = false, esperarFormulario = true, juridica = false } = {},
 ) => {
   const llamadas = simularApi({ ...manejadoresBase, ...manejadores });
   montarEn(`/tramite/identidad?licencia=${licencia}`);
   const usuario = userEvent.setup();
-  await usuario.click(await screen.findByLabelText('Persona natural'));
+  await usuario.click(
+    await screen.findByLabelText(juridica ? 'Persona jurídica (empresa)' : 'Persona natural'),
+  );
   await usuario.type(await screen.findByLabelText('Número de documento'), '40000001');
   await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2020-01-15');
-  // En la bodega el RUC es opcional (016); aquí se da igual.
-  await usuario.type(screen.getByLabelText(/^RUC/), '10400000011');
+  // En la bodega el RUC es opcional (016); aquí se da igual. La persona jurídica da su RUC 20.
+  await usuario.type(screen.getByLabelText(/^RUC/), juridica ? '20600000001' : '10400000011');
   await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000001');
   if (representante) {
     await usuario.click(screen.getByLabelText('Actúo como representante legal o apoderado'));
@@ -323,6 +325,67 @@ describe('Página Solicitud del trámite', () => {
     await usuario.click(screen.getByRole('button', { name: 'Confirmar' }));
     expect(await screen.findByLabelText('Giro')).toHaveValue('Bodega');
     expect(screen.queryByText(/Listo:/)).not.toBeInTheDocument();
+  });
+
+  describe('persona jurídica (016, historia 2)', () => {
+    it('pide la razón social como obligatoria y el nombre del representante legal', async () => {
+      await llegarAlFormulario({}, { juridica: true });
+
+      expect(screen.getByLabelText('Razón social de la empresa')).toBeRequired();
+      expect(screen.getByLabelText('Nombre del representante legal')).toBeRequired();
+      expect(screen.queryByLabelText('Nombre completo del titular')).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText('Razón social de la empresa (opcional)'),
+      ).not.toBeInTheDocument();
+    });
+
+    it('sin razón social la marca y no envía', async () => {
+      const { llamadas, usuario } = await llegarAlFormulario({}, { juridica: true });
+      await usuario.type(
+        screen.getByLabelText('Nombre del representante legal'),
+        'Representante Legal de Prueba',
+      );
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      await screen.findByText('Revisa estos datos antes de presentar:');
+      expect(screen.getByLabelText('Razón social de la empresa')).toHaveAttribute(
+        'aria-invalid',
+        'true',
+      );
+      expect(screen.getAllByText(/Escribe la razón social de la empresa/).length).toBeGreaterThan(
+        0,
+      );
+      expect(llamadas.some((l) => l.clave === 'POST /expedientes')).toBe(false);
+    });
+
+    it('presenta con la razón social, el nombre del representante y el tipo de persona', async () => {
+      const { llamadas, usuario } = await llegarAlFormulario(
+        { 'POST /expedientes': () => json(EXPEDIENTE, 201) },
+        { juridica: true },
+      );
+      await usuario.type(
+        screen.getByLabelText('Razón social de la empresa'),
+        'Empresa Ficticia S.A.C.',
+      );
+      await usuario.type(
+        screen.getByLabelText('Nombre del representante legal'),
+        'Representante Legal de Prueba',
+      );
+      await usuario.type(screen.getByLabelText('Giro'), 'Oficina');
+      await usuario.type(screen.getByLabelText('Dirección'), 'Av. Ficticia 789');
+      await usuario.type(screen.getByLabelText('Zona'), 'Centro');
+      await subirSolicitud(usuario);
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      expect(await screen.findByText('EXP-2026-000123')).toBeInTheDocument();
+      expect(llamadas.find((l) => l.clave === 'POST /expedientes')?.cuerpo).toMatchObject({
+        identidad: { tipoPersona: 'JURIDICA', ruc: '20600000001' },
+        razonSocial: 'Empresa Ficticia S.A.C.',
+        nombreTitular: 'Representante Legal de Prueba',
+      });
+    });
   });
 
   it('si la licencia no se puede solicitar en línea lo dice', async () => {

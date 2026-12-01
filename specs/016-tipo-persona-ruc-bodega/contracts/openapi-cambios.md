@@ -69,7 +69,8 @@ TipoPersona: { type: string, enum: [NATURAL, JURIDICA] }
   se muestra.
 - **`nombreTitular`**: en la persona jurídica, es el nombre del representante legal.
 - **`DetalleExpediente`** y la fila de la bandeja: suman `tipoPersona` y `documentoDe` (`TITULAR` o
-  `REPRESENTANTE_LEGAL`), sin el documento.
+  `REPRESENTANTE_LEGAL`), sin el documento. La fila de la bandeja (`ExpedienteResumen`) suma también
+  `razonSocial`, para mostrar a la empresa como titular; el detalle la hereda de ella.
 - **Nueva respuesta 403** (`permiso-no-valido`): el permiso es de subsanar, o se obtuvo sin RUC y la
   receta presentada exige RUC. No se registra nada.
 

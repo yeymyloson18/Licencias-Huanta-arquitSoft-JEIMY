@@ -1,6 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { aIdentidadSolicitud, CamposIdentidad } from '../../componentes/CamposIdentidad';
+import {
+  aIdentidadSolicitud,
+  CamposIdentidad,
+  revisarRuc,
+} from '../../componentes/CamposIdentidad';
 import { FormularioSolicitud, revisarFormulario } from '../../componentes/FormularioSolicitud';
 import { formatearPlazoConTipo, formatearTasaFicha } from '../../componentes/formato';
 import {
@@ -119,11 +123,17 @@ export function MesaPartes() {
       mesa.identidad.conRepresentante,
       mesa.borrador,
       mesa.documentos,
+      mesa.identidad.tipoPersona,
     );
+    // 016 (R-09): las mismas reglas del RUC que en línea, con la licencia elegida aquí.
+    const erroresRuc = revisarRuc(mesa.identidad, fichaReceta.exigeRuc);
     setError(null);
-    setErroresIdentidad({});
+    setErroresIdentidad(erroresRuc);
     setErrores(revision);
-    if (Object.keys(revision).length > 0) {
+    if (Object.keys(erroresRuc).length > 0) {
+      setError('Revisa los datos del titular marcados.');
+    }
+    if (Object.keys(revision).length > 0 || Object.keys(erroresRuc).length > 0) {
       return;
     }
     const { borrador } = mesa;
@@ -271,6 +281,7 @@ export function MesaPartes() {
             </h2>
             <FormularioSolicitud
               receta={fichaLista}
+              tipoPersona={mesa.identidad.tipoPersona}
               conRepresentante={mesa.identidad.conRepresentante}
               borrador={mesa.borrador}
               documentos={mesa.documentos}

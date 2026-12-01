@@ -105,16 +105,24 @@ const revisarTexto = (
 
 /**
  * Revisa los datos del titular y del establecimiento (FR-009, FR-015). Devuelve todos los errores; la
- * licencia de bodega (ruta C) exige el área y no admite más de 50 m².
+ * licencia de bodega (ruta C) exige el área y no admite más de 50 m². La persona jurídica da su razón
+ * social, que es la titular que se muestra; `nombre` es entonces el de su representante legal (016,
+ * FR-003).
  */
 export const revisarDatosSolicitud = (
-  titular: Pick<TitularSolicitud, 'nombre' | 'razonSocial' | 'correo'>,
+  titular: Pick<TitularSolicitud, 'tipoPersona' | 'nombre' | 'razonSocial' | 'correo'>,
   establecimiento: Establecimiento,
   receta: RecetaAlPresentar,
 ): ErrorCampoSolicitud[] => {
   const errores: ErrorCampoSolicitud[] = [];
   revisarTexto(errores, 'nombreTitular', titular.nombre, LIMITES.nombre, true);
-  revisarTexto(errores, 'razonSocial', titular.razonSocial, LIMITES.razonSocial, false);
+  revisarTexto(
+    errores,
+    'razonSocial',
+    titular.razonSocial,
+    LIMITES.razonSocial,
+    titular.tipoPersona === 'JURIDICA',
+  );
   if (titular.correo !== null && !CORREO.test(titular.correo.trim())) {
     errores.push({ campo: 'correo', mensaje: 'El correo no es válido' });
   }

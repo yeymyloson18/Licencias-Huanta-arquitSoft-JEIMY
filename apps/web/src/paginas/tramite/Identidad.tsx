@@ -8,6 +8,7 @@ import {
   deIdentidadSolicitud,
   IDENTIDAD_VACIA,
   type IdentidadEscrita,
+  revisarRuc,
 } from '../../componentes/CamposIdentidad';
 import {
   type DesafioOtp,
@@ -185,6 +186,14 @@ export function Identidad() {
     evento.preventDefault();
     if (paraSubsanar === null && elegida === undefined) {
       setErrores({ licencia: 'Elige la licencia que solicitas' });
+      setError('Revisa los datos marcados.');
+      return;
+    }
+    // 016: el RUC según el tipo de persona y la licencia, antes de pedir el código. Al subsanar lo
+    // decide el servidor con el expediente.
+    const erroresRuc = elegida === undefined ? {} : revisarRuc(escrita, elegida.exigeRuc);
+    if (Object.keys(erroresRuc).length > 0) {
+      setErrores(erroresRuc);
       setError('Revisa los datos marcados.');
       return;
     }

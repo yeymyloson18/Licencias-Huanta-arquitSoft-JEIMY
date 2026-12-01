@@ -116,6 +116,7 @@ export function Solicitud() {
       conRepresentante,
       tramite.borrador,
       tramite.documentos,
+      permiso.identidad.tipoPersona,
     );
     setError(null);
     setErrores(revision);
@@ -202,6 +203,7 @@ export function Solicitud() {
         {estado.tipo === 'lista' && (
           <FormularioSolicitud
             receta={estado.receta}
+            tipoPersona={permiso.identidad.tipoPersona}
             conRepresentante={conRepresentante}
             borrador={tramite.borrador}
             documentos={tramite.documentos}

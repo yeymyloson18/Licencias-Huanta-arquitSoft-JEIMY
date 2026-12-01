@@ -181,6 +181,39 @@ describe('Expediente (FR-016, FR-015 y data-model.md §2 de la 004)', () => {
       expect(expediente.titular.razonSocial).toBe('Empresa Ficticia S.A.C.');
     });
 
+    it.each([null, '', '   '])(
+      'la persona jurídica sin razón social (%j) se rechaza en razonSocial',
+      (razonSocial) => {
+        const crear = () =>
+          crearExpediente(
+            datos({
+              titular: {
+                ...datos().titular,
+                tipoPersona: 'JURIDICA',
+                numeroDocumento: '40000004',
+                ruc: '20600000001',
+                razonSocial,
+              },
+            }),
+          );
+
+        expect(crear).toThrow(ErrorValidacionSolicitud);
+        try {
+          crear();
+        } catch (error) {
+          expect((error as ErrorValidacionSolicitud).errores).toEqual([
+            { campo: 'razonSocial', mensaje: 'Este dato es obligatorio' },
+          ]);
+        }
+      },
+    );
+
+    it('la persona natural sigue pudiendo presentar sin razón social', () => {
+      expect(() =>
+        crearExpediente(datos({ titular: { ...datos().titular, razonSocial: null } })),
+      ).not.toThrow();
+    });
+
     it('la bodega de una persona natural puede no tener RUC', () => {
       const expediente = crearExpediente(
         datos({

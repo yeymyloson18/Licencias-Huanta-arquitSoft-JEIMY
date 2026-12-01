@@ -1,5 +1,5 @@
 import { type ChangeEvent, type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
-import type { Receta, ResultadoSubida } from '../servicios/clienteApi';
+import type { Receta, ResultadoSubida, TipoPersona } from '../servicios/clienteApi';
 import type { BorradorSolicitud, DocumentoSubido } from '../tramite/ContextoTramite';
 import { CampoFormulario } from './CampoFormulario';
 import { etiquetaCondicion } from './formato';
@@ -29,16 +29,34 @@ export const claseRequisito = (requisito: Requisito, conRepresentante: boolean):
 export const campoRequisito = (requisitoId: number) =>
   `documentos.requisito.${String(requisitoId)}`;
 
-/** Revisión previa en el navegador; la API vuelve a revisar todo. */
+/**
+ * Revisión previa en el navegador; la API vuelve a revisar todo. Con persona jurídica, la razón social
+ * es obligatoria y el nombre es el de su representante legal (016, FR-003).
+ */
 export const revisarFormulario = (
   receta: Receta,
   conRepresentante: boolean,
   borrador: BorradorSolicitud,
   documentos: Readonly<Record<number, DocumentoSubido>>,
+  tipoPersona?: TipoPersona | '',
 ): Record<string, string> => {
   const errores: Record<string, string> = {};
+  const juridica = tipoPersona === 'JURIDICA';
   const obligatorios: [keyof BorradorSolicitud, string][] = [
-    ['nombreTitular', 'Escribe el nombre completo del titular'],
+    [
+      'nombreTitular',
+      juridica
+        ? 'Escribe el nombre completo del representante legal'
+        : 'Escribe el nombre completo del titular',
+    ],
+    ...(juridica
+      ? [
+          ['razonSocial', 'Escribe la razón social de la empresa'] as [
+            keyof BorradorSolicitud,
+            string,
+          ],
+        ]
+      : []),
     ['giro', 'Escribe el giro del negocio'],
     ['direccion', 'Escribe la dirección del establecimiento'],
     ['zona', 'Escribe la zona o barrio'],
@@ -150,6 +168,8 @@ function DocumentoRequisito({
 
 export interface PropiedadesFormulario {
   readonly receta: Receta;
+  /** El tipo de persona elegido al confirmar la identidad (016); por omisión, persona natural. */
+  readonly tipoPersona?: TipoPersona | '';
   readonly conRepresentante: boolean;
   readonly borrador: BorradorSolicitud;
   readonly documentos: Readonly<Record<number, DocumentoSubido>>;
@@ -162,6 +182,9 @@ export interface PropiedadesFormulario {
   readonly alPerderPermiso?: () => void;
   readonly alPresentar: () => void;
 }
+
+/** Con persona jurídica, el nombre es el de su representante legal (016, FR-015). */
+const ETIQUETA_NOMBRE_REPRESENTANTE = 'Nombre del representante legal';
 
 const ETIQUETAS: Record<string, string> = {
   nombreTitular: 'Nombre completo del titular',
@@ -176,6 +199,7 @@ const ETIQUETAS: Record<string, string> = {
 
 export function FormularioSolicitud({
   receta,
+  tipoPersona,
   conRepresentante,
   borrador,
   documentos,
@@ -190,6 +214,8 @@ export function FormularioSolicitud({
   const resumen = useRef<HTMLDivElement>(null);
   const [subidas, setSubidas] = useState<Record<number, EstadoSubida>>({});
   const listaErrores = Object.entries(errores);
+  const juridica = tipoPersona === 'JURIDICA';
+  const etiquetaNombre = juridica ? ETIQUETA_NOMBRE_REPRESENTANTE : (ETIQUETAS.nombreTitular ?? '');
 
   // El resumen de errores recibe el foco cada vez que aparecen errores nuevos.
   useEffect(() => {
@@ -208,7 +234,10 @@ export function FormularioSolicitud({
 
   const etiquetaDe = (campo: string): string => {
     const requisito = receta.requisitos.find((r) => campoRequisito(r.id) === campo);
-    return requisito ? requisito.descripcion : (ETIQUETAS[campo] ?? 'Solicitud');
+    if (requisito) {
+      return requisito.descripcion;
+    }
+    return campo === 'nombreTitular' ? etiquetaNombre : (ETIQUETAS[campo] ?? 'Solicitud');
   };
 
   const elegirArchivo = async (requisitoId: number, archivo: File) => {
@@ -260,17 +289,37 @@ export function FormularioSolicitud({
 
       <fieldset className="formulario__seccion">
         <legend>Titular</legend>
-        <CampoFormulario
-          etiqueta={ETIQUETAS.nombreTitular ?? ''}
-          autoComplete="name"
-          required
-          {...campo('nombreTitular')}
-        />
-        <CampoFormulario
-          etiqueta="Razón social de la empresa (opcional)"
-          ayuda="Solo si el titular es una empresa."
-          {...campo('razonSocial')}
-        />
+        {juridica ? (
+          <>
+            <CampoFormulario
+              etiqueta={ETIQUETAS.razonSocial ?? ''}
+              autoComplete="organization"
+              required
+              ayuda="La empresa es la titular de la licencia."
+              {...campo('razonSocial')}
+            />
+            <CampoFormulario
+              etiqueta={etiquetaNombre}
+              autoComplete="name"
+              required
+              {...campo('nombreTitular')}
+            />
+          </>
+        ) : (
+          <>
+            <CampoFormulario
+              etiqueta={etiquetaNombre}
+              autoComplete="name"
+              required
+              {...campo('nombreTitular')}
+            />
+            <CampoFormulario
+              etiqueta="Razón social de la empresa (opcional)"
+              ayuda="Solo si el titular es una empresa."
+              {...campo('razonSocial')}
+            />
+          </>
+        )}
         <CampoFormulario
           etiqueta="Correo (opcional)"
           type="email"

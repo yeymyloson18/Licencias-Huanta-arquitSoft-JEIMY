@@ -2740,7 +2740,17 @@ components:
         estado: { $ref: '#/components/schemas/EstadoExpediente' }
         ruta: { $ref: '#/components/schemas/Ruta' }
         codigoReceta: { $ref: '#/components/schemas/CodigoReceta' }
-        nombreTitular: { type: string }
+        nombreTitular:
+          type: string
+          description: En la persona jurídica, el nombre del representante legal (016).
+        razonSocial:
+          type: [string, 'null']
+          description: En la persona jurídica, la empresa; es la titular que se muestra (016).
+        tipoPersona: { $ref: '#/components/schemas/TipoPersona' }
+        documentoDe:
+          type: string
+          enum: [TITULAR, REPRESENTANTE_LEGAL]
+          description: De quién es el documento guardado (016); REPRESENTANTE_LEGAL en la persona jurídica. El documento nunca se devuelve en la bandeja.
         giro: { type: string }
         presentadoEn: { type: string, format: date-time }
         vencePlazoEn: { type: [string, 'null'], format: date }
@@ -2758,12 +2768,6 @@ components:
             nivelRiesgoConfirmado:
               { oneOf: [{ $ref: '#/components/schemas/NivelRiesgo' }, { type: 'null' }] }
             documentoTitularEnmascarado: { type: string, example: '4*****21' }
-            tipoPersona: { $ref: '#/components/schemas/TipoPersona' }
-            documentoDe:
-              type: string
-              enum: [TITULAR, REPRESENTANTE_LEGAL]
-              description: De quién es el documento guardado (016); REPRESENTANTE_LEGAL en la persona jurídica.
-            razonSocial: { type: [string, 'null'] }
             nombreComercial: { type: [string, 'null'] }
             direccion:
               {

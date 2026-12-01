@@ -48,6 +48,16 @@ export const EXTRANJERO_SIN_RUC = {
   celular: '987000005',
 } as const;
 
+/** Representante legal de la empresa ficticia `20600000001` (016, persona jurídica). */
+export const REPRESENTANTE_LEGAL_EMPRESA = {
+  tipoPersona: 'JURIDICA',
+  tipoDocumento: 'DNI',
+  numeroDocumento: '40000004',
+  fechaEmision: '2018-07-01',
+  ruc: '20600000001',
+  celular: '987000004',
+} as const;
+
 /** Documento reservado del simulado: responde "no disponible". */
 export const DNI_SERVICIO_CAIDO = '49999999';
 

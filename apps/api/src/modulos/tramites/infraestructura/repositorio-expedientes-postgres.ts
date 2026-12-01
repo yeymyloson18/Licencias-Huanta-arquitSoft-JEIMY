@@ -52,6 +52,9 @@ const COLUMNAS_RESUMEN = {
   codigo_receta: true,
   receta_al_presentar: true,
   nombre_titular: true,
+  razon_social: true,
+  tipo_persona: true,
+  documento_de: true,
   giro: true,
   presentado_en: true,
   vence_plazo_en: true,
@@ -64,6 +67,9 @@ interface FilaResumen {
   readonly codigo_receta: string;
   readonly receta_al_presentar: unknown;
   readonly nombre_titular: string;
+  readonly razon_social: string | null;
+  readonly tipo_persona: string;
+  readonly documento_de: string;
   readonly giro: string;
   readonly presentado_en: Date;
   readonly vence_plazo_en: Date | null;
@@ -76,6 +82,10 @@ const aResumen = (fila: FilaResumen): ExpedienteResumen => ({
   codigoReceta: fila.codigo_receta,
   nombreLicencia: nombreDeReceta(fila.receta_al_presentar, fila.codigo_receta),
   nombreTitular: fila.nombre_titular,
+  razonSocial: fila.razon_social,
+  // 016: la base solo admite estos valores (restricciones de la migración 0014).
+  tipoPersona: fila.tipo_persona === 'JURIDICA' ? 'JURIDICA' : 'NATURAL',
+  documentoDe: fila.documento_de === 'REPRESENTANTE_LEGAL' ? 'REPRESENTANTE_LEGAL' : 'TITULAR',
   giro: fila.giro,
   presentadoEn: fila.presentado_en,
   vencePlazoEn: fila.vence_plazo_en,
@@ -175,7 +185,6 @@ export class RepositorioExpedientesPostgres implements RepositorioExpedientes {
           version: true,
           canal: true,
           documento_cifrado: true,
-          razon_social: true,
           nombre_comercial: true,
           direccion_cifrada: true,
           zona: true,
@@ -220,7 +229,6 @@ export class RepositorioExpedientesPostgres implements RepositorioExpedientes {
         version: fila.version,
         canal: comoCanal(fila.canal),
         documentoTitular: this.protector.descifrar(fila.documento_cifrado),
-        razonSocial: fila.razon_social,
         nombreComercial: fila.nombre_comercial,
         direccion: this.protector.descifrar(fila.direccion_cifrada),
         zona: fila.zona,

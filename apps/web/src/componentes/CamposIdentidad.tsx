@@ -84,6 +84,47 @@ export const deIdentidadSolicitud = (
   representante: identidad.representante ? dePersona(identidad.representante) : PERSONA_VACIA,
 });
 
+/** Mensajes del RUC en el campo (specs/016-tipo-persona-ruc-bodega/contracts/portal-identidad.md). */
+export const MENSAJES_RUC = {
+  juridica: 'El RUC de una persona jurídica empieza con 20',
+  natural: 'El RUC de una persona natural empieza con 10, 15 o 17',
+  exigido: 'Ingresa tu RUC: esta licencia lo exige',
+  empresa: 'Ingresa el RUC de la empresa: la persona jurídica siempre lo da',
+  largo: 'El RUC tiene 11 dígitos',
+} as const;
+
+/** Etiqueta exacta del documento de la persona jurídica (016, FR-015). */
+export const ETIQUETA_DOCUMENTO_REPRESENTANTE_LEGAL =
+  'DNI o carné de extranjería del representante legal';
+
+/**
+ * Revisión previa del RUC al presentar, con las reglas del servidor (016, FR-003, FR-004 y FR-006):
+ * la persona jurídica siempre da un RUC 20; la natural, un RUC 10, 15 o 17, obligatorio solo si la
+ * licencia lo exige. Sin tipo de persona elegido no revisa el formato: el servidor lo señala. El
+ * servidor vuelve a revisar todo.
+ */
+export const revisarRuc = (
+  escrita: Pick<IdentidadEscrita, 'tipoPersona' | 'ruc'>,
+  exigeRuc: boolean,
+): Record<string, string> => {
+  const ruc = escrita.ruc.trim();
+  const { tipoPersona } = escrita;
+  if (ruc === '') {
+    if (tipoPersona === 'JURIDICA') {
+      return { ruc: exigeRuc ? MENSAJES_RUC.exigido : MENSAJES_RUC.empresa };
+    }
+    return exigeRuc ? { ruc: MENSAJES_RUC.exigido } : {};
+  }
+  if (tipoPersona === '') {
+    return {};
+  }
+  const prefijoValido = tipoPersona === 'JURIDICA' ? ruc.startsWith('20') : /^(10|15|17)/.test(ruc);
+  if (!prefijoValido) {
+    return { ruc: tipoPersona === 'JURIDICA' ? MENSAJES_RUC.juridica : MENSAJES_RUC.natural };
+  }
+  return /^[0-9]{11}$/.test(ruc) ? {} : { ruc: MENSAJES_RUC.largo };
+};
+
 interface PropiedadesPersona {
   readonly prefijo: string;
   readonly titulo: string;
@@ -218,9 +259,10 @@ export function CamposIdentidad({
   exigeRuc,
   ayudaRucOpcional = 'La licencia provisional para bodegas no exige RUC (TUPA 2024, pág. 388).',
 }: Propiedades) {
-  // La persona natural da RUC solo si la licencia lo exige; la jurídica siempre (la regla completa
-  // de la persona jurídica llega con la historia 2 de la 016).
-  const rucObligatorio = valor.tipoPersona === 'JURIDICA' || exigeRuc === true;
+  // La persona natural da RUC solo si la licencia lo exige; la jurídica siempre, y su documento es
+  // el de su representante legal (016, FR-003). El apoderado sigue siendo opcional para las dos.
+  const juridica = valor.tipoPersona === 'JURIDICA';
+  const rucObligatorio = juridica || exigeRuc === true;
   return (
     <>
       {conTipoPersona && (
@@ -234,7 +276,7 @@ export function CamposIdentidad({
       )}
       <DatosDocumento
         prefijo=""
-        titulo="Titular"
+        titulo={juridica ? ETIQUETA_DOCUMENTO_REPRESENTANTE_LEGAL : 'Titular'}
         datos={valor.titular}
         errores={errores}
         alCambiar={(titular) => {
@@ -242,7 +284,7 @@ export function CamposIdentidad({
         }}
       />
       <CampoFormulario
-        etiqueta={rucObligatorio ? 'RUC' : 'RUC (opcional)'}
+        etiqueta={juridica ? 'RUC de la empresa' : rucObligatorio ? 'RUC' : 'RUC (opcional)'}
         inputMode="numeric"
         autoComplete="off"
         required={rucObligatorio}
@@ -274,12 +316,12 @@ export function CamposIdentidad({
             alCambiar({ ...valor, conRepresentante: evento.target.checked });
           }}
         />
-        {etiquetaRepresentante}
+        {juridica ? 'Actúa además un apoderado con carta poder' : etiquetaRepresentante}
       </label>
       {valor.conRepresentante && (
         <DatosDocumento
           prefijo="representante."
-          titulo="Representante"
+          titulo={juridica ? 'Apoderado' : 'Representante'}
           datos={valor.representante}
           errores={errores}
           alCambiar={(representante) => {

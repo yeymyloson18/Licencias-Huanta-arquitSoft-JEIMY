@@ -95,6 +95,26 @@ describe('Página Detalle del expediente', () => {
     );
   });
 
+  it('una empresa: la razón social es la titular y se nombra a su representante legal (016)', async () => {
+    montar({
+      'GET /expedientes/EXP-2026-000004': () =>
+        json({
+          ...EXPEDIENTE,
+          nombreTitular: 'Representante Legal de Prueba',
+          razonSocial: 'Empresa Ficticia S.A.C.',
+          tipoPersona: 'JURIDICA',
+          documentoDe: 'REPRESENTANTE_LEGAL',
+        }),
+    });
+
+    await screen.findByRole('article', { name: 'Expediente EXP-2026-000004' });
+    expect(dato('Titular')).toBe('Empresa Ficticia S.A.C.');
+    expect(dato('Representante legal')).toBe('Representante Legal de Prueba');
+    expect(dato('Documento del representante legal')).toBe('4*****01');
+    expect(screen.queryByText('Documento del titular', { selector: 'dt' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Razón social', { selector: 'dt' })).not.toBeInTheDocument();
+  });
+
   it('descarga el documento con la sesión y lo guarda con su nombre', async () => {
     const crear = jest.fn(() => 'blob:documento');
     const revocar = jest.fn();

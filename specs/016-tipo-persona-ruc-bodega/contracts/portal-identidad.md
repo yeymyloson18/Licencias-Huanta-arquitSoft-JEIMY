@@ -17,7 +17,10 @@ adelanta, pero no las reemplaza.
 - **Errores**: en el campo, con `aria-invalid` y `aria-describedby`, como hoy. Mensajes:
   - "El RUC de una persona jurídica empieza con 20";
   - "El RUC de una persona natural empieza con 10, 15 o 17";
-  - "Ingresa tu RUC: esta licencia lo exige".
+  - "Ingresa tu RUC: esta licencia lo exige";
+  - "Ingresa el RUC de la empresa: la persona jurídica siempre lo da" (persona jurídica con una
+    licencia que no exige RUC, como la bodega);
+  - "El RUC tiene 11 dígitos" (el prefijo es correcto pero el largo no).
 - **Cambio de licencia o de tipo**: si cambia la licencia o el tipo de persona, el RUC escrito se
   mantiene y se vuelve a validar al enviar. No se borra.
 - **Datos del titular** (paso de la solicitud): con persona jurídica, "Razón social" es obligatoria

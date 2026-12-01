@@ -74,6 +74,45 @@ describe('Página Expedientes (bandeja del personal)', () => {
     expect(screen.getByText('2 expedientes')).toBeInTheDocument();
   });
 
+  it('una empresa se muestra como titular, con su representante legal y sin documento (016)', async () => {
+    const empresa = {
+      ...fila('EXP-2026-000006', 'REGISTRADO', 'A', 6),
+      nombreTitular: 'Representante Legal de Prueba',
+      razonSocial: 'Empresa Ficticia S.A.C.',
+      tipoPersona: 'JURIDICA',
+      documentoDe: 'REPRESENTANTE_LEGAL',
+    };
+    montar('/personal/expedientes', () => json({ ...PAGINA, total: 1, datos: [empresa] }));
+
+    const tabla = await screen.findByRole('table');
+    const [filaEmpresa] = within(tabla).getAllByRole('row').slice(1);
+    expect(filaEmpresa).toHaveTextContent('Empresa Ficticia S.A.C.');
+    expect(filaEmpresa).toHaveTextContent('Representante legal: Representante Legal de Prueba');
+    const [tarjeta] = within(screen.getByRole('list', { name: 'Expedientes' })).getAllByRole(
+      'listitem',
+    );
+    expect(tarjeta).toHaveTextContent('Empresa Ficticia S.A.C. · Bodega');
+    expect(tarjeta).toHaveTextContent('Representante legal: Representante Legal de Prueba');
+  });
+
+  it('la persona natural se muestra con su nombre, sin línea de representante legal', async () => {
+    montar('/personal/expedientes', () =>
+      json({
+        ...PAGINA,
+        datos: PAGINA.datos.map((dato) => ({
+          ...dato,
+          razonSocial: 'Comercial Ficticia',
+          tipoPersona: 'NATURAL',
+          documentoDe: 'TITULAR',
+        })),
+      }),
+    );
+
+    const tabla = await screen.findByRole('table');
+    expect(within(tabla).getAllByText('Titular de Prueba')).toHaveLength(2);
+    expect(screen.queryByText(/Representante legal:/)).not.toBeInTheDocument();
+  });
+
   it('los filtros de la URL se aplican al cargar y quedan elegidos', async () => {
     const consultas = montar('/personal/expedientes?estado=OBSERVADO&ruta=B&pagina=2', () =>
       json({ ...PAGINA, pagina: 2, total: 25 }),

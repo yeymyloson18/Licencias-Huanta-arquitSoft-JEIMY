@@ -81,6 +81,62 @@ describe('VerificarIdentidadPresencial (mesa de partes, 004)', () => {
     });
   });
 
+  describe('tipo de persona en mesa de partes (016, historia 2, R-09)', () => {
+    const EMPRESA: DatosIdentidadAdministrado = {
+      tipoPersona: 'JURIDICA',
+      tipoDocumento: 'DNI',
+      numeroDocumento: '40000004',
+      fechaEmision: '2018-07-01',
+      ruc: '20600000001',
+      celular: '987000004',
+    };
+    const BODEGA = { exigeRuc: false } as const;
+
+    it('la persona jurídica llega al servicio con su RUC 20, para comprobar al representante legal', async () => {
+      await verificar.ejecutar(EMPRESA, EXIGE_RUC);
+
+      expect(servicio.consultas).toEqual([
+        {
+          tipoPersona: 'JURIDICA',
+          titular: {
+            tipoDocumento: 'DNI',
+            numeroDocumento: '40000004',
+            fechaEmision: '2018-07-01',
+            ruc: '20600000001',
+          },
+          representante: null,
+        },
+      ]);
+    });
+
+    it.each([
+      ['JURIDICA sin RUC con la bodega', { ...EMPRESA, ruc: null }, BODEGA],
+      ['JURIDICA con un RUC 10', { ...EMPRESA, ruc: '10400000011' }, EXIGE_RUC],
+      ['NATURAL con un RUC 20', { ...EXTRANJERO, ruc: '20600000001' }, BODEGA],
+      ['NATURAL sin RUC con una licencia que lo exige', { ...EXTRANJERO, ruc: null }, EXIGE_RUC],
+    ])('%s se rechaza en ruc sin llegar al servicio', async (_, datos, exigencias) => {
+      const error: unknown = await verificar.ejecutar(datos, exigencias).catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ErrorDatosInvalidos);
+      expect((error as ErrorDatosInvalidos).campos).toEqual(['ruc']);
+      expect(servicio.consultas).toHaveLength(0);
+    });
+
+    it('la persona natural sin RUC registra la bodega', async () => {
+      await expect(
+        verificar.ejecutar({ ...EXTRANJERO, ruc: null }, BODEGA),
+      ).resolves.toBeUndefined();
+    });
+
+    it('sin tipo de persona se rechaza en tipoPersona', async () => {
+      const error: unknown = await verificar
+        .ejecutar({ ...EXTRANJERO, tipoPersona: '' }, EXIGE_RUC)
+        .catch((e: unknown) => e);
+
+      expect((error as ErrorDatosInvalidos).campos).toContain('tipoPersona');
+    });
+  });
+
   it('un formato inválido no llega al servicio', async () => {
     await expect(
       verificar.ejecutar({ ...EXTRANJERO, ruc: '123' }, EXIGE_RUC),

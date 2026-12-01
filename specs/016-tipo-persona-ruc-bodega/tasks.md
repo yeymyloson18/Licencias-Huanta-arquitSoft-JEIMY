@@ -327,7 +327,7 @@ empresa es la titular que se muestra.
 
 ### Pruebas de la historia 2
 
-- [ ] T021 [P] [US2] En `apps/api/test/integracion/identidad-administrado.e2e-spec.ts`, con la receta
+- [X] T021 [P] [US2] En `apps/api/test/integracion/identidad-administrado.e2e-spec.ts`, con la receta
   de riesgo bajo:
   - responden 422 en `ruc`, sin enviar código:
     - `NATURAL` sin RUC;
@@ -338,7 +338,7 @@ empresa es la titular que se muestra.
   - `JURIDICA` con `20600000001` y el DNI `40000004` responde 200;
   - **`JURIDICA` con `20600000001` y el DNI `40000001` responde 422 con el mensaje genérico de "los
     datos no coinciden"**, porque no es su representante legal.
-- [ ] T022 [P] [US2] En `apps/api/test/integracion/apoyo-expedientes.e2e-spec.ts`,
+- [X] T022 [P] [US2] En `apps/api/test/integracion/apoyo-expedientes.e2e-spec.ts`,
   `consulta-estado.e2e-spec.ts` y `bandeja-expedientes.e2e-spec.ts`:
   - **presentar como persona jurídica**: sin `razonSocial` da 422 en `razonSocial`; con ella da 201,
     y el expediente queda con `tipo_persona = JURIDICA` y `documento_de = REPRESENTANTE_LEGAL`;
@@ -348,20 +348,20 @@ empresa es la titular que se muestra.
 
 ### Implementación de la historia 2
 
-- [ ] T023 [US2] `apps/api/src/modulos/tramites/aplicacion/presentar-solicitud.ts`:
+- [X] T023 [US2] `apps/api/src/modulos/tramites/aplicacion/presentar-solicitud.ts`:
   - `razonSocial` obligatoria si `tipoPersona = JURIDICA` (422 en `razonSocial`);
   - `documentoDe = REPRESENTANTE_LEGAL` en la persona jurídica;
   - `nombreTitular` es el nombre del representante legal.
-- [ ] T024 [US2] Mesa de partes (R-09): `apps/api/src/modulos/seguridad/aplicacion/verificar-identidad-presencial.ts`
+- [X] T024 [US2] Mesa de partes (R-09): `apps/api/src/modulos/seguridad/aplicacion/verificar-identidad-presencial.ts`
   aplica `crearIdentidadAdministrado` con `exigenciasTramite.paraPresentar(codigoReceta)` y el tipo de
   persona, y usa el servicio con la comprobación del representante legal. Pruebas en
   `apps/api/test/unit/modulos/seguridad/aplicacion/verificar-identidad-presencial.spec.ts`.
-- [ ] T025 [US2] Lecturas del personal: `tipoPersona` y `documentoDe` en el detalle y la fila de la
+- [X] T025 [US2] Lecturas del personal: `tipoPersona` y `documentoDe` en el detalle y la fila de la
   bandeja (`apps/api/src/modulos/tramites/infraestructura/repositorio-expedientes-postgres.ts` y sus
   DTO, y `presentacion/bandeja.controller.ts`), sin el documento. La licencia y el QR siguen usando
   `titularPublico`, que ya prefiere la razón social. Prueba en
   `apps/api/test/unit/compartido/` de que, con razón social, el titular público es la empresa.
-- [ ] T026 [P] [US2] Portal, en `apps/web/src/componentes/CamposIdentidad.tsx`:
+- [X] T026 [P] [US2] Portal, en `apps/web/src/componentes/CamposIdentidad.tsx`:
   - **tipo de persona**: un grupo "Tipo de persona" (`fieldset` con `legend`), con "Persona natural"
     y "Persona jurídica", sin valor por omisión;
   - **etiqueta del documento con persona jurídica**: exactamente **"DNI o carné de extranjería del
@@ -374,10 +374,10 @@ empresa es la titular que se muestra.
 
   Pruebas en `apps/web/src/componentes/CamposIdentidad.test.tsx` (crearlo si no existe), con la
   etiqueta exacta.
-- [ ] T027 [P] [US2] Portal, en `apps/web/src/componentes/FormularioSolicitud.tsx` y
+- [X] T027 [P] [US2] Portal, en `apps/web/src/componentes/FormularioSolicitud.tsx` y
   `apps/web/src/paginas/tramite/Solicitud.tsx`: con persona jurídica, "Razón social" es obligatoria y
   "Nombre del representante legal" reemplaza a "Nombre del titular". Pruebas en `Solicitud.test.tsx`.
-- [ ] T028 [P] [US2] Portal del personal:
+- [X] T028 [P] [US2] Portal del personal:
   - `apps/web/src/paginas/personal/MesaPartes.tsx` y `apps/web/src/tramite/ContextoMesaPartes.tsx`
     suman el tipo de persona, con las mismas reglas y etiquetas que T026 y T027;
   - `apps/web/src/paginas/personal/Expedientes.tsx` y `DetalleExpediente.tsx` muestran la razón social
@@ -387,6 +387,37 @@ empresa es la titular que se muestra.
 
 **Punto de control**: las combinaciones no válidas se rechazan en el portal y en el servidor
 (SC-002), y una empresa se presenta, se ve y se consulta.
+
+**Estado al cierre de la historia 2 (2026-12-01)**, con resultados reales:
+
+- **API unitarias**: 138 archivos y 1547 pruebas en verde.
+- **API de integración** (PostgreSQL temporal en 5433 y Redis temporal en 6380): 68 de 69 archivos y
+  767 de 769 pruebas. **Los 2 fallos son los previstos** de `subsanacion.e2e-spec.ts` (verificar
+  para subsanar responde 422 hasta T038 y T040, historia 4), anotados al cierre de la historia 1; no
+  los causa la historia 2.
+- **Portal**: 63 archivos y 728 pruebas en verde; lint, tipos de todo el repositorio (E2E incluido) y
+  formato en verde.
+- **Lo hecho y lo que difiere de las tareas**:
+  - **T021**: las 7 combinaciones pasaron desde el primer intento, porque las reglas del dominio y el
+    simulado con el caso que no es representante legal llegaron en la fase 2 (T008 y T013). La prueba
+    queda como protección.
+  - **T022**: presentar como empresa, la consulta pública con el RUC y con el DNI del representante,
+    y la bandeja y el detalle van en un archivo propio, `persona-juridica.e2e-spec.ts` (como
+    `bodega-sin-ruc.e2e-spec.ts` en la historia 1), en vez de repartirse en tres archivos. Fallaba
+    antes de T023 y T025 (201 sin razón social; la fila sin el tipo de persona).
+  - **T023**: la razón social obligatoria de la persona jurídica se revisa en el dominio
+    (`revisarDatosSolicitud`), así vale igual en línea y en mesa de partes. `documentoDe` ya se
+    guardaba desde la fase 2.
+  - **T024**: la verificación presencial ya aplicaba las reglas con la receta elegida desde la fase 2;
+    se sumaron sus pruebas unitarias de la persona jurídica.
+  - **T025**: `razonSocial`, `tipoPersona` y `documentoDe` pasan al esquema `ExpedienteResumen` del
+    contrato (el detalle los hereda) y a la fila de la bandeja. El documento nunca sale.
+  - **T026**: dos mensajes más que los del contrato del portal, ya anotados en
+    `contracts/portal-identidad.md`: el de la persona jurídica sin RUC con una licencia que no lo
+    exige, y el del largo. Con persona jurídica el RUC se llama "RUC de la empresa" y la casilla del
+    apoderado, "Actúa además un apoderado con carta poder". La prueba de la historia 1 que enviaba el
+    formulario vacío ahora escribe un RUC, porque el navegador detiene antes el RUC vacío.
+  - **T028**: `ContextoMesaPartes.tsx` no cambió: ya guardaba el tipo de persona con la identidad.
 
 ---
 

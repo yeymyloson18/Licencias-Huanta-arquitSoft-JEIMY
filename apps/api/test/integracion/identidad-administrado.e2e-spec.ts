@@ -10,6 +10,7 @@ import {
   confirmarIdentidad,
   DNI_SERVICIO_CAIDO,
   EXTRANJERO_SIN_RUC,
+  REPRESENTANTE_LEGAL_EMPRESA,
   REPRESENTANTE_PRUEBA,
   TITULAR_PRUEBA_1,
   verificarIdentidad,
@@ -198,6 +199,54 @@ describe('Identidad del administrado en línea (CU03 de la 004)', () => {
         expect.objectContaining({ campo: 'ruc' }),
       ]);
       await esperarCumpleContrato('post', '/identidad/verificar', respuesta);
+    });
+
+    // Historia 2 (T021): con la receta de riesgo bajo (LIC-01, exige RUC), las combinaciones de tipo
+    // de persona y RUC que no corresponden se rechazan en `ruc` antes de consultar el servicio.
+    it.each([
+      ['NATURAL sin RUC', { ...BODEGUERA_SIN_RUC }, 'LIC-01'],
+      ['NATURAL con un RUC 20', { ...TITULAR_PRUEBA_1, ruc: '20600000001' }, 'LIC-01'],
+      ['JURIDICA sin RUC', { ...REPRESENTANTE_LEGAL_EMPRESA, ruc: undefined }, 'LIC-01'],
+      ['JURIDICA con un RUC 10', { ...REPRESENTANTE_LEGAL_EMPRESA, ruc: '10400000011' }, 'LIC-01'],
+      [
+        'JURIDICA sin RUC con la bodega',
+        { ...REPRESENTANTE_LEGAL_EMPRESA, ruc: undefined },
+        'LIC-09',
+      ],
+    ])('%s responde 422 en ruc, sin enviar código', async (_, identidad, codigoReceta) => {
+      const respuesta = await verificarIdentidad(app, { ...identidad, codigoReceta });
+
+      expect(respuesta.status).toBe(422);
+      expect((respuesta.body as { errores: { campo: string }[] }).errores).toEqual([
+        expect.objectContaining({ campo: 'ruc' }),
+      ]);
+      await esperarCumpleContrato('post', '/identidad/verificar', respuesta);
+      expect(await redis.keys('dev:otp:*')).toEqual([]);
+    });
+
+    it('la persona jurídica con su RUC 20 y el DNI de su representante legal recibe el código', async () => {
+      const respuesta = await verificarIdentidad(app, {
+        ...REPRESENTANTE_LEGAL_EMPRESA,
+        codigoReceta: 'LIC-01',
+      });
+
+      expect(respuesta.status).toBe(200);
+      await esperarCumpleContrato('post', '/identidad/verificar', respuesta);
+    });
+
+    it('con un DNI que no es de su representante legal responde el 422 genérico', async () => {
+      const respuesta = await verificarIdentidad(app, {
+        ...TITULAR_PRUEBA_1,
+        tipoPersona: 'JURIDICA',
+        ruc: REPRESENTANTE_LEGAL_EMPRESA.ruc,
+        codigoReceta: 'LIC-01',
+      });
+
+      expect(respuesta.status).toBe(422);
+      expect((respuesta.body as { errores: unknown[] }).errores).toEqual([
+        { campo: 'identidad', mensaje: 'Los datos no coinciden con el servicio de identificación' },
+      ]);
+      expect(await redis.keys('dev:otp:*')).toEqual([]);
     });
 
     it('una licencia inexistente responde 422 en codigoReceta', async () => {
