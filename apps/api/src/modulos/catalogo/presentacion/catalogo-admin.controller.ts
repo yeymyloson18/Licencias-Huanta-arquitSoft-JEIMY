@@ -67,6 +67,7 @@ export class CatalogoAdminController {
       ruta: receta.ruta,
       tasa: receta.tasa.aTextoSoles(),
       plazoDias: receta.plazoDias?.dias ?? null,
+      exigeRuc: receta.exigeRuc,
       activa: receta.activa,
       actualizadaEn: receta.actualizadaEn.toISOString(),
     }));

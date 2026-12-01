@@ -9,6 +9,8 @@ export interface RecetaResumenDto {
   readonly ruta: Ruta | null;
   readonly tasa: string;
   readonly plazoDias: number | null;
+  /** Si la persona natural debe dar RUC (016). */
+  readonly exigeRuc: boolean;
 }
 
 /** Caso de uso: lista las recetas activas del catálogo, con filtro opcional por tipo (FR-012). */

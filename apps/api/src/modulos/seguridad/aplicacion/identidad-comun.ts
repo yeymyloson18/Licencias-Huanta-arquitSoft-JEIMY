@@ -3,6 +3,7 @@ import {
   crearIdentidadAdministrado,
   type DatosIdentidadAdministrado,
   ErrorIdentidadInvalida,
+  type ExigenciasIdentidad,
   type IdentidadAdministrado,
 } from '../dominio/identidad-administrado';
 import type { DatosIdentificacion } from '../dominio/puertos/servicio-identificacion';
@@ -11,10 +12,16 @@ import { ErrorDatosInvalidos } from './errores';
 
 // Piezas que comparten los casos de uso de identidad del administrado (004).
 
-/** Valida el formato; los errores llevan solo nombres de campos (FR-007). */
-export const leerIdentidad = (datos: DatosIdentidadAdministrado): IdentidadAdministrado => {
+/**
+ * Valida el formato y las reglas del tipo de persona según lo que exige la receta (016); los errores
+ * llevan solo nombres de campos (FR-007).
+ */
+export const leerIdentidad = (
+  datos: DatosIdentidadAdministrado,
+  exigencias: ExigenciasIdentidad,
+): IdentidadAdministrado => {
   try {
-    return crearIdentidadAdministrado(datos);
+    return crearIdentidadAdministrado(datos, exigencias);
   } catch (error) {
     if (error instanceof ErrorIdentidadInvalida) {
       throw new ErrorDatosInvalidos(error.campos);
@@ -24,7 +31,7 @@ export const leerIdentidad = (datos: DatosIdentidadAdministrado): IdentidadAdmin
 };
 
 /** Clave estable del documento para la huella: tipo y número (un DNI y un CE no se confunden). */
-const claveDocumento = (tipo: string, numero: string) => `${tipo}:${numero}`;
+export const claveDocumento = (tipo: string, numero: string): string => `${tipo}:${numero}`;
 
 export const calcularHuellas = (
   identidad: IdentidadAdministrado,
@@ -34,7 +41,8 @@ export const calcularHuellas = (
   documentoHmac: protector.hmac(
     claveDocumento(identidad.titular.tipoDocumento, identidad.titular.numeroDocumento),
   ),
-  rucHmac: protector.hmac(identidad.ruc),
+  // Sin RUC no queda huella de RUC (016, FR-018).
+  rucHmac: identidad.ruc === null ? null : protector.hmac(identidad.ruc),
   celularHmac: protector.hmac(identidad.celular.valor),
   representanteHmac:
     identidad.representante === null
@@ -48,6 +56,7 @@ export const calcularHuellas = (
 });
 
 export const datosParaServicio = (identidad: IdentidadAdministrado): DatosIdentificacion => ({
+  tipoPersona: identidad.tipoPersona,
   titular: { ...identidad.titular, ruc: identidad.ruc },
   representante: identidad.representante,
 });

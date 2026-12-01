@@ -157,10 +157,23 @@ export const leerSemillaCatalogo = (): DatosRecetaCompleta[] => {
         plazoItseDias: comoNumeroONulo(fila.get('plazo_itse_dias')),
         vigenciaMeses: comoNumeroONulo(fila.get('vigencia_meses')),
         activa: true,
+        exigeRuc: true,
         requisitos: requisitos.get(codigo) ?? [],
         actualizadaEn: '2026-11-18T00:00:00.000Z',
       });
     }
+  }
+
+  // 016: `UPDATE catalogo.receta SET exige_ruc = false WHERE codigo_tupa = '…';`
+  for (const [, codigoTupa] of sql.matchAll(
+    /UPDATE catalogo\.receta SET exige_ruc = false WHERE codigo_tupa = '([^']+)';/g,
+  )) {
+    const indice = recetas.findIndex((receta) => receta.codigoTupa === codigoTupa);
+    const encontrada = recetas[indice];
+    if (!encontrada) {
+      throw new Error(`exige_ruc de una receta que no está en la semilla: ${String(codigoTupa)}`);
+    }
+    recetas[indice] = { ...encontrada, exigeRuc: false };
   }
 
   if (recetas.length !== 12) {

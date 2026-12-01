@@ -44,7 +44,10 @@ const EXPEDIENTE: ExpedienteParaSubsanar = {
   ],
 };
 
-class SubsanacionEnMemoria implements RepositorioSubsanacion {
+class SubsanacionEnMemoria implements Pick<
+  RepositorioSubsanacion,
+  'obtener' | 'esDelTitular' | 'subsanar'
+> {
   expediente: ExpedienteParaSubsanar | null = EXPEDIENTE;
   resultado: Awaited<ReturnType<RepositorioSubsanacion['subsanar']>> = 'SUBSANADO';
   readonly guardadas: Subsanacion[] = [];
@@ -100,6 +103,14 @@ describe('SubsanarObservacion (historia 4 de la 005)', () => {
   beforeEach(() => {
     repositorio = new SubsanacionEnMemoria();
     verificador = new VerificadorFalso();
+    // 016: el permiso de subsanar ESE expediente.
+    verificador.resultado = {
+      tipo: 'CONFIRMADA',
+      proposito: 'SUBSANAR',
+      referencia: 'EXP-2026-000001',
+      tipoPersona: 'NATURAL',
+      conRuc: true,
+    };
     documentos = new DocumentosTemporalesEnMemoria();
     reloj = new RelojFalso();
     subir(DOC_1, { verificacionId: VERIFICACION });
@@ -219,5 +230,41 @@ describe('SubsanarObservacion (historia 4 de la 005)', () => {
     repositorio.expediente = null;
 
     await expect(enLinea()).rejects.toBeInstanceOf(ErrorExpedienteNoEncontrado);
+  });
+
+  describe('el permiso de subsanar sirve solo para ese expediente (016, historia 4)', () => {
+    it.each([
+      ['un permiso de presentar', 'PRESENTAR', 'LIC-02'],
+      ['un permiso de subsanar otro expediente', 'SUBSANAR', 'EXP-2026-000002'],
+    ] as const)('%s da ErrorNoEsTitular y no guarda', async (_, proposito, referencia) => {
+      verificador.resultado = {
+        tipo: 'CONFIRMADA',
+        proposito,
+        referencia,
+        tipoPersona: 'NATURAL',
+        conRuc: true,
+      };
+
+      const error = await errorDe(enLinea());
+
+      expect(error).toBeInstanceOf(ErrorNoEsTitular);
+      // El mismo error que el de otra persona: no se revela nada del expediente.
+      expect((error as Error).message).toBe('La identidad no es la del titular del expediente');
+      expect(repositorio.guardadas).toEqual([]);
+    });
+
+    it('sin RUC, el titular se comprueba solo por su documento', async () => {
+      const consultados: string[] = [];
+      repositorio.esDelTitular = (_numero: string, documento: string) => {
+        consultados.push(documento);
+        return Promise.resolve(documento === '40000003');
+      };
+      const { ruc: _sinRuc, ...sinRuc } = IDENTIDAD;
+
+      const resultado = await enLinea({ ...sinRuc, numeroDocumento: '40000003' });
+
+      expect(resultado.estado).toBe('EN_EVALUACION');
+      expect(consultados).toEqual(['40000003']);
+    });
   });
 });

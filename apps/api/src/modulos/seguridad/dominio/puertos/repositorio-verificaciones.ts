@@ -1,4 +1,5 @@
 import type {
+  DatosPermiso,
   HuellasIdentidad,
   ResultadoServicioRegistrado,
   VerificacionIdentidad,
@@ -11,12 +12,13 @@ import type {
 export interface RepositorioVerificaciones {
   /** Guarda una verificación que el servicio confirmó, con su código. */
   crear(verificacion: VerificacionIdentidad): Promise<void>;
-  /** Deja constancia de un intento que el servicio no confirmó (sin código). */
+  /** Deja constancia de un intento que el servicio no confirmó (sin código), con su propósito. */
   registrarRechazo(
     id: string,
     huellas: HuellasIdentidad,
     resultado: Exclude<ResultadoServicioRegistrado, 'VALIDO'>,
     en: Date,
+    permiso: DatosPermiso,
   ): Promise<void>;
   /** `null` si no existe o el id no es válido. */
   obtenerPorId(id: string): Promise<VerificacionIdentidad | null>;

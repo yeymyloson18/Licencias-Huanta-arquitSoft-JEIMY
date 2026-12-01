@@ -32,6 +32,17 @@ export class ErrorPermisoUsado extends Error {
   }
 }
 
+/**
+ * El permiso de identidad no sirve para esta solicitud (403, 016, research R-07): es de subsanar, o se
+ * obtuvo sin RUC y la receta vigente exige RUC. No dice nada de la persona ni del expediente.
+ */
+export class ErrorPermisoNoValido extends Error {
+  constructor() {
+    super('El permiso de identidad no sirve para esta solicitud');
+    this.name = 'ErrorPermisoNoValido';
+  }
+}
+
 /** El servicio de identificación no responde en mesa de partes (503). */
 export class ErrorIdentificacionNoDisponible extends Error {
   constructor() {

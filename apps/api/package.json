@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "node dist/main.js",
     "crear-administrador": "node dist/modulos/seguridad/presentacion/cli/crear-administrador.js",
+    "completar-tipo-persona": "node dist/modulos/tramites/presentacion/cli/completar-tipo-persona.js",
     "test": "jest --selectProjects unit && jest --selectProjects integracion --runInBand",
     "test:unit": "jest --selectProjects unit",
     "test:integracion": "jest --selectProjects integracion --runInBand",

@@ -19,6 +19,7 @@ const receta = (ruta: 'A' | 'B' | 'C' = 'A'): RecetaAlPresentar => ({
   ordenItse: 'POSTERIOR',
   plazoItseDias: 9,
   vigenciaMeses: null,
+  exigeRuc: ruta !== 'C',
   requisitos: [],
 });
 
@@ -28,6 +29,7 @@ const datos = (cambios: Partial<DatosNuevoExpediente> = {}): DatosNuevoExpedient
   receta: receta(),
   canal: 'EN_LINEA',
   titular: {
+    tipoPersona: 'NATURAL',
     tipoDocumento: 'DNI',
     numeroDocumento: '40000001',
     ruc: '10400000011',
@@ -155,5 +157,74 @@ describe('Expediente (FR-016, FR-015 y data-model.md §2 de la 004)', () => {
       expect(JSON.stringify(errores)).not.toContain('no-es-correo');
     }
     expect.assertions(2);
+  });
+
+  describe('tipo de persona (016)', () => {
+    it('la persona natural guarda su propio documento (TITULAR)', () => {
+      expect(crearExpediente(datos()).documentoDe).toBe('TITULAR');
+    });
+
+    it('la persona jurídica guarda el documento de su representante legal', () => {
+      const expediente = crearExpediente(
+        datos({
+          titular: {
+            ...datos().titular,
+            tipoPersona: 'JURIDICA',
+            numeroDocumento: '40000004',
+            ruc: '20600000001',
+            razonSocial: 'Empresa Ficticia S.A.C.',
+          },
+        }),
+      );
+
+      expect(expediente.documentoDe).toBe('REPRESENTANTE_LEGAL');
+      expect(expediente.titular.razonSocial).toBe('Empresa Ficticia S.A.C.');
+    });
+
+    it.each([null, '', '   '])(
+      'la persona jurídica sin razón social (%j) se rechaza en razonSocial',
+      (razonSocial) => {
+        const crear = () =>
+          crearExpediente(
+            datos({
+              titular: {
+                ...datos().titular,
+                tipoPersona: 'JURIDICA',
+                numeroDocumento: '40000004',
+                ruc: '20600000001',
+                razonSocial,
+              },
+            }),
+          );
+
+        expect(crear).toThrow(ErrorValidacionSolicitud);
+        try {
+          crear();
+        } catch (error) {
+          expect((error as ErrorValidacionSolicitud).errores).toEqual([
+            { campo: 'razonSocial', mensaje: 'Este dato es obligatorio' },
+          ]);
+        }
+      },
+    );
+
+    it('la persona natural sigue pudiendo presentar sin razón social', () => {
+      expect(() =>
+        crearExpediente(datos({ titular: { ...datos().titular, razonSocial: null } })),
+      ).not.toThrow();
+    });
+
+    it('la bodega de una persona natural puede no tener RUC', () => {
+      const expediente = crearExpediente(
+        datos({
+          receta: receta('C'),
+          titular: { ...datos().titular, ruc: null },
+          establecimiento: { ...datos().establecimiento, areaM2: 20 },
+        }),
+      );
+
+      expect(expediente.titular.ruc).toBeNull();
+      expect(expediente.receta.exigeRuc).toBe(false);
+    });
   });
 });

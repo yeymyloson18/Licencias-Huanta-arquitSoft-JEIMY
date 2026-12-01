@@ -6,7 +6,7 @@ import {
   subirDocumento,
   subsanarObservacion,
 } from '../../servicios/clienteApi';
-import { useTramite } from '../../tramite/ContextoTramite';
+import { sinTipoPersona, useTramite } from '../../tramite/ContextoTramite';
 
 // Subsanar la observación en línea (historia 4 de la 005, contracts/portal-evaluacion-pago.md). El
 // titular ya confirmó su identidad; aquí adjunta los documentos que faltaban. Nada va a la URL salvo
@@ -96,7 +96,7 @@ export function Subsanar() {
     const resultado = await subsanarObservacion(
       permiso.token,
       numero,
-      permiso.identidad,
+      sinTipoPersona(permiso.identidad),
       documentos,
     );
     setEnviando(false);

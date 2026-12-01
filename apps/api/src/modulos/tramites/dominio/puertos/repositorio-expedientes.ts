@@ -26,7 +26,13 @@ export interface ExpedienteResumen {
   readonly ruta: Ruta;
   readonly codigoReceta: string;
   readonly nombreLicencia: string;
+  /** En la persona jurídica, el nombre de su representante legal (016). */
   readonly nombreTitular: string;
+  /** La titular que se muestra en la persona jurídica (016). */
+  readonly razonSocial: string | null;
+  readonly tipoPersona: 'NATURAL' | 'JURIDICA';
+  /** De quién es el documento guardado; nunca se devuelve el documento (016). */
+  readonly documentoDe: 'TITULAR' | 'REPRESENTANTE_LEGAL';
   readonly giro: string;
   readonly presentadoEn: Date;
   readonly vencePlazoEn: Date | null;
@@ -51,7 +57,6 @@ export interface ExpedienteDetalle extends ExpedienteResumen {
   readonly version: number;
   readonly canal: 'EN_LINEA' | 'MESA_PARTES';
   readonly documentoTitular: string;
-  readonly razonSocial: string | null;
   readonly nombreComercial: string | null;
   readonly direccion: string;
   readonly zona: string;

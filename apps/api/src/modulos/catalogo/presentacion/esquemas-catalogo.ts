@@ -48,6 +48,7 @@ export const esquemaRecetaEditable = z
     plazoItseDias: enteroPositivo.nullable(),
     vigenciaMeses: enteroPositivo.nullable(),
     activa: z.boolean('Debe ser verdadero o falso'),
+    exigeRuc: z.boolean('Debe ser verdadero o falso'),
     requisitos: z
       .array(requisito, 'Debe ser una lista')
       .min(1, 'Debe tener al menos un requisito')

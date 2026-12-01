@@ -415,9 +415,11 @@ el navegador:
 ## Solicitud, consulta, mesa de partes y bandeja (funcionalidad 004)
 
 - **Presentar en línea** (botón "Presentar solicitud" en la ficha de cada licencia): la persona
-  confirma su identidad (DNI con fecha de emisión o carné de extranjería, RUC y celular; también los
-  del representante, si actúa uno) con un código de 6 dígitos y recibe un **permiso de 30 minutos**
-  para una sola solicitud. El formulario muestra cuántos minutos quedan y avisa cuando faltan 5.
+  elige si es persona natural o jurídica y confirma su identidad con un código de 6 dígitos: la
+  persona natural, con su DNI con fecha de emisión o su carné de extranjería, su celular y un RUC
+  solo si la licencia lo exige (la provisional para bodegas no lo exige, TUPA pág. 388); la persona
+  jurídica, con su RUC 20 y el documento de su representante legal (016). Recibe un **permiso de 30
+  minutos** para una sola solicitud de esa licencia. El formulario muestra cuántos minutos quedan y avisa cuando faltan 5.
   Pide los documentos en el orden de la receta (PDF, JPG o PNG reales de hasta 10 MB; el tipo se
   revisa por el contenido) y, al presentar, entrega el comprobante con el número `EXP-AAAA-NNNNNN`.
   Enviar la misma solicitud varias veces crea un solo expediente. Lo escrito vive solo en la memoria
@@ -436,12 +438,20 @@ el navegador:
   una réplica a la vez, con un candado de PostgreSQL).
 - **Servicio de identificación simulado** (el real aún no está contratado). Datos FICTICIOS:
 
-  | Caso                    | Documento    | Fecha de emisión | RUC         |
-  | ----------------------- | ------------ | ---------------- | ----------- |
-  | Titular de prueba 1     | DNI 40000001 | 2020-01-15       | 10400000011 |
-  | Representante de prueba | DNI 40000002 | 2019-05-10       | —           |
-  | Titular extranjero      | CE 000123456 | —                | 15000123456 |
-  | Servicio caído (503)    | DNI 49999999 | —                | —           |
+  | Caso                                             | Documento    | Fecha de emisión | RUC         |
+  | ------------------------------------------------ | ------------ | ---------------- | ----------- |
+  | Titular de prueba 1                              | DNI 40000001 | 2020-01-15       | 10400000011 |
+  | Representante de prueba                          | DNI 40000002 | 2019-05-10       | —           |
+  | Titular extranjero                               | CE 000123456 | —                | 15000123456 |
+  | Bodeguera sin RUC (016)                          | DNI 40000003 | 2021-03-20       | —           |
+  | Extranjero sin RUC (016)                         | CE 000654321 | —                | —           |
+  | Representante legal de la empresa ficticia (016) | DNI 40000004 | 2018-07-01       | 20600000001 |
+  | Servicio caído (503)                             | DNI 49999999 | —                | —           |
+
+  `40000001` con `20600000001` no coincide: no es representante legal de esa empresa. Con
+  `IDENTIFICACION_MODO=demostracion` cualquier identidad con formato válido coincide, salvo
+  `40000099` (no coincide) y `49999999` (no disponible); ver
+  [el quickstart de la 016](specs/016-tipo-persona-ruc-bodega/quickstart.md).
 
   En desarrollo el código no se envía por SMS: llega al buzón de pruebas <http://localhost:8025>
   (009) y también queda en Redis con la clave `dev:otp:<desafioId>`.

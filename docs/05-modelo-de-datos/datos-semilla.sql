@@ -4,7 +4,7 @@
 -- Se ejecuta después de esquema.sql.
 -- Describe los datos semilla ACTUALES: el estado después de todas las migraciones (0002 = versión
 -- inicial; 0004 = opción "No lo sé" del asistente; 0005 = requisitos de los trámites conectados;
--- 0010 = feriados nacionales de 2026).
+-- 0010 = feriados nacionales de 2026; 0014 = la bodega no exige RUC).
 -- La prueba esquema-equivalente.e2e-spec.ts compara estos datos con la base migrada (research.md
 -- §R-08 de la 003).
 -- =====================================================================================
@@ -31,6 +31,10 @@ VALUES
     ('LIC-07', 'Licencia para cesionarios – riesgo alto',               'LICENCIA', 'PE10273750E', 380, 'B', 'ALTO',     true,  false, 309.20, 8, 'HABILES', 'EVALUACION_PREVIA_SILENCIO_POSITIVO', 'PREVIA',         7, NULL),
     ('LIC-08', 'Licencia para cesionarios – riesgo muy alto',           'LICENCIA', 'PE10273BF60', 382, 'B', 'MUY_ALTO', true,  false, 542.20, 8, 'HABILES', 'EVALUACION_PREVIA_SILENCIO_POSITIVO', 'PREVIA',         7, NULL),
     ('LIC-09', 'Licencia provisional para bodegas',                     'LICENCIA', 'PE102739212', 388, 'C', 'BAJO',     false, false,   0.00, 5, 'HABILES', 'APROBACION_AUTOMATICA',               'DENTRO_6_MESES', NULL, 12);
+
+-- La licencia provisional para bodegas no exige RUC a la persona natural (TUPA 2024, pág. 388;
+-- migración 0014, funcionalidad 016). Las demás recetas lo exigen (valor por omisión).
+UPDATE catalogo.receta SET exige_ruc = false WHERE codigo_tupa = 'PE102739212';
 
 -- Trámites conectados (RF15)
 INSERT INTO catalogo.receta

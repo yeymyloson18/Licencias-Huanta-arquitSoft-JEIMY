@@ -63,6 +63,9 @@ services:
       ENVIO_OTP: ${ENVIO_OTP:-buzon}
       ENVIO_AVISOS: ${ENVIO_AVISOS:-buzon}
       SMTP_BUZON_URL: smtp://mailpit:1025
+      # 016, historia 7: "demostracion" acepta cualquier identidad con formato válido (salvo 40000099 y
+      # 49999999). Por defecto "tabla", para que el CI y el E2E que esperan "no coinciden" pasen.
+      IDENTIFICACION_MODO: ${IDENTIFICACION_MODO:-tabla}
       URL_PUBLICA_PORTAL: ${URL_PUBLICA_PORTAL:-http://localhost:8080}
       RELOJ_PLAZOS_INTERVALO_MS: ${RELOJ_PLAZOS_INTERVALO_MS:-3600000}
       AVISOS_INTERVALO_MS: ${AVISOS_INTERVALO_MS:-5000}

@@ -11,6 +11,7 @@ import { DescargarEsquela } from '../../componentes/DescargarEsquela';
 import { DescargarLicencia } from '../../componentes/DescargarLicencia';
 import { useSesion } from '../../sesion/ProveedorSesion';
 import { ESTADOS, formatearFecha } from './Expedientes';
+import { esDeRepresentanteLegal, titularMostrado } from '../../componentes/titular';
 import { InsigniaEstado } from '../../componentes/InsigniaEstado';
 
 // Detalle del expediente para el personal (historia 4 de la 004): datos, historial y documentos con
@@ -165,9 +166,22 @@ export function DetalleExpediente() {
                 ['Ruta', carga.expediente.ruta],
                 ['Canal', CANALES[carga.expediente.canal] ?? carga.expediente.canal],
                 ['Presentado', formatearFecha(carga.expediente.presentadoEn)],
-                ['Titular', carga.expediente.nombreTitular],
-                ['Documento del titular', carga.expediente.documentoTitularEnmascarado],
-                ['Razón social', carga.expediente.razonSocial],
+                // 016: en la persona jurídica la empresa es la titular y el documento es el de su
+                // representante legal (siempre enmascarado).
+                ...(esDeRepresentanteLegal(carga.expediente)
+                  ? [
+                      ['Titular', titularMostrado(carga.expediente)],
+                      ['Representante legal', carga.expediente.nombreTitular],
+                      [
+                        'Documento del representante legal',
+                        carga.expediente.documentoTitularEnmascarado,
+                      ],
+                    ]
+                  : [
+                      ['Titular', carga.expediente.nombreTitular],
+                      ['Documento del titular', carga.expediente.documentoTitularEnmascarado],
+                      ['Razón social', carga.expediente.razonSocial],
+                    ]),
                 ['Nombre comercial', carga.expediente.nombreComercial],
                 ['Giro', carga.expediente.giro],
                 ['Dirección', carga.expediente.direccion],

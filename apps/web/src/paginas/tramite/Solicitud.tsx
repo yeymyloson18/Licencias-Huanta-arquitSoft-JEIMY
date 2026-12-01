@@ -8,6 +8,7 @@ import {
   presentarSolicitud,
   type Receta,
   subirDocumento,
+  type TipoPersona,
 } from '../../servicios/clienteApi';
 import { type BorradorSolicitud, useTramite } from '../../tramite/ContextoTramite';
 import { TiempoRestante } from '../../tramite/TiempoRestante';
@@ -115,6 +116,7 @@ export function Solicitud() {
       conRepresentante,
       tramite.borrador,
       tramite.documentos,
+      permiso.identidad.tipoPersona,
     );
     setError(null);
     setErrores(revision);
@@ -124,7 +126,14 @@ export function Solicitud() {
     setEnviando(true);
     const resultado = await presentarSolicitud(
       permiso.token,
-      aSolicitud(receta, permiso.identidad, tramite.borrador, tramite.documentos),
+      aSolicitud(
+        receta,
+        // Al presentar, la identidad siempre trae el tipo de persona (016); si faltara, el servidor
+        // la rechaza en `identidad.tipoPersona`.
+        { ...permiso.identidad, tipoPersona: permiso.identidad.tipoPersona ?? ('' as TipoPersona) },
+        tramite.borrador,
+        tramite.documentos,
+      ),
       tramite.claveIdempotencia,
     );
     setEnviando(false);
@@ -194,6 +203,7 @@ export function Solicitud() {
         {estado.tipo === 'lista' && (
           <FormularioSolicitud
             receta={estado.receta}
+            tipoPersona={permiso.identidad.tipoPersona}
             conRepresentante={conRepresentante}
             borrador={tramite.borrador}
             documentos={tramite.documentos}

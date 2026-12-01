@@ -9,6 +9,7 @@ import {
 import { ESTADOS } from '../../componentes/estados';
 import { InsigniaEstado } from '../../componentes/InsigniaEstado';
 import { TablaAdaptable } from '../../componentes/TablaAdaptable';
+import { lineaRepresentanteLegal, titularMostrado } from '../../componentes/titular';
 import { Paginacion } from '../../componentes/Paginacion';
 
 // Bandeja del personal (historia 4 de la 004, contracts/portal-tramite.md): todos los expedientes,
@@ -182,9 +183,10 @@ export function Expedientes() {
                     {formatearFecha(fila.presentadoEn)}
                   </p>
                   <p>
-                    {fila.nombreTitular}
+                    {titularMostrado(fila)}
                     {fila.giro ? ` · ${fila.giro}` : ''}
                   </p>
+                  {lineaRepresentanteLegal(fila) && <p>{lineaRepresentanteLegal(fila)}</p>}
                 </li>
               ))}
             </ul>
@@ -214,7 +216,17 @@ export function Expedientes() {
                       <td>
                         <InsigniaEstado estado={fila.estado} />
                       </td>
-                      <td>{fila.nombreTitular}</td>
+                      <td>
+                        {titularMostrado(fila)}
+                        {lineaRepresentanteLegal(fila) && (
+                          <>
+                            <br />
+                            <span className="text-body-secondary">
+                              {lineaRepresentanteLegal(fila)}
+                            </span>
+                          </>
+                        )}
+                      </td>
                       <td>{fila.giro}</td>
                       <td>{formatearFecha(fila.presentadoEn)}</td>
                     </tr>

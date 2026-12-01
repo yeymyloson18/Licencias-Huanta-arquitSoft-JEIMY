@@ -3,6 +3,7 @@ import { DespachadorEventos } from '../../compartido/infraestructura/despachador
 import { AplicarPagoRegistrado } from './aplicacion/aplicar-pago-registrado';
 import type { LectorParaCaja } from './dominio/puertos/lector-para-caja';
 import { FachadaTramites } from './fachada';
+import { CompletarTipoPersona } from './infraestructura/completar-tipo-persona';
 import { LectorParaCajaPostgres } from './infraestructura/lector-para-caja-postgres';
 import { manejadorPagoRegistrado } from './infraestructura/manejador-pago-registrado';
 import { CajaController, LECTOR_PARA_CAJA } from './presentacion/caja.controller';
@@ -20,6 +21,7 @@ import { FachadaSeguridad } from '../seguridad/fachada';
 import { DatosPagoConsultaFachadas } from './infraestructura/datos-pago-consulta-fachadas';
 import { SubsanarObservacion } from './aplicacion/subsanar-observacion';
 import { RepositorioSubsanacionPostgres } from './infraestructura/repositorio-subsanacion-postgres';
+import { ExigenciasParaSubsanar } from './aplicacion/exigencias-para-subsanar';
 import { SubsanacionController } from './presentacion/subsanacion.controller';
 import { AplicarLicenciaEmitida } from './aplicacion/aplicar-licencia-emitida';
 import { CompletarVencimientos } from './aplicacion/completar-vencimientos';
@@ -229,14 +231,21 @@ const reloj = new RelojSistema();
     },
     {
       provide: SubirDocumento,
-      inject: [ALMACEN_ARCHIVOS, PrismaServicio],
-      useFactory: (almacen: AlmacenArchivos, prisma: PrismaServicio) =>
+      inject: [ALMACEN_ARCHIVOS, PrismaServicio, FachadaCatalogo, FachadaSeguridad],
+      useFactory: (
+        almacen: AlmacenArchivos,
+        prisma: PrismaServicio,
+        catalogo: FachadaCatalogo,
+        seguridad: FachadaSeguridad,
+      ) =>
         new SubirDocumento({
           almacen,
           documentos: new RepositorioDocumentosTemporalesPostgres(prisma),
           huella,
           ids: new GeneradorIdsCrypto(),
           reloj,
+          verificador: new VerificadorIdentidadFachada(seguridad),
+          catalogo: new CatalogoRecetasFachada(catalogo),
         }),
     },
     {
@@ -294,6 +303,13 @@ const reloj = new RelojSistema();
       useFactory: (prisma: PrismaServicio): LectorParaCaja => new LectorParaCajaPostgres(prisma),
     },
     {
+      // Comando del despliegue de la 016 (T005): tipo de persona de los expedientes existentes.
+      provide: CompletarTipoPersona,
+      inject: [PrismaServicio, PROTECTOR_DATOS],
+      useFactory: (prisma: PrismaServicio, protector: ProtectorDatos) =>
+        new CompletarTipoPersona(prisma, protector),
+    },
+    {
       provide: FachadaTramites,
       inject: [LECTOR_PARA_CAJA, PrismaServicio, PROTECTOR_DATOS, PLAZOS_HABILES],
       useFactory: (
@@ -308,6 +324,7 @@ const reloj = new RelojSistema();
           new LectorParaModulosPostgres(prisma, protector),
           { completar: new CompletarVencimientos({ vencimientos, plazos, reloj }), vencimientos },
           new DatosParaReportes(new LectorParaReportesPostgres(prisma)),
+          new ExigenciasParaSubsanar(new RepositorioSubsanacionPostgres(prisma, protector)),
         );
       },
     },

@@ -8,11 +8,17 @@ import type { RecetaAlPresentar } from './receta-al-presentar';
 // los cifra al guardarlos (FR-034).
 
 export type Canal = 'EN_LINEA' | 'MESA_PARTES';
+export type TipoPersona = 'NATURAL' | 'JURIDICA';
+/** De quién es el documento guardado (016): del representante legal en la persona jurídica. */
+export type DocumentoDe = 'TITULAR' | 'REPRESENTANTE_LEGAL';
 
 export interface TitularSolicitud {
+  readonly tipoPersona: TipoPersona;
+  /** Documento de quien presenta: el de la persona natural o el del representante legal (016). */
   readonly tipoDocumento: 'DNI' | 'CE';
   readonly numeroDocumento: string;
-  readonly ruc: string;
+  /** `null` si la persona natural presentó sin RUC una receta que no lo exige (016). */
+  readonly ruc: string | null;
   readonly celular: string;
   readonly correo: string | null;
   readonly nombre: string;
@@ -54,6 +60,8 @@ export interface Expediente {
   readonly estado: 'REGISTRADO';
   readonly canal: Canal;
   readonly titular: TitularSolicitud;
+  /** `REPRESENTANTE_LEGAL` si y solo si el titular es persona jurídica (016). */
+  readonly documentoDe: DocumentoDe;
   readonly representante: RepresentanteSolicitud | null;
   readonly establecimiento: Establecimiento;
   readonly documentos: readonly DocumentoDelExpediente[];
@@ -97,16 +105,24 @@ const revisarTexto = (
 
 /**
  * Revisa los datos del titular y del establecimiento (FR-009, FR-015). Devuelve todos los errores; la
- * licencia de bodega (ruta C) exige el área y no admite más de 50 m².
+ * licencia de bodega (ruta C) exige el área y no admite más de 50 m². La persona jurídica da su razón
+ * social, que es la titular que se muestra; `nombre` es entonces el de su representante legal (016,
+ * FR-003).
  */
 export const revisarDatosSolicitud = (
-  titular: Pick<TitularSolicitud, 'nombre' | 'razonSocial' | 'correo'>,
+  titular: Pick<TitularSolicitud, 'tipoPersona' | 'nombre' | 'razonSocial' | 'correo'>,
   establecimiento: Establecimiento,
   receta: RecetaAlPresentar,
 ): ErrorCampoSolicitud[] => {
   const errores: ErrorCampoSolicitud[] = [];
   revisarTexto(errores, 'nombreTitular', titular.nombre, LIMITES.nombre, true);
-  revisarTexto(errores, 'razonSocial', titular.razonSocial, LIMITES.razonSocial, false);
+  revisarTexto(
+    errores,
+    'razonSocial',
+    titular.razonSocial,
+    LIMITES.razonSocial,
+    titular.tipoPersona === 'JURIDICA',
+  );
   if (titular.correo !== null && !CORREO.test(titular.correo.trim())) {
     errores.push({ campo: 'correo', mensaje: 'El correo no es válido' });
   }
@@ -194,6 +210,7 @@ export const crearExpediente = (datos: DatosNuevoExpediente): Expediente => {
       correo: limpiar(datos.titular.correo),
       razonSocial: limpiar(datos.titular.razonSocial),
     },
+    documentoDe: datos.titular.tipoPersona === 'JURIDICA' ? 'REPRESENTANTE_LEGAL' : 'TITULAR',
     representante: datos.representante,
     establecimiento: {
       ...datos.establecimiento,

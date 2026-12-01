@@ -14,6 +14,7 @@ export const mapearReceta = (receta: RecetaCompleta): RecetaContrato => ({
   ruta: receta.ruta,
   tasa: receta.tasa.aTextoSoles(),
   plazoDias: receta.plazoDias?.dias ?? null,
+  exigeRuc: receta.exigeRuc,
   codigoTupa: receta.codigoTupa,
   paginaTupa: receta.paginaTupa,
   nivelRiesgo: receta.nivelRiesgo,

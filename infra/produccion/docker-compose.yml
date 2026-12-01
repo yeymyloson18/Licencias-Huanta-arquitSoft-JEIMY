@@ -20,6 +20,8 @@ x-api: &api
     CLAVE_CIFRADO_DATOS: ${CLAVE_CIFRADO_DATOS:?}
     CLAVE_HMAC_DATOS: ${CLAVE_HMAC_DATOS:?}
     ENVIO_OTP: ${ENVIO_OTP:-simulado}
+    # 016, historia 7: "demostracion" solo para demostrar (no se verifica con RENIEC ni SUNAT).
+    IDENTIFICACION_MODO: ${IDENTIFICACION_MODO:-tabla}
     URL_PUBLICA_PORTAL: https://${DOMINIO:?}
     TRUST_PROXY_SALTOS: ${TRUST_PROXY_SALTOS:-1}
     # 012: chat de orientación; sin clave queda desactivado (ADR-011).

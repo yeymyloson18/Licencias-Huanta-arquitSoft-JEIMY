@@ -12,7 +12,7 @@
 |---|---|
 | RF04 | El sistema debe mostrar un formulario dinámico que solicite solo los documentos de la licencia elegida, incluidos los documentos especiales según el giro. |
 | RF05 | El sistema debe calcular automáticamente la tasa según el TUPA vigente. |
-| RF06 | El sistema debe validar la identidad del solicitante con un servicio externo (RUC más DNI con su fecha de emisión o carné de extranjería; si actúa un representante legal o apoderado, también su documento y la carta poder o el poder inscrito en SUNARP) y confirmar su celular con un código OTP antes de presentar la solicitud en línea. |
+| RF06 | El sistema debe validar la identidad del solicitante con un servicio externo y confirmar su celular con un código OTP antes de presentar o subsanar la solicitud en línea. El solicitante elige si es persona natural o jurídica. La persona natural da su DNI con fecha de emisión o su carné de extranjería, y un RUC 10, 15 o 17 solo si la licencia lo exige (dato "exige RUC" de la receta; la provisional para bodegas no lo exige, TUPA pág. 388). La persona jurídica da su RUC 20 y el DNI o carné de extranjería de su representante legal, y su razón social. Si actúa un apoderado, también su documento y la carta poder o el poder inscrito en SUNARP. El permiso que entrega el código sirve solo para lo que se pidió: presentar esa licencia o subsanar ese expediente (funcionalidad 016). |
 
 ## Evaluación e inspección
 | ID | Requisito funcional |

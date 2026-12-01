@@ -47,7 +47,7 @@ export interface ExpedienteSubsanado {
 export class SubsanarObservacion {
   constructor(
     private readonly d: {
-      readonly repositorio: RepositorioSubsanacion;
+      readonly repositorio: Pick<RepositorioSubsanacion, 'obtener' | 'esDelTitular' | 'subsanar'>;
       readonly verificador: VerificadorIdentidad;
       readonly documentos: RepositorioDocumentosTemporales;
       readonly reloj: Reloj;
@@ -153,11 +153,17 @@ export class SubsanarObservacion {
     if (resultado.tipo === 'NO_CONFIRMADA') {
       throw new ErrorIdentidadNoConfirmada();
     }
+    // 016 (FR-021, research R-07): solo un permiso de subsanar ESTE expediente. Un permiso de
+    // presentar o de otro expediente recibe lo mismo que otra persona: nada sobre este expediente.
+    if (resultado.proposito !== 'SUBSANAR' || resultado.referencia !== numero) {
+      throw new ErrorNoEsTitular();
+    }
     const documento = identidad.numeroDocumento.trim().toUpperCase();
-    const ruc = identidad.ruc.trim();
+    // Sin RUC (la bodega, 016) el titular se comprueba solo por su documento.
+    const ruc = identidad.ruc?.trim() ?? '';
     const esTitular =
       (await this.d.repositorio.esDelTitular(numero, documento)) ||
-      (await this.d.repositorio.esDelTitular(numero, ruc));
+      (ruc !== '' && (await this.d.repositorio.esDelTitular(numero, ruc)));
     if (!esTitular) {
       throw new ErrorNoEsTitular();
     }

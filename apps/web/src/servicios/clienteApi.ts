@@ -13,7 +13,14 @@ export type RecetaEditable = components['schemas']['RecetaEditable'];
 export type DesafioOtp = components['schemas']['DesafioOtp'];
 export type NuevaSolicitud = components['schemas']['NuevaSolicitud'];
 export type ExpedienteRegistrado = components['schemas']['ExpedienteRegistrado'];
-export type IdentidadSolicitud = components['schemas']['SolicitudVerificacionIdentidad'];
+/** La identidad al presentar, con el tipo de persona (016). */
+export type IdentidadSolicitud = components['schemas']['IdentidadSolicitud'];
+/** La identidad al subsanar, sin tipo de persona: sale del expediente (016). */
+export type DatosIdentidad = components['schemas']['DatosIdentidad'];
+/** Lo que se envía para verificar: para presentar una receta o para subsanar un expediente (016). */
+export type SolicitudVerificacionIdentidad =
+  components['schemas']['SolicitudVerificacionIdentidad'];
+export type TipoPersona = components['schemas']['TipoPersona'];
 export type EstadoPublico = components['schemas']['EstadoPublico'];
 export type ExpedienteResumen = components['schemas']['ExpedienteResumen'] & {
   readonly nombreLicencia?: string;
@@ -385,7 +392,7 @@ export type ResultadoVerificacionIdentidad =
   | { readonly tipo: 'no-disponible' };
 
 export const verificarIdentidad = async (
-  identidad: IdentidadSolicitud,
+  identidad: SolicitudVerificacionIdentidad,
 ): Promise<ResultadoVerificacionIdentidad> => {
   try {
     const { data, error, response } = await clientePublico.POST('/identidad/verificar', {
@@ -984,7 +991,7 @@ export type ResultadoSubsanacion =
 export const subsanarObservacion = async (
   token: string,
   numeroExpediente: string,
-  identidad: IdentidadSolicitud,
+  identidad: DatosIdentidad,
   documentos: readonly { readonly requisitoId: number; readonly documentoId: string }[],
 ): Promise<ResultadoSubsanacion> => {
   try {

@@ -54,6 +54,7 @@ export interface DatosRecetaCompleta {
   readonly plazoItseDias: number | null;
   readonly vigenciaMeses: number | null;
   readonly activa: boolean;
+  readonly exigeRuc: boolean;
   readonly requisitos: readonly DatosRequisito[];
   /** Fecha en formato ISO 8601. */
   readonly actualizadaEn: string;
@@ -145,6 +146,7 @@ export const aDatosRecetaCompleta = (receta: RecetaCompleta): DatosRecetaComplet
   plazoItseDias: receta.plazoItseDias,
   vigenciaMeses: receta.vigenciaMeses,
   activa: receta.activa,
+  exigeRuc: receta.exigeRuc,
   requisitos: receta.requisitos.map((requisito) => ({
     id: requisito.id,
     orden: requisito.orden,

@@ -13,6 +13,7 @@ const receta: Receta = {
   ruta: 'B',
   tasa: '305.90',
   plazoDias: 8,
+  exigeRuc: true,
   codigoTupa: 'PE102735B77',
   paginaTupa: 372,
   nivelRiesgo: 'ALTO',

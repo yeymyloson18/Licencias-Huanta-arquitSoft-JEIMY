@@ -1,4 +1,4 @@
-import type { TipoDocumento } from './identidad-administrado';
+import type { TipoDocumento, TipoPersona } from './identidad-administrado';
 
 // Verificación de identidad del administrado en línea (CU03, research §R-03 de la 004). Solo guarda
 // huellas HMAC: nunca el documento, el RUC ni el celular (principio VII). Si el servicio confirmó la
@@ -6,6 +6,19 @@ import type { TipoDocumento } from './identidad-administrado';
 // los 5 minutos, admite 5 intentos y sirve una sola vez. Estados: pendiente → confirmada | vencida.
 
 export type ResultadoServicioRegistrado = 'VALIDO' | 'NO_VALIDO' | 'NO_DISPONIBLE';
+
+/** Para qué sirve el permiso que se obtiene con esta verificación (016, research R-06). */
+export type PropositoPermiso = 'PRESENTAR' | 'SUBSANAR';
+
+/**
+ * Lo que recuerda el permiso: el propósito, su referencia (código de receta al presentar, número de
+ * expediente al subsanar) y el tipo de persona. Si se verificó con RUC se deduce de `rucHmac`.
+ */
+export interface DatosPermiso {
+  readonly proposito: PropositoPermiso;
+  readonly referencia: string;
+  readonly tipoPersona: TipoPersona;
+}
 export type ResultadoVerificacionCodigo = 'CORRECTO' | 'INCORRECTO' | 'VENCIDO' | 'AGOTADO';
 
 const VIDA_MS = 5 * 60 * 1000;
@@ -14,13 +27,16 @@ const MAXIMO_INTENTOS = 5;
 export interface HuellasIdentidad {
   readonly tipoDocumento: TipoDocumento;
   readonly documentoHmac: Uint8Array;
-  readonly rucHmac: Uint8Array;
+  /** `null` si se verificó sin RUC (016, FR-018). */
+  readonly rucHmac: Uint8Array | null;
   readonly celularHmac: Uint8Array;
   readonly representanteHmac: Uint8Array | null;
 }
 
 export interface DatosVerificacionIdentidad extends HuellasIdentidad {
   readonly id: string;
+  /** `null` solo en las verificaciones anteriores a la 016: su permiso ya no sirve. */
+  readonly permiso: DatosPermiso | null;
   readonly codigoHash: string;
   readonly intentos: number;
   readonly venceEn: Date;
@@ -31,6 +47,7 @@ export class VerificacionIdentidad {
   private constructor(
     readonly id: string,
     readonly huellas: HuellasIdentidad,
+    readonly permiso: DatosPermiso | null,
     readonly codigoHash: string,
     private numeroIntentos: number,
     private vencimiento: Date,
@@ -40,12 +57,14 @@ export class VerificacionIdentidad {
   static crear(datos: {
     id: string;
     huellas: HuellasIdentidad;
+    permiso: DatosPermiso;
     codigoHash: string;
     creadaEn: Date;
   }): VerificacionIdentidad {
     return new VerificacionIdentidad(
       datos.id,
       datos.huellas,
+      datos.permiso,
       datos.codigoHash,
       0,
       new Date(datos.creadaEn.getTime() + VIDA_MS),
@@ -54,8 +73,16 @@ export class VerificacionIdentidad {
   }
 
   static reconstruir(datos: DatosVerificacionIdentidad): VerificacionIdentidad {
-    const { id, codigoHash, intentos, venceEn, confirmadaEn, ...huellas } = datos;
-    return new VerificacionIdentidad(id, huellas, codigoHash, intentos, venceEn, confirmadaEn);
+    const { id, permiso, codigoHash, intentos, venceEn, confirmadaEn, ...huellas } = datos;
+    return new VerificacionIdentidad(
+      id,
+      huellas,
+      permiso,
+      codigoHash,
+      intentos,
+      venceEn,
+      confirmadaEn,
+    );
   }
 
   get intentos(): number {

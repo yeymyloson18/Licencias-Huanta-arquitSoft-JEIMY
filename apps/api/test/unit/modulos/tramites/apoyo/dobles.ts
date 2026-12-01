@@ -16,6 +16,7 @@ import type {
   UnidadDeTrabajoTramites,
 } from '../../../../../src/modulos/tramites/dominio/puertos/unidad-de-trabajo-tramites';
 import type {
+  PermisoConfirmado,
   ResultadoIdentidad,
   ResultadoIdentidadPresencial,
   VerificadorIdentidad,
@@ -111,6 +112,7 @@ export const RECETA_LIC02: RecetaAlPresentar = {
   ordenItse: 'POSTERIOR',
   plazoItseDias: 9,
   vigenciaMeses: null,
+  exigeRuc: true,
   requisitos: [
     { id: 11, orden: 1, descripcion: 'Solicitud', obligatorio: true, condicion: 'SIEMPRE' },
     {
@@ -133,12 +135,32 @@ export class CatalogoFalso implements CatalogoRecetas {
 }
 
 export class VerificadorFalso implements VerificadorIdentidad {
-  resultado: ResultadoIdentidad = { tipo: 'CONFIRMADA' };
+  /** Por omisión, un permiso de presentar LIC-02 de una persona natural con RUC (016). */
+  resultado: ResultadoIdentidad = {
+    tipo: 'CONFIRMADA',
+    proposito: 'PRESENTAR',
+    referencia: 'LIC-02',
+    tipoPersona: 'NATURAL',
+    conRuc: true,
+  };
   presencial: ResultadoIdentidadPresencial = { tipo: 'VALIDA' };
+  readonly exigenciasPresenciales: { readonly exigeRuc: boolean }[] = [];
   confirmarEnLinea(): Promise<ResultadoIdentidad> {
     return Promise.resolve(this.resultado);
   }
-  verificarPresencial(): Promise<ResultadoIdentidadPresencial> {
+  /** El mismo permiso que confirma (016): `null` si no está confirmado. */
+  leerPermiso(): Promise<PermisoConfirmado | null> {
+    if (this.resultado.tipo !== 'CONFIRMADA') {
+      return Promise.resolve(null);
+    }
+    const { tipo: _tipo, ...permiso } = this.resultado;
+    return Promise.resolve(permiso);
+  }
+  verificarPresencial(
+    _identidad: unknown,
+    exigencias: { readonly exigeRuc: boolean },
+  ): Promise<ResultadoIdentidadPresencial> {
+    this.exigenciasPresenciales.push(exigencias);
     return Promise.resolve(this.presencial);
   }
 }

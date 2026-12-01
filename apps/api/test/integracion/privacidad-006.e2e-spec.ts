@@ -177,7 +177,9 @@ describe('Privacidad en ITSE, licencia, plazos y avisos (SC-008 de la 006)', () 
       token: personal.jefatura,
     });
     await app.get(EnviarAvisosPendientes).ejecutar();
-  });
+    // El recorrido de las tres rutas ronda los 5 s por omisión de los hooks y fallaba de forma
+    // intermitente en la corrida completa: el mismo tiempo máximo que `testTimeout` del proyecto.
+  }, 15_000);
 
   afterAll(async () => {
     await limpiar006(prisma);

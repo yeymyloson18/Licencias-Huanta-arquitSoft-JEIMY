@@ -58,6 +58,10 @@ const aResumen = (fila: ExpedienteResumen) => ({
   codigoReceta: fila.codigoReceta,
   nombreLicencia: fila.nombreLicencia,
   nombreTitular: fila.nombreTitular,
+  // 016: la empresa es la titular que se muestra; el documento nunca sale (solo de quién es).
+  razonSocial: fila.razonSocial,
+  tipoPersona: fila.tipoPersona,
+  documentoDe: fila.documentoDe,
   giro: fila.giro,
   presentadoEn: fila.presentadoEn.toISOString(),
   vencePlazoEn: aFecha(fila.vencePlazoEn),
@@ -79,7 +83,6 @@ export const aDetalle = (
   nivelRiesgoPropuesto: detalle.nivelRiesgoPropuesto,
   nivelRiesgoConfirmado: detalle.nivelRiesgoConfirmado,
   documentoTitularEnmascarado: detalle.documentoTitularEnmascarado,
-  razonSocial: detalle.razonSocial,
   nombreComercial: detalle.nombreComercial,
   direccion: detalle.direccion,
   zona: detalle.zona,

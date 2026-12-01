@@ -16,6 +16,10 @@ import {
   TEXTO_ESTADO_PUBLICO,
 } from './dominio/estado-publico';
 import type { RepositorioVencimientos } from './dominio/puertos/repositorio-vencimientos';
+import type {
+  ExigenciasDeSubsanacion,
+  ExigenciasParaSubsanar,
+} from './aplicacion/exigencias-para-subsanar';
 import type { LectorParaCaja } from './dominio/puertos/lector-para-caja';
 import type { DatosParaLicencia, LectorParaModulos } from './dominio/puertos/lector-para-modulos';
 
@@ -23,6 +27,7 @@ export type { EstadoExpediente } from './dominio/estado-publico';
 export type { DatosParaLicencia } from './dominio/puertos/lector-para-modulos';
 
 export type { AtencionTerminada, FilaEnTramite } from './aplicacion/datos-para-reportes';
+export type { ExigenciasDeSubsanacion } from './aplicacion/exigencias-para-subsanar';
 
 /** Operaciones de Trámites que usan otros módulos (Pagos, Licencias…). Sin datos personales. */
 export class FachadaTramites {
@@ -34,7 +39,23 @@ export class FachadaTramites {
       readonly vencimientos: Pick<RepositorioVencimientos, 'conPlazo' | 'estadosDe'>;
     },
     private readonly reportes?: DatosParaReportes,
+    private readonly subsanacion?: ExigenciasParaSubsanar,
   ) {}
+
+  /**
+   * Lo que exige el expediente a quien lo subsana (016, historia 4): tipo de persona y si su receta
+   * guardada exigía RUC. `null`, sin decir por qué, si no existe, no está OBSERVADO o el documento no
+   * es el del titular. Lo usa Seguridad para verificar la identidad al subsanar.
+   */
+  exigenciasParaSubsanar(
+    numeroExpediente: string,
+    documento: { readonly tipoDocumento: 'DNI' | 'CE'; readonly numeroDocumento: string },
+  ): Promise<ExigenciasDeSubsanacion | null> {
+    if (this.subsanacion === undefined) {
+      throw new Error('La fachada de Trámites no tiene las exigencias para subsanar');
+    }
+    return this.subsanacion.ejecutar(numeroExpediente, documento);
+  }
 
   /**
    * Completa el vencimiento de los expedientes presentados antes de la 006 (FR-026). Idempotente; lo

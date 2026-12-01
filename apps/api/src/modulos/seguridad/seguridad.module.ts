@@ -17,7 +17,7 @@ import {
   EVENTOS_CONFIGURACION,
   manejadorConfiguracion,
 } from './infraestructura/manejadores-configuracion';
-import { Global, Module, type OnModuleInit } from '@nestjs/common';
+import { Global, Logger, Module, type OnModuleInit } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { CONFIGURACION, type Configuracion } from '../../compartido/infraestructura/configuracion';
 import { PrismaServicio } from '../../compartido/infraestructura/prisma.servicio';
@@ -77,6 +77,9 @@ import { RepositorioCodigosOtpPostgres } from './infraestructura/repositorio-cod
 import { RepositorioSesionesPostgres } from './infraestructura/repositorio-sesiones-postgres';
 import { RepositorioAuditoriaPostgres } from './infraestructura/repositorio-auditoria-postgres';
 import { RepositorioUsuariosPostgres } from './infraestructura/repositorio-usuarios-postgres';
+import { FachadaCatalogo } from '../catalogo/fachada';
+import { FachadaTramites } from '../tramites/fachada';
+import { ExigenciasTramiteFachadas } from './infraestructura/exigencias-tramite-fachadas';
 import { AuthController } from './presentacion/auth.controller';
 import { JwtAuthGuard } from './presentacion/jwt-auth.guard';
 import { RolesGuard } from './presentacion/roles.guard';
@@ -188,7 +191,17 @@ import {
     },
     {
       provide: SERVICIO_IDENTIFICACION,
-      useFactory: (): ServicioIdentificacion => new ServicioIdentificacionSimulado(),
+      inject: [CONFIGURACION],
+      // 016, historia 7 (research R-11): el modo de demostración es una opción del simulado; el
+      // aviso no lleva datos personales.
+      useFactory: (configuracion: Configuracion): ServicioIdentificacion => {
+        if (configuracion.identificacionModo === 'demostracion') {
+          new Logger('Identificacion').warn(
+            'identificación en modo de demostración: no se verifica con RENIEC ni SUNAT',
+          );
+        }
+        return new ServicioIdentificacionSimulado(undefined, configuracion.identificacionModo);
+      },
     },
     {
       provide: REPOSITORIO_VERIFICACIONES,
@@ -525,6 +538,8 @@ import {
         RELOJ,
         REPOSITORIO_AUDITORIA,
         REGISTRO_EVENTOS_SEGURIDAD,
+        FachadaCatalogo,
+        FachadaTramites,
       ],
       useFactory: (
         servicio: ServicioIdentificacion,
@@ -536,6 +551,8 @@ import {
         reloj: Reloj,
         auditoria: RepositorioAuditoria,
         eventos: RegistroEventosSeguridad,
+        catalogo: FachadaCatalogo,
+        tramites: FachadaTramites,
       ) =>
         new VerificarIdentidadAdministrado({
           servicio,
@@ -547,6 +564,8 @@ import {
           reloj,
           auditoria,
           eventos,
+          // Catálogo y Trámites son @Global(): se inyectan sin importar sus módulos (research R-03).
+          exigencias: new ExigenciasTramiteFachadas(catalogo, tramites),
         }),
     },
     {

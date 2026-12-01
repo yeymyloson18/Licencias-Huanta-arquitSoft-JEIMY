@@ -13,9 +13,20 @@ const licencia: DatosReceta = {
   ruta: 'A',
   tasa: '159.50',
   plazoDias: 2,
+  exigeRuc: true,
 };
 
 describe('crearReceta', () => {
+  it('lleva si la persona natural debe dar RUC (016)', () => {
+    expect(crearReceta(licencia).exigeRuc).toBe(true);
+    expect(crearReceta({ ...licencia, exigeRuc: false }).exigeRuc).toBe(false);
+  });
+
+  it('rechaza una receta sin el dato exigeRuc (p. ej. una copia de la caché anterior a la 016)', () => {
+    const { exigeRuc: _omitido, ...sinDato } = licencia;
+    expect(() => crearReceta(sinDato as DatosReceta)).toThrow(ErrorDominio);
+  });
+
   it('crea una licencia con sus objetos de valor', () => {
     const receta = crearReceta(licencia);
 
@@ -35,6 +46,7 @@ describe('crearReceta', () => {
       ruta: null,
       tasa: '45.10',
       plazoDias: null,
+      exigeRuc: true,
     });
 
     expect(receta.ruta).toBeNull();

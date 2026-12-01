@@ -23,6 +23,8 @@ export interface RecetaAlPresentar {
   readonly ordenItse: string | null;
   readonly plazoItseDias: number | null;
   readonly vigenciaMeses: number | null;
+  /** Si la persona natural debía dar RUC al presentar (016); manda al subsanar (FR-019). */
+  readonly exigeRuc: boolean;
   /** En el orden del catálogo. */
   readonly requisitos: readonly RequisitoAlPresentar[];
 }

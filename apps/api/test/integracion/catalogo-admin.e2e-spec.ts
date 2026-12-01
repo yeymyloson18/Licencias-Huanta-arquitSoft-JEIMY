@@ -203,6 +203,75 @@ describe('Edición de recetas por el administrador (historia 3 de la 003)', () =
     });
   });
 
+  describe('exige RUC (016, historia 5)', () => {
+    const bodeguera = {
+      proposito: 'PRESENTAR',
+      codigoReceta: 'LIC-01',
+      tipoPersona: 'NATURAL',
+      tipoDocumento: 'DNI',
+      numeroDocumento: '40000003',
+      fechaEmision: '2021-03-20',
+      celular: '987000003',
+    };
+    const verificarSinRuc = () =>
+      request(app.getHttpServer()).post('/api/v1/identidad/verificar').send(bodeguera);
+
+    beforeEach(async () => {
+      await limpiarClavesSeguridad(redis);
+    });
+
+    it('en el catálogo inicial solo la bodega no exige RUC', async () => {
+      const respuesta = await admin.pedir('get', '/admin/catalogo/recetas');
+
+      const exigen = Object.fromEntries(
+        (respuesta.body as (RecetaApi & { exigeRuc: boolean })[]).map((receta) => [
+          receta.codigo,
+          receta.exigeRuc,
+        ]),
+      );
+      expect(Object.entries(exigen).filter(([, exige]) => !exige)).toEqual([['LIC-09', false]]);
+      expect(Object.keys(exigen)).toHaveLength(12);
+    });
+
+    it('si el administrador marca la de riesgo bajo como "no exige RUC", la persona natural verifica sin RUC; al revertirlo, ya no (SC-004)', async () => {
+      expect((await verificarSinRuc()).status).toBe(422);
+
+      const cambio = await guardar('LIC-01', { exigeRuc: false });
+
+      expect(cambio.status).toBe(200);
+      await esperarCumpleContrato('put', RUTA_PUT, cambio);
+      expect((cambio.body as { exigeRuc: boolean }).exigeRuc).toBe(false);
+      // La caché del catálogo se invalidó: la ficha pública ya lo dice.
+      expect(((await fichaPublica('LIC-01')) as RecetaApi & { exigeRuc: boolean }).exigeRuc).toBe(
+        false,
+      );
+      expect((await verificarSinRuc()).status).toBe(200);
+
+      const reversion = await guardar('LIC-01', { exigeRuc: true });
+
+      expect(reversion.status).toBe(200);
+      await limpiarClavesSeguridad(redis);
+      expect((await verificarSinRuc()).status).toBe(422);
+      // El registro de cambios de la receta guarda los dos, con el antes y el después (FR-008).
+      const registros = await prisma.cambio_receta.findMany({
+        where: { codigo_receta: 'LIC-01' },
+        orderBy: { id: 'asc' },
+      });
+      expect(registros.map((registro) => registro.cambios)).toEqual([
+        { exigeRuc: { antes: true, despues: false } },
+        { exigeRuc: { antes: false, despues: true } },
+      ]);
+      expect(registros.every((registro) => registro.usuario_id === admin.usuario.id)).toBe(true);
+    });
+
+    it('un exigeRuc que no es verdadero o falso responde 422 en exigeRuc', async () => {
+      const respuesta = await guardar('LIC-01', { exigeRuc: 'no' });
+
+      expect(respuesta.status).toBe(422);
+      expect(camposConError(respuesta.body)).toEqual(['exigeRuc']);
+    });
+  });
+
   describe('requisitos', () => {
     const requisitosDe = async (codigo: string) =>
       ((await admin.pedir('get', `/admin/catalogo/recetas/${codigo}`)).body as RecetaApi)

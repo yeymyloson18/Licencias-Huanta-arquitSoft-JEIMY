@@ -158,8 +158,11 @@ export class UnidadDeTrabajoTramitesPostgres implements UnidadDeTrabajoTramites 
         tipo_documento: titular.tipoDocumento,
         documento_cifrado: cifrar(titular.numeroDocumento),
         documento_hmac: huella(titular.numeroDocumento),
-        ruc_cifrado: cifrar(titular.ruc),
-        ruc_hmac: huella(titular.ruc),
+        // Sin RUC no se guarda ni el RUC cifrado ni su huella (016, FR-018).
+        ruc_cifrado: titular.ruc === null ? null : cifrar(titular.ruc),
+        ruc_hmac: titular.ruc === null ? null : huella(titular.ruc),
+        tipo_persona: titular.tipoPersona,
+        documento_de: expediente.documentoDe,
         nombre_titular: titular.nombre,
         razon_social: titular.razonSocial,
         celular_cifrado: cifrar(titular.celular),

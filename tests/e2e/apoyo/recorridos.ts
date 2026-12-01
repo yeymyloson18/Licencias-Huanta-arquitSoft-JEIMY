@@ -23,7 +23,7 @@ export const TITULAR = {
  * minutos (004), y los recorridos, sus reintentos y los dos tamaños de pantalla piden más.
  */
 let envios = 0;
-const celularNuevo = (): string => {
+export const celularNuevo = (): string => {
   envios += 1;
   const sufijo = ((Date.now() + envios * 7919 + process.pid) % 100_000_000).toString();
   return `9${sufijo.padStart(8, '0')}`;
@@ -68,9 +68,11 @@ export const presentarSolicitud = async (
   await pagina.getByRole('link', { name: 'Presentar solicitud' }).click();
   await expect(pagina).toHaveURL(new RegExp(`licencia=${codigoEsperado}`));
 
+  // 016: el tipo de persona se elige, sin valor por omisión; la de riesgo medio y alto exigen RUC.
+  await pagina.getByRole('radio', { name: 'Persona natural' }).check();
   await pagina.getByLabel('Número de documento').fill(TITULAR.documento);
   await fijarFecha(pagina, 'input[type=date]', TITULAR.fechaEmision);
-  await pagina.getByLabel('RUC').fill(TITULAR.ruc);
+  await pagina.getByLabel('RUC', { exact: true }).fill(TITULAR.ruc);
   await pagina.getByLabel('Celular').fill(celularNuevo());
   const respuesta = pagina.waitForResponse((r) => r.url().endsWith('/identidad/verificar'));
   await pagina.getByRole('button', { name: 'Enviar código' }).click();

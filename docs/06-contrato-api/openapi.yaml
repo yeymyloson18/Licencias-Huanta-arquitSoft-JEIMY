@@ -207,10 +207,15 @@ paths:
     post:
       tags: [Seguridad]
       operationId: verificarIdentidadAdministrado
-      summary: Valida RUC y DNI (con fecha de emisión) o carné de extranjería con el servicio externo, y envía un OTP al celular (RF06).
+      summary: Valida el tipo de persona, el RUC según la receta y el DNI (con fecha de emisión) o carné de extranjería con el servicio externo, y envía un OTP al celular (RF06).
       description: >-
-        Si actúa un representante, el servicio comprueba también su documento (RF06, ADR-007). Si los datos
-        no coinciden responde 422 con el mismo mensaje para cualquier dato (FR-007). Repetir la verificación
+        Para presentar lleva `codigoReceta` y `tipoPersona`; para subsanar, `numeroExpediente` (016). El RUC es
+        obligatorio para la persona jurídica (20…) y para la persona natural (10, 15 o 17…) si la receta exige
+        RUC; un RUC que no corresponde al tipo de persona, o que falta, responde 422 en `ruc` antes de consultar
+        el servicio. En la persona jurídica, el servicio comprueba que el documento es de un representante legal
+        de ese RUC. Si actúa un apoderado, el servicio comprueba también su documento (RF06, ADR-007). Si los
+        datos no coinciden, o al subsanar el expediente no existe, no está observado o el documento no es del
+        titular, responde 422 con el mismo mensaje para cualquier dato (FR-007). Repetir la verificación
         con los mismos datos crea un desafío nuevo (otro código) y cuenta para el límite de 3 envíos por
         celular en 15 minutos. Todas las respuestas llevan `Cache-Control: no-store`.
       security: []
@@ -804,7 +809,8 @@ paths:
       description: >-
         Acepta tokenIdentidad (administrado en línea) o bearerPersonal con rol MESA_PARTES (otro rol → 403).
         Solo PDF, JPG o PNG de hasta 10 MB; el tipo se comprueba por el contenido, no por la extensión. El
-        documento solo lo puede usar quien lo subió y vence a las 24 horas.
+        documento solo lo puede usar quien lo subió y vence a las 24 horas. Con un permiso de presentar
+        obtenido sin RUC, si la receta del permiso ahora exige RUC, responde 403 `permiso-no-valido` (016).
       security: [{ tokenIdentidad: [] }, { bearerPersonal: [] }]
       requestBody:
         required: true
@@ -850,7 +856,8 @@ paths:
       summary: Presenta la solicitud (RF04, RF06, RF07). En línea exige tokenIdentidad; en mesa de partes, bearerPersonal con rol MESA_PARTES.
       description: >-
         En línea, `identidad` debe coincidir con la confirmada (si no, 403) y el permiso sirve para un solo
-        expediente (otra solicitud con el mismo permiso → 409). En mesa de partes la identidad se comprueba
+        expediente (otra solicitud con el mismo permiso → 409). Un permiso de subsanar, o uno obtenido sin RUC
+        cuando la receta presentada exige RUC, responde 403 `permiso-no-valido` sin registrar nada (016). En mesa de partes la identidad se comprueba
         con el servicio sin código (servicio caído → 503). La misma `Idempotency-Key` con el mismo cuerpo
         devuelve 200 con el mismo expediente; con otro cuerpo, 422 en `Idempotency-Key`. Cada requisito
         obligatorio sin documento da un error en `documentos.requisito.<id>`. `Cache-Control: no-store`.
@@ -1188,7 +1195,9 @@ paths:
       summary: Se adjuntan los documentos que faltaban y el expediente vuelve a EN_EVALUACION (CU05).
       description: >-
         En línea, con el `tokenIdentidad` de la identidad confirmada del **titular** (403 si es otra persona,
-        sin revelar de quién es el expediente) y la `identidad` en el cuerpo. En mesa de partes, con la sesión
+        sin revelar de quién es el expediente) y la `identidad` en el cuerpo. El permiso debe ser de
+        subsanar **este** expediente (016): un permiso de presentar, o de otro expediente, responde el mismo
+        403. El RUC es opcional si el expediente se presentó sin RUC. En mesa de partes, con la sesión
         del rol MESA_PARTES (sin `identidad`). Cada documento se sube antes con `POST /documentos` y se asocia a
         un requisito de la receta guardada al presentar. `Cache-Control: no-store`.
       security: [{ tokenIdentidad: [] }, { bearerPersonal: [] }]
@@ -1201,7 +1210,7 @@ paths:
               required: [documentos]
               additionalProperties: false
               properties:
-                identidad: { $ref: '#/components/schemas/SolicitudVerificacionIdentidad' }
+                identidad: { $ref: '#/components/schemas/DatosIdentidad' }
                 documentos:
                   type: array
                   minItems: 1
@@ -1866,7 +1875,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token de 30 minutos del administrado con identidad confirmada (RF06).
+      description: >-
+        Token de 30 minutos del administrado con identidad confirmada (RF06). Lleva los reclamos `prp`
+        (PRESENTAR o SUBSANAR) y `ref` (código de receta o número de expediente), sin datos personales (016).
+        Un token sin esos reclamos (emitido antes de la 016) responde 401 en cualquier ruta; la persona vuelve
+        a verificar su identidad.
     tokenConsulta:
       type: http
       scheme: bearer
@@ -2132,23 +2145,77 @@ components:
       properties:
         token: { type: string }
         expiraEn: { type: integer, example: 900 }
-    SolicitudVerificacionIdentidad:
+    TipoPersona:
+      type: string
+      enum: [NATURAL, JURIDICA]
+      description: >-
+        NATURAL o JURIDICA (016). La persona jurídica se identifica con su RUC 20 y el DNI o carné de
+        extranjería de su representante legal (TUPA 2024, pág. 368).
+    DatosIdentidad:
       type: object
-      required: [tipoDocumento, numeroDocumento, ruc, celular]
+      description: >-
+        Documento de quien presenta (el suyo si es persona natural; el de su representante legal si es
+        persona jurídica), RUC, celular y apoderado (016).
+      required: [tipoDocumento, numeroDocumento, celular]
       properties:
         tipoDocumento: { type: string, enum: [DNI, CE] }
         numeroDocumento: { type: string, pattern: '^[0-9A-Z]{8,12}$' }
         fechaEmision: { type: string, format: date, description: Obligatoria para DNI. }
-        ruc: { type: string, pattern: '^(10|15|17|20)[0-9]{9}$' }
+        ruc:
+          type: string
+          pattern: '^(10|15|17|20)[0-9]{9}$'
+          description: >-
+            Obligatorio para la persona jurídica (empieza con 20) y para la persona natural si la receta
+            exige RUC (empieza con 10, 15 o 17). Opcional para la persona natural si la receta no lo exige
+            (`exigeRuc = false`, por ejemplo la licencia provisional para bodegas, TUPA 2024 pág. 388).
         celular: { $ref: '#/components/schemas/Celular' }
         representante:
           type: object
-          description: Solo si actúa un representante legal o apoderado (RF06).
+          description: Solo si actúa un apoderado con carta poder (RF06). Opcional para los dos tipos de persona.
           required: [tipoDocumento, numeroDocumento]
           properties:
             tipoDocumento: { type: string, enum: [DNI, CE] }
             numeroDocumento: { type: string, pattern: '^[0-9A-Z]{8,12}$' }
             fechaEmision: { type: string, format: date }
+    IdentidadSolicitud:
+      description: Identidad al presentar una solicitud, en línea o en mesa de partes (016).
+      allOf:
+        - $ref: '#/components/schemas/DatosIdentidad'
+        - type: object
+          required: [tipoPersona]
+          properties:
+            tipoPersona: { $ref: '#/components/schemas/TipoPersona' }
+    VerificacionParaPresentar:
+      allOf:
+        - $ref: '#/components/schemas/DatosIdentidad'
+        - type: object
+          required: [proposito, codigoReceta, tipoPersona]
+          properties:
+            proposito: { type: string, const: PRESENTAR }
+            codigoReceta: { $ref: '#/components/schemas/CodigoReceta' }
+            tipoPersona: { $ref: '#/components/schemas/TipoPersona' }
+    VerificacionParaSubsanar:
+      description: >-
+        Sin licencia ni tipo de persona: salen del expediente, junto con si exige RUC (016, FR-019).
+      allOf:
+        - $ref: '#/components/schemas/DatosIdentidad'
+        - type: object
+          required: [proposito, numeroExpediente]
+          properties:
+            proposito: { type: string, const: SUBSANAR }
+            numeroExpediente: { $ref: '#/components/schemas/NumeroExpediente' }
+    SolicitudVerificacionIdentidad:
+      description: >-
+        Para presentar, con la licencia y el tipo de persona; para subsanar, con el número del expediente
+        (016). El permiso que se obtiene sirve solo para ese propósito.
+      oneOf:
+        - $ref: '#/components/schemas/VerificacionParaPresentar'
+        - $ref: '#/components/schemas/VerificacionParaSubsanar'
+      discriminator:
+        propertyName: proposito
+        mapping:
+          PRESENTAR: '#/components/schemas/VerificacionParaPresentar'
+          SUBSANAR: '#/components/schemas/VerificacionParaSubsanar'
 
     # ------------------------------------------------------------- usuarios
     Usuario:
@@ -2447,7 +2514,7 @@ components:
     # ------------------------------------------------------------- catálogo
     RecetaResumen:
       type: object
-      required: [codigo, nombre, tipo, tasa]
+      required: [codigo, nombre, tipo, tasa, exigeRuc]
       properties:
         codigo: { $ref: '#/components/schemas/CodigoReceta' }
         nombre: { type: string }
@@ -2455,6 +2522,11 @@ components:
         ruta: { oneOf: [{ $ref: '#/components/schemas/Ruta' }, { type: 'null' }] }
         tasa: { $ref: '#/components/schemas/Soles' }
         plazoDias: { type: [integer, 'null'] }
+        exigeRuc:
+          type: boolean
+          description: >-
+            Si la persona natural debe dar RUC para esta licencia (016). Solo la licencia provisional para
+            bodegas no lo exige (TUPA 2024, pág. 388). La persona jurídica siempre da RUC.
     Receta:
       allOf:
         - $ref: '#/components/schemas/RecetaResumen'
@@ -2537,6 +2609,7 @@ components:
         plazoItseDias: { type: [integer, 'null'], minimum: 1 }
         vigenciaMeses: { type: [integer, 'null'], minimum: 1, description: null = indeterminada }
         activa: { type: boolean }
+        exigeRuc: { type: boolean, description: Si la persona natural debe dar RUC (016). }
         requisitos:
           type: array
           minItems: 1
@@ -2606,8 +2679,14 @@ components:
         expedienteOrigen:
           description: Solo para trámites conectados (RF15).
           oneOf: [{ $ref: '#/components/schemas/NumeroExpediente' }, { type: 'null' }]
-        nombreTitular: { type: string, maxLength: 150 }
-        razonSocial: { type: [string, 'null'], maxLength: 200 }
+        nombreTitular:
+          type: string
+          maxLength: 150
+          description: En la persona jurídica, el nombre del representante legal (016).
+        razonSocial:
+          type: [string, 'null']
+          maxLength: 200
+          description: Obligatoria si `identidad.tipoPersona = JURIDICA`; es la titular que se muestra (016).
         correo: { type: [string, 'null'], format: email }
         nombreComercial: { type: [string, 'null'], maxLength: 200 }
         giro: { type: string, maxLength: 150 }
@@ -2616,9 +2695,10 @@ components:
         areaM2: { type: [number, 'null'], exclusiveMinimum: 0 }
         identidad:
           description: >-
-            En línea debe coincidir con la identidad confirmada del tokenIdentidad; en mesa de partes se
-            comprueba con el servicio de identificación (research §R-05 de la 004).
-          $ref: '#/components/schemas/SolicitudVerificacionIdentidad'
+            En línea debe coincidir con la identidad confirmada del tokenIdentidad (incluidos el tipo de persona
+            y el RUC); en mesa de partes se comprueba con el servicio de identificación (research §R-05 de la
+            004, 016).
+          $ref: '#/components/schemas/IdentidadSolicitud'
         documentos:
           type: array
           maxItems: 30
@@ -2660,7 +2740,17 @@ components:
         estado: { $ref: '#/components/schemas/EstadoExpediente' }
         ruta: { $ref: '#/components/schemas/Ruta' }
         codigoReceta: { $ref: '#/components/schemas/CodigoReceta' }
-        nombreTitular: { type: string }
+        nombreTitular:
+          type: string
+          description: En la persona jurídica, el nombre del representante legal (016).
+        razonSocial:
+          type: [string, 'null']
+          description: En la persona jurídica, la empresa; es la titular que se muestra (016).
+        tipoPersona: { $ref: '#/components/schemas/TipoPersona' }
+        documentoDe:
+          type: string
+          enum: [TITULAR, REPRESENTANTE_LEGAL]
+          description: De quién es el documento guardado (016); REPRESENTANTE_LEGAL en la persona jurídica. El documento nunca se devuelve en la bandeja.
         giro: { type: string }
         presentadoEn: { type: string, format: date-time }
         vencePlazoEn: { type: [string, 'null'], format: date }
@@ -2678,7 +2768,6 @@ components:
             nivelRiesgoConfirmado:
               { oneOf: [{ $ref: '#/components/schemas/NivelRiesgo' }, { type: 'null' }] }
             documentoTitularEnmascarado: { type: string, example: '4*****21' }
-            razonSocial: { type: [string, 'null'] }
             nombreComercial: { type: [string, 'null'] }
             direccion:
               {

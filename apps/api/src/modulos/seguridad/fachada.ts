@@ -3,7 +3,11 @@
 // Contrato: specs/002-seguridad-usuarios/contracts/control-permisos.md. `PermitirConClaveTemporal`
 // es interno del módulo y no se exporta.
 
-import type { ConfirmarIdentidadEnLinea } from './aplicacion/confirmar-identidad-en-linea';
+import type {
+  ConfirmarIdentidadEnLinea,
+  IdentidadEnSolicitud,
+  PermisoConfirmado,
+} from './aplicacion/confirmar-identidad-en-linea';
 import {
   ErrorDatosInvalidos,
   ErrorIdentidadNoCoincide,
@@ -14,10 +18,21 @@ import type { VerificarIdentidadPresencial } from './aplicacion/verificar-identi
 import type { EmisorTokensConsulta } from './dominio/puertos/emisor-tokens';
 import type { LectorNombresUsuarios } from './dominio/puertos/lector-nombres-usuarios';
 import type { Rol } from './dominio/rol';
-import type { DatosIdentidadAdministrado } from './dominio/identidad-administrado';
+import type {
+  DatosIdentidadAdministrado,
+  ExigenciasIdentidad,
+} from './dominio/identidad-administrado';
 
 export type { Rol } from './dominio/rol';
-export type { DatosIdentidadAdministrado } from './dominio/identidad-administrado';
+export type {
+  DatosIdentidadAdministrado,
+  ExigenciasIdentidad,
+  TipoPersona,
+} from './dominio/identidad-administrado';
+export type {
+  IdentidadEnSolicitud,
+  PermisoConfirmado,
+} from './aplicacion/confirmar-identidad-en-linea';
 export { Roles } from './presentacion/decoradores';
 export { JwtAuthGuard } from './presentacion/jwt-auth.guard';
 export { RolesGuard } from './presentacion/roles.guard';
@@ -42,9 +57,13 @@ export {
   type LectorConsulta,
 } from './presentacion/consulta-o-personal.guard';
 
-/** Resultado de comparar la identidad de una solicitud con la confirmada (004, research §R-05). */
+/**
+ * Resultado de comparar la identidad de una solicitud con la confirmada (004, research §R-05). Desde
+ * la 016, la confirmada trae lo que recuerda el permiso: propósito, referencia, tipo de persona y si
+ * se verificó con RUC.
+ */
 export type ResultadoIdentidadEnLinea =
-  | { readonly tipo: 'CONFIRMADA' }
+  | ({ readonly tipo: 'CONFIRMADA' } & PermisoConfirmado)
   | { readonly tipo: 'NO_CONFIRMADA' }
   | { readonly tipo: 'DATOS_INVALIDOS'; readonly campos: readonly string[] };
 
@@ -97,11 +116,11 @@ export class FachadaSeguridad {
   /** ¿La identidad que llega con la solicitud es la que se confirmó con el código? */
   async confirmarIdentidadEnLinea(
     verificacionId: string,
-    identidad: DatosIdentidadAdministrado,
+    identidad: IdentidadEnSolicitud,
   ): Promise<ResultadoIdentidadEnLinea> {
     try {
-      await this.confirmarIdentidad.ejecutar(verificacionId, identidad);
-      return { tipo: 'CONFIRMADA' };
+      const permiso = await this.confirmarIdentidad.ejecutar(verificacionId, identidad);
+      return { tipo: 'CONFIRMADA', ...permiso };
     } catch (error) {
       if (error instanceof ErrorDatosInvalidos) {
         return { tipo: 'DATOS_INVALIDOS', campos: error.campos };
@@ -113,12 +132,18 @@ export class FachadaSeguridad {
     }
   }
 
+  /** Lo que recuerda el permiso de una verificación confirmada (016, R-07); `null` si no lo está. */
+  permisoDeVerificacion(verificacionId: string): Promise<PermisoConfirmado | null> {
+    return this.confirmarIdentidad.permisoDe(verificacionId);
+  }
+
   /** Mesa de partes: ¿el titular (y su representante) coinciden con el servicio de identificación? */
   async verificarIdentidadPresencial(
     identidad: DatosIdentidadAdministrado,
+    exigencias: ExigenciasIdentidad,
   ): Promise<ResultadoIdentidadPresencial> {
     try {
-      await this.identidadPresencial.ejecutar(identidad);
+      await this.identidadPresencial.ejecutar(identidad, exigencias);
       return { tipo: 'VALIDA' };
     } catch (error) {
       if (error instanceof ErrorDatosInvalidos) {

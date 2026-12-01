@@ -7,20 +7,32 @@ import type { RegistroEventosSeguridad } from '../dominio/puertos/registro-event
 import type { RepositorioAuditoria } from '../dominio/puertos/repositorio-auditoria';
 import { huellaOrigen, registrarSinFallar } from './auditoria-comun';
 import type { ProtectorDatos } from '../../../compartido/dominio/protector-datos';
-import type { DatosIdentidadAdministrado } from '../dominio/identidad-administrado';
+import type {
+  DatosIdentidadAdministrado,
+  ExigenciasIdentidad,
+  TipoPersona,
+} from '../dominio/identidad-administrado';
+import type { ExigenciasTramite } from '../dominio/puertos/exigencias-tramite';
 import { ErrorEnvioOtp, type EnviadorOTP } from '../dominio/puertos/enviador-otp';
 import type { GeneradorSecretos } from '../dominio/puertos/generador-secretos';
 import type { LimitadorIntentosIdentidad } from '../dominio/puertos/limitador-intentos';
 import type { Reloj } from '../dominio/puertos/reloj';
 import type { RepositorioVerificaciones } from '../dominio/puertos/repositorio-verificaciones';
 import type { ServicioIdentificacion } from '../dominio/puertos/servicio-identificacion';
-import { VerificacionIdentidad } from '../dominio/verificacion-identidad';
+import { type DatosPermiso, VerificacionIdentidad } from '../dominio/verificacion-identidad';
 import {
+  ErrorDatosInvalidos,
   ErrorDemasiadosIntentos,
   ErrorIdentidadNoCoincide,
   ErrorIdentificacionNoDisponible,
 } from './errores';
-import { aHex, calcularHuellas, datosParaServicio, leerIdentidad } from './identidad-comun';
+import {
+  aHex,
+  calcularHuellas,
+  claveDocumento,
+  datosParaServicio,
+  leerIdentidad,
+} from './identidad-comun';
 
 export interface DependenciasVerificarIdentidad {
   readonly servicio: ServicioIdentificacion;
@@ -33,7 +45,23 @@ export interface DependenciasVerificarIdentidad {
   /** Auditoría de los códigos enviados (010): sin documento, RUC ni celular completo. */
   readonly auditoria: RepositorioAuditoria;
   readonly eventos: RegistroEventosSeguridad;
+  /** Lo que exige cada trámite a la identidad (016, research R-03). */
+  readonly exigencias: ExigenciasTramite;
 }
+
+/**
+ * Para qué se verifica la identidad (016): presentar una receta, con el tipo de persona elegido, o
+ * subsanar un expediente, cuyo tipo de persona se toma del expediente.
+ */
+export type PropositoVerificacion =
+  | { readonly proposito: 'PRESENTAR'; readonly codigoReceta: string }
+  | { readonly proposito: 'SUBSANAR'; readonly numeroExpediente: string };
+
+export type EntradaVerificacionIdentidad = Omit<DatosIdentidadAdministrado, 'tipoPersona'> & {
+  /** Obligatorio al presentar; al subsanar se ignora. */
+  readonly tipoPersona?: string;
+  readonly ip: string;
+} & PropositoVerificacion;
 
 export interface DesafioIdentidad {
   readonly desafioId: string;
@@ -49,10 +77,13 @@ export interface DesafioIdentidad {
 export class VerificarIdentidadAdministrado {
   constructor(private readonly d: DependenciasVerificarIdentidad) {}
 
-  async ejecutar(
-    entrada: DatosIdentidadAdministrado & { readonly ip: string },
-  ): Promise<DesafioIdentidad> {
-    const identidad = leerIdentidad(entrada);
+  async ejecutar(entrada: EntradaVerificacionIdentidad): Promise<DesafioIdentidad> {
+    const leidas = await this.leerExigencias(entrada);
+    if (leidas === null) {
+      return this.rechazarSubsanacion(entrada);
+    }
+    const { exigencias, permiso } = leidas;
+    const identidad = await this.leerSegunProposito(entrada, exigencias, permiso);
     const huellas = calcularHuellas(identidad, this.d.protector);
     const documento = aHex(huellas.documentoHmac);
 
@@ -72,6 +103,7 @@ export class VerificarIdentidadAdministrado {
         huellas,
         'NO_DISPONIBLE',
         ahora,
+        permiso,
       );
       throw new ErrorIdentificacionNoDisponible();
     }
@@ -82,6 +114,7 @@ export class VerificarIdentidadAdministrado {
         huellas,
         'NO_VALIDO',
         ahora,
+        permiso,
       );
       throw new ErrorIdentidadNoCoincide();
     }
@@ -110,6 +143,7 @@ export class VerificarIdentidadAdministrado {
     const verificacion = VerificacionIdentidad.crear({
       id: desafioId,
       huellas,
+      permiso,
       codigoHash: this.d.generador.hmacCodigo(desafioId, codigoEnClaro),
       creadaEn: ahora,
     });
@@ -143,5 +177,90 @@ export class VerificarIdentidadAdministrado {
       venceEn: verificacion.venceEn,
       celularEnmascarado: identidad.celular.enmascarado(),
     };
+  }
+
+  /**
+   * Lo que exige el trámite y lo que recordará el permiso (016). Al presentar, la receta debe existir
+   * y estar activa (si no, 422 en `codigoReceta`). Al subsanar, el expediente fija el tipo de persona
+   * y si exige RUC; si no existe, no está observado o el documento no es del titular, se responde lo
+   * mismo que si los datos no coincidieran (FR-007), sin decir cuál.
+   */
+  private async leerExigencias(
+    entrada: EntradaVerificacionIdentidad,
+  ): Promise<{ exigencias: ExigenciasIdentidad; permiso: DatosPermiso } | null> {
+    if (entrada.proposito === 'PRESENTAR') {
+      const exigencias = await this.d.exigencias.paraPresentar(entrada.codigoReceta);
+      if (exigencias === null) {
+        throw new ErrorDatosInvalidos(['codigoReceta']);
+      }
+      // Un tipo de persona desconocido lo rechaza el dominio en el campo `tipoPersona`.
+      const tipoPersona = (entrada.tipoPersona ?? '') as TipoPersona;
+      return {
+        exigencias,
+        permiso: { proposito: 'PRESENTAR', referencia: entrada.codigoReceta, tipoPersona },
+      };
+    }
+    const tipoDocumento = entrada.tipoDocumento === 'CE' ? 'CE' : 'DNI';
+    const exigencias = await this.d.exigencias.paraSubsanar(entrada.numeroExpediente, {
+      tipoDocumento,
+      numeroDocumento: entrada.numeroDocumento.trim().toUpperCase(),
+    });
+    if (exigencias === null) {
+      return null;
+    }
+    return {
+      exigencias,
+      permiso: {
+        proposito: 'SUBSANAR',
+        referencia: entrada.numeroExpediente,
+        tipoPersona: exigencias.tipoPersona,
+      },
+    };
+  }
+
+  /**
+   * Valida la identidad con el tipo de persona del permiso. Al subsanar, un error en `ruc` diría algo
+   * del expediente (que exige RUC o que es de una persona jurídica): se responde como datos que no
+   * coinciden y cuenta como intento (016, contracts/portal-identidad.md). Los demás campos no dependen
+   * del expediente y se señalan como siempre.
+   */
+  private async leerSegunProposito(
+    entrada: EntradaVerificacionIdentidad,
+    exigencias: ExigenciasIdentidad,
+    permiso: DatosPermiso,
+  ) {
+    try {
+      return leerIdentidad({ ...entrada, tipoPersona: permiso.tipoPersona }, exigencias);
+    } catch (error) {
+      if (
+        permiso.proposito === 'SUBSANAR' &&
+        error instanceof ErrorDatosInvalidos &&
+        error.campos.includes('ruc')
+      ) {
+        return this.rechazarSubsanacion(entrada);
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Subsanar un expediente que no existe, no está observado o no es del titular: cuenta como intento
+   * fallido del documento y del origen (límite de la 004, principio VII), así no se pueden probar
+   * números de expediente sin límite. Responde lo mismo que datos que no coinciden (FR-007).
+   */
+  private async rechazarSubsanacion(entrada: EntradaVerificacionIdentidad): Promise<never> {
+    const documento = aHex(
+      this.d.protector.hmac(
+        claveDocumento(
+          entrada.tipoDocumento === 'CE' ? 'CE' : 'DNI',
+          entrada.numeroDocumento.trim().toUpperCase(),
+        ),
+      ),
+    );
+    const reserva = await this.d.limitador.reservarIntentoIdentidad(documento, entrada.ip);
+    if (!reserva.permitido) {
+      throw new ErrorDemasiadosIntentos(reserva.segundosRestantes);
+    }
+    throw new ErrorIdentidadNoCoincide();
   }
 }

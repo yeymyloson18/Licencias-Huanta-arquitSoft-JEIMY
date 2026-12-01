@@ -21,15 +21,26 @@ export interface EmisorTokens {
   verificarAcceso(token: string): Promise<ReclamosAcceso | null>;
 }
 
+/** Reclamos del permiso sin datos personales (016, research R-06). */
+export interface ReclamosPermiso {
+  /** `prp`: PRESENTAR o SUBSANAR. */
+  readonly proposito: 'PRESENTAR' | 'SUBSANAR';
+  /** `ref`: código de receta (al presentar) o número de expediente (al subsanar). */
+  readonly referencia: string;
+}
+
 /**
  * Token de identidad del administrado (research §R-03 de la 004): JWT de 30 minutos con audiencia
- * propia y `jti` = id de la verificación, sin datos personales. No sirve como token del personal ni
- * al revés.
+ * propia, `jti` = id de la verificación y, desde la 016, `prp` y `ref`. Sin datos personales. No sirve
+ * como token del personal ni al revés.
  */
 export interface EmisorTokensIdentidad {
   readonly segundosDeVidaIdentidad: number;
-  firmarIdentidad(verificacionId: string): Promise<string>;
-  /** Devuelve el id de la verificación o `null` si el token es inválido, de otra audiencia o venció. */
+  firmarIdentidad(verificacionId: string, permiso: ReclamosPermiso): Promise<string>;
+  /**
+   * Devuelve el id de la verificación o `null` si el token es inválido, de otra audiencia, venció o
+   * no trae `prp` y `ref` (emitido antes de la 016): la persona vuelve a verificar su identidad.
+   */
   verificarIdentidad(token: string): Promise<string | null>;
 }
 
