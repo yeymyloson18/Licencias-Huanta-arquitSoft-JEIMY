@@ -230,14 +230,21 @@ const reloj = new RelojSistema();
     },
     {
       provide: SubirDocumento,
-      inject: [ALMACEN_ARCHIVOS, PrismaServicio],
-      useFactory: (almacen: AlmacenArchivos, prisma: PrismaServicio) =>
+      inject: [ALMACEN_ARCHIVOS, PrismaServicio, FachadaCatalogo, FachadaSeguridad],
+      useFactory: (
+        almacen: AlmacenArchivos,
+        prisma: PrismaServicio,
+        catalogo: FachadaCatalogo,
+        seguridad: FachadaSeguridad,
+      ) =>
         new SubirDocumento({
           almacen,
           documentos: new RepositorioDocumentosTemporalesPostgres(prisma),
           huella,
           ids: new GeneradorIdsCrypto(),
           reloj,
+          verificador: new VerificadorIdentidadFachada(seguridad),
+          catalogo: new CatalogoRecetasFachada(catalogo),
         }),
     },
     {

@@ -1,11 +1,17 @@
 import type { AlmacenArchivos } from '../../../compartido/dominio/almacen-archivos';
 import type { CalculadorHuella } from '../dominio/puertos/calculador-huella';
+import type { CatalogoRecetas } from '../dominio/puertos/catalogo-recetas';
 import type { GeneradorIds } from '../dominio/puertos/generador-ids';
 import type { RepositorioDocumentosTemporales } from '../dominio/puertos/repositorio-documentos-temporales';
 import type { Reloj } from '../dominio/puertos/reloj';
+import type { VerificadorIdentidad } from '../dominio/puertos/verificador-identidad';
 import { detectarTipoArchivo, TAMANO_MAXIMO_BYTES } from '../../../compartido/dominio/tipo-archivo';
 import { ErrorValidacionSolicitud } from '../dominio/errores';
-import { ErrorArchivoDemasiadoGrande, ErrorTipoArchivoNoPermitido } from './errores';
+import {
+  ErrorArchivoDemasiadoGrande,
+  ErrorPermisoNoValido,
+  ErrorTipoArchivoNoPermitido,
+} from './errores';
 
 export interface DependenciasSubirDocumento {
   readonly almacen: AlmacenArchivos;
@@ -13,6 +19,10 @@ export interface DependenciasSubirDocumento {
   readonly huella: CalculadorHuella;
   readonly ids: GeneradorIds;
   readonly reloj: Reloj;
+  /** Para leer el permiso de quien sube en línea (016, research R-07). */
+  readonly verificador: Pick<VerificadorIdentidad, 'leerPermiso'>;
+  /** Para saber si la receta del permiso exige RUC ahora (016). */
+  readonly catalogo: CatalogoRecetas;
 }
 
 /** Quién sube el archivo: el administrado en línea (su verificación) o un usuario de mesa de partes. */
@@ -64,6 +74,9 @@ export class SubirDocumento {
     if (tipo === null) {
       throw new ErrorTipoArchivoNoPermitido();
     }
+    if (entrada.subidoPor.verificacionId !== undefined) {
+      await this.revisarPermiso(entrada.subidoPor.verificacionId);
+    }
 
     const id = this.d.ids.generarId();
     const claveAlmacen = this.d.ids.generarId();
@@ -87,5 +100,23 @@ export class SubirDocumento {
       throw error;
     }
     return { documentoId: id, sha256 };
+  }
+
+  /**
+   * 016 (FR-011, research R-07): un permiso de presentar obtenido sin RUC deja de servir si su receta
+   * pasó a exigir RUC. El de subsanar sube siempre: lo que exige lo decide el expediente al subsanar.
+   */
+  private async revisarPermiso(verificacionId: string): Promise<void> {
+    const permiso = await this.d.verificador.leerPermiso(verificacionId);
+    if (permiso === null) {
+      throw new ErrorPermisoNoValido();
+    }
+    if (permiso.proposito !== 'PRESENTAR' || permiso.conRuc) {
+      return;
+    }
+    const receta = await this.d.catalogo.obtenerRecetaVigente(permiso.referencia);
+    if (receta?.exigeRuc === true) {
+      throw new ErrorPermisoNoValido();
+    }
   }
 }

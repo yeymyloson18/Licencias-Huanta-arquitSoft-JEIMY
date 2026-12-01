@@ -1,6 +1,7 @@
 import {
   ErrorIdentidadNoConfirmada,
   ErrorIdentificacionNoDisponible,
+  ErrorPermisoNoValido,
   ErrorPermisoUsado,
 } from '../../../../../src/modulos/tramites/aplicacion/errores';
 import {
@@ -375,6 +376,82 @@ describe('PresentarSolicitud: la bodega sin RUC (016, historia 1)', () => {
     });
 
     expect(verificador.exigenciasPresenciales).toEqual([{ exigeRuc: false }]);
+  });
+});
+
+describe('PresentarSolicitud: el permiso solo sirve para lo que se pidió (016, historia 3)', () => {
+  it('un permiso de subsanar no sirve para presentar, y no registra nada', async () => {
+    const { casoDeUso, unidad, verificador } = preparar();
+    verificador.resultado = {
+      tipo: 'CONFIRMADA',
+      proposito: 'SUBSANAR',
+      referencia: 'EXP-2026-000001',
+      tipoPersona: 'NATURAL',
+      conRuc: true,
+    };
+
+    await expect(presentar(casoDeUso)).rejects.toBeInstanceOf(ErrorPermisoNoValido);
+    expect(unidad.expedientes).toHaveLength(0);
+    expect(unidad.claves.size).toBe(0);
+  });
+
+  it('un permiso sin RUC no sirve para una licencia que, vigente, exige RUC', async () => {
+    const { casoDeUso, unidad, verificador } = preparar();
+    verificador.resultado = {
+      tipo: 'CONFIRMADA',
+      proposito: 'PRESENTAR',
+      referencia: 'LIC-09',
+      tipoPersona: 'NATURAL',
+      conRuc: false,
+    };
+    const { ruc: _sinRuc, ...identidad } = solicitud().identidad;
+
+    await expect(presentar(casoDeUso, solicitud({ identidad }))).rejects.toBeInstanceOf(
+      ErrorPermisoNoValido,
+    );
+    expect(unidad.expedientes).toHaveLength(0);
+  });
+
+  it('si la receta pasó a exigir RUC después de verificar, el permiso sin RUC ya no sirve', async () => {
+    const { casoDeUso, catalogo, verificador } = preparar();
+    catalogo.recetas.set('LIC-09', { ...solicitudReceta('C'), codigo: 'LIC-09', exigeRuc: true });
+    verificador.resultado = {
+      tipo: 'CONFIRMADA',
+      proposito: 'PRESENTAR',
+      referencia: 'LIC-09',
+      tipoPersona: 'NATURAL',
+      conRuc: false,
+    };
+    const { ruc: _sinRuc, ...identidad } = solicitud().identidad;
+
+    await expect(
+      presentar(casoDeUso, solicitud({ codigoReceta: 'LIC-09', identidad, documentos: [] })),
+    ).rejects.toBeInstanceOf(ErrorPermisoNoValido);
+  });
+
+  it('un permiso con RUC sirve para cualquier licencia, la exija o no', async () => {
+    const { casoDeUso, catalogo } = preparar();
+    catalogo.recetas.set('LIC-09', { ...solicitudReceta('C'), codigo: 'LIC-09' });
+
+    const resultado = await presentar(
+      casoDeUso,
+      solicitud({ codigoReceta: 'LIC-09', documentos: [] }),
+    );
+
+    expect(resultado.tipo).toBe('CREADO');
+  });
+
+  it('un tipo de persona del cuerpo distinto del permiso es una identidad no confirmada', async () => {
+    const { casoDeUso, unidad } = preparar();
+    const cuerpo = solicitud();
+
+    await expect(
+      presentar(casoDeUso, {
+        ...cuerpo,
+        identidad: { ...cuerpo.identidad, tipoPersona: 'JURIDICA' },
+      }),
+    ).rejects.toBeInstanceOf(ErrorIdentidadNoConfirmada);
+    expect(unidad.expedientes).toHaveLength(0);
   });
 });
 

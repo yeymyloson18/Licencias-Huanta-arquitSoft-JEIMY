@@ -1,6 +1,7 @@
 import type { FachadaSeguridad } from '../../seguridad/fachada';
 import type {
   IdentidadSolicitud,
+  PermisoConfirmado,
   ResultadoIdentidad,
   ResultadoIdentidadPresencial,
   VerificadorIdentidad,
@@ -15,6 +16,10 @@ export class VerificadorIdentidadFachada implements VerificadorIdentidad {
     identidad: IdentidadSolicitud,
   ): Promise<ResultadoIdentidad> {
     return this.seguridad.confirmarIdentidadEnLinea(verificacionId, identidad);
+  }
+
+  leerPermiso(verificacionId: string): Promise<PermisoConfirmado | null> {
+    return this.seguridad.permisoDeVerificacion(verificacionId);
   }
 
   verificarPresencial(

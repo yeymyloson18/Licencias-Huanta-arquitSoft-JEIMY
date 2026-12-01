@@ -5,6 +5,7 @@ import {
   ErrorExpedienteNoEncontrado,
   ErrorIdentidadNoConfirmada,
   ErrorIdentificacionNoDisponible,
+  ErrorPermisoNoValido,
   ErrorPermisoUsado,
   ErrorTipoArchivoNoPermitido,
   ErrorVersionCambiada,
@@ -40,6 +41,9 @@ export const traducirErrorTramites = (error: unknown): unknown => {
   }
   if (error instanceof ErrorExpedienteNoEncontrado) {
     return ErrorProblema.noEncontrado();
+  }
+  if (error instanceof ErrorPermisoNoValido) {
+    return ErrorProblema.permisoNoValido();
   }
   if (error instanceof ErrorPermisoUsado) {
     return ErrorProblema.permisoUsado();

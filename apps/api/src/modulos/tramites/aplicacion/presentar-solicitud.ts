@@ -24,6 +24,7 @@ import type { RecetaAlPresentar } from '../dominio/receta-al-presentar';
 import {
   ErrorIdentidadNoConfirmada,
   ErrorIdentificacionNoDisponible,
+  ErrorPermisoNoValido,
   ErrorPermisoUsado,
 } from './errores';
 import { type CanalEntrante, revisarDocumentosTemporales } from './revisar-documentos';
@@ -234,7 +235,11 @@ export class PresentarSolicitud {
     return conSiguientePaso(existente.registrado);
   }
 
-  /** Devuelve el tipo de persona con que se presenta (016). */
+  /**
+   * Devuelve el tipo de persona con que se presenta (016). En línea, el permiso solo sirve para
+   * presentar (no el de subsanar), y uno obtenido sin RUC no sirve si la receta **vigente** que se
+   * presenta exige RUC (FR-011, research R-07). Se comprueba antes de registrar nada.
+   */
   private async confirmarIdentidad(
     canal: CanalEntrante,
     identidad: IdentidadSolicitud,
@@ -256,6 +261,13 @@ export class PresentarSolicitud {
     }
     if (resultado.tipo === 'NO_CONFIRMADA') {
       throw new ErrorIdentidadNoConfirmada();
+    }
+    // Seguridad ya compara el tipo de persona por la huella del permiso; aquí se repite como defensa.
+    if (identidad.tipoPersona !== undefined && identidad.tipoPersona !== resultado.tipoPersona) {
+      throw new ErrorIdentidadNoConfirmada();
+    }
+    if (resultado.proposito !== 'PRESENTAR' || (!resultado.conRuc && receta.exigeRuc)) {
+      throw new ErrorPermisoNoValido();
     }
     return resultado.tipoPersona;
   }

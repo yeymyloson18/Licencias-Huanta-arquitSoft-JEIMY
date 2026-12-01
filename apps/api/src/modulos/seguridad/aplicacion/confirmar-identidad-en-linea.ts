@@ -32,6 +32,25 @@ export class ConfirmarIdentidadEnLinea {
     private readonly protector: ProtectorDatos,
   ) {}
 
+  /**
+   * Lo que recuerda el permiso de una verificación confirmada, sin comparar identidad: para subir
+   * documentos, que no llevan identidad en el cuerpo (016, research R-07). `null` si no está
+   * confirmada o es anterior a la 016.
+   */
+  async permisoDe(verificacionId: string): Promise<PermisoConfirmado | null> {
+    const verificacion = await this.verificaciones.obtenerPorId(verificacionId);
+    const permiso = verificacion?.permiso ?? null;
+    if (verificacion === null || verificacion.confirmadaEn === null || permiso === null) {
+      return null;
+    }
+    return {
+      proposito: permiso.proposito,
+      referencia: permiso.referencia,
+      tipoPersona: permiso.tipoPersona,
+      conRuc: verificacion.huellas.rucHmac !== null,
+    };
+  }
+
   async ejecutar(verificacionId: string, datos: IdentidadEnSolicitud): Promise<PermisoConfirmado> {
     const verificacion = await this.verificaciones.obtenerPorId(verificacionId);
     const permiso = verificacion?.permiso ?? null;

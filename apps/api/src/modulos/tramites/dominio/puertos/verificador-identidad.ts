@@ -46,6 +46,11 @@ export interface VerificadorIdentidad {
     verificacionId: string,
     identidad: IdentidadSolicitud,
   ): Promise<ResultadoIdentidad>;
+  /**
+   * Lo que recuerda el permiso de una verificación confirmada (016, R-07), para subir documentos sin
+   * identidad en el cuerpo. `null` si la verificación no existe o no está confirmada.
+   */
+  leerPermiso(verificacionId: string): Promise<PermisoConfirmado | null>;
   /** `exigeRuc`: el de la receta elegida (016, R-09). */
   verificarPresencial(
     identidad: IdentidadSolicitud,

@@ -16,6 +16,7 @@ import type {
   UnidadDeTrabajoTramites,
 } from '../../../../../src/modulos/tramites/dominio/puertos/unidad-de-trabajo-tramites';
 import type {
+  PermisoConfirmado,
   ResultadoIdentidad,
   ResultadoIdentidadPresencial,
   VerificadorIdentidad,
@@ -146,6 +147,14 @@ export class VerificadorFalso implements VerificadorIdentidad {
   readonly exigenciasPresenciales: { readonly exigeRuc: boolean }[] = [];
   confirmarEnLinea(): Promise<ResultadoIdentidad> {
     return Promise.resolve(this.resultado);
+  }
+  /** El mismo permiso que confirma (016): `null` si no está confirmado. */
+  leerPermiso(): Promise<PermisoConfirmado | null> {
+    if (this.resultado.tipo !== 'CONFIRMADA') {
+      return Promise.resolve(null);
+    }
+    const { tipo: _tipo, ...permiso } = this.resultado;
+    return Promise.resolve(permiso);
   }
   verificarPresencial(
     _identidad: unknown,

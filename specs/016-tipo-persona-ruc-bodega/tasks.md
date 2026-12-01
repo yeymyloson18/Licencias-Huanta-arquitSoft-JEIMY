@@ -429,7 +429,7 @@ empresa es la titular que se muestra.
 
 ### Pruebas de la historia 3
 
-- [ ] T029 [P] [US3] En `apps/api/test/integracion/apoyo-expedientes.e2e-spec.ts`:
+- [X] T029 [P] [US3] En `apps/api/test/integracion/apoyo-expedientes.e2e-spec.ts`:
   - con el permiso sin RUC de la bodega, `POST /expedientes` con la receta de riesgo bajo da 403
     `permiso-no-valido`, sin expediente nuevo ni idempotencia gastada (SC-003);
   - **la receta cambia después de verificar** (caso límite de spec.md): se verifica sin RUC con la
@@ -437,31 +437,68 @@ empresa es la titular que se muestra.
     caché del catálogo); presentar la bodega da 403 `permiso-no-valido`, sin registro. Al terminar se
     revierte el cambio;
   - con un permiso con RUC, cualquier receta da 201.
-- [ ] T030 [P] [US3] En `apps/api/test/integracion/documentos.e2e-spec.ts`: con un permiso sin RUC
+- [X] T030 [P] [US3] En `apps/api/test/integracion/documentos.e2e-spec.ts`: con un permiso sin RUC
   cuya receta pasó a `exigeRuc = true` (se cambia en la prueba), `POST /documentos` da 403
   `permiso-no-valido`. Con permisos de presentar o de subsanar válidos, da 201.
-- [ ] T031 [P] [US3] En `apps/api/test/unit/modulos/tramites/aplicacion/presentar-solicitud.spec.ts`:
+- [X] T031 [P] [US3] En `apps/api/test/unit/modulos/tramites/aplicacion/presentar-solicitud.spec.ts`:
   - un permiso con `proposito = SUBSANAR` da `ErrorPermisoNoValido`;
   - uno sin RUC con una receta vigente que exige RUC, también;
   - el tipo de persona del cuerpo distinto del permiso da "no confirmada" (403).
 
 ### Implementación de la historia 3
 
-- [ ] T032 [US3] Error `permiso-no-valido`:
+- [X] T032 [US3] Error `permiso-no-valido`:
   - `ErrorPermisoNoValido` en `apps/api/src/modulos/tramites/aplicacion/`;
   - su traducción a 403 en `presentacion/traducir-errores.ts`;
   - el tipo de problema en `apps/api/src/compartido/presentacion/error-problema.ts`.
 
   `presentar-solicitud.ts` lo lanza si `proposito ≠ PRESENTAR`, o si `!conRuc` y la receta vigente
   presentada (`CatalogoRecetas`) tiene `exigeRuc`, **antes** de registrar nada.
-- [ ] T033 [US3] `apps/api/src/modulos/tramites/aplicacion/subir-documento.ts`: con un permiso de
+- [X] T033 [US3] `apps/api/src/modulos/tramites/aplicacion/subir-documento.ts`: con un permiso de
   `PRESENTAR` sin RUC, consulta `exigenciasDeReceta(referencia)` por el puerto de catálogo de Trámites
   y lanza `ErrorPermisoNoValido` si ahora exige RUC.
-- [ ] T034 [US3] Revisar que ningún mensaje de error ni registro incluya el documento, el RUC ni el
+- [X] T034 [US3] Revisar que ningún mensaje de error ni registro incluya el documento, el RUC ni el
   expediente ajeno (principio VII). Ampliar la prueba de mensajes de
   `apps/api/test/integracion/identidad-administrado.e2e-spec.ts` con los casos nuevos.
 
 **Punto de control**: SC-003 y la parte de SC-008 que toca a presentar, en verde.
+
+**Estado al cierre de la historia 3 (2026-12-01)**, con resultados reales:
+
+- **API unitarias**: 138 archivos y 1560 pruebas en verde.
+- **API de integración** (PostgreSQL temporal en 5433 y Redis temporal en 6380): 69 de 70 archivos y
+  774 de 776 pruebas. **Los 2 fallos son los previstos** de `subsanacion.e2e-spec.ts` (verificar
+  para subsanar responde 422 hasta T038 y T040, historia 4); no los causa la historia 3.
+  - En la primera corrida completa, `privacidad-006.e2e-spec.ts` falló 7 pruebas por **tiempo
+    agotado de su `beforeAll`** (5 s), no por una aserción. Solo pasó 3 veces de 3, y en la segunda
+    corrida completa pasó. Es intermitente: el `testTimeout: 15000` del proyecto de integración no
+    llega a los hooks de ese archivo, y su recorrido de las tres rutas queda cerca de los 5 s. Cada
+    subida en línea ahora hace una lectura más (el permiso), que suma poco. **Corregido antes del
+    commit**: el `beforeAll` de ese archivo lleva un tiempo máximo explícito de 15000 ms, igual al
+    `testTimeout` del proyecto, sin cambiar lo que prueba. Después pasó 3 veces seguidas (7 de 7
+    cada vez) contra la base temporal.
+- **Portal**: sin cambios en esta historia; 63 archivos y 728 pruebas en verde. Lint, tipos de todo
+  el repositorio (E2E incluido) y formato en verde.
+- **Prueba de que la puerta estaba abierta**: antes de T032 y T033, `permiso-proposito.e2e-spec.ts`
+  fallaba en 3 casos: el permiso sin RUC de la bodega presentaba la licencia de riesgo bajo (201),
+  presentaba la bodega después de que pasó a exigir RUC (201) y subía documentos (201).
+- **Lo hecho y lo que difiere de las tareas**:
+  - **T029 y T030**: van en un archivo propio, `permiso-proposito.e2e-spec.ts` (como en las
+    historias 1 y 2), en vez de `apoyo-expedientes.e2e-spec.ts` y `documentos.e2e-spec.ts`. El
+    permiso que falló al presentar no se gasta: sigue sirviendo para la bodega. El apoyo
+    `cambiarExigeRuc` cambia la receta y borra la caché; `restaurarRecetas` ahora también devuelve
+    `exige_ruc`.
+  - **El permiso de subsanar al presentar** se prueba solo en unitarias (T031): verificar para
+    subsanar responde 422 hasta la historia 4, así que la integración todavía no puede obtenerlo.
+  - **T031**: el tipo de persona del cuerpo distinto del permiso ya lo rechazaba Seguridad por la
+    huella; `PresentarSolicitud` lo vuelve a comprobar como defensa.
+  - **T033**: Trámites lee el permiso con un método nuevo del puerto `VerificadorIdentidad`
+    (`leerPermiso`), sobre `FachadaSeguridad.permisoDeVerificacion`, y la receta con su puerto de
+    catálogo (`obtenerRecetaVigente`). Un permiso que ya no existe tampoco sube nada (403). El de
+    subsanar sube siempre: lo que exige lo decide el expediente.
+  - **T034**: el título del problema `permiso-no-valido` no lleva datos; el filtro de problemas solo
+    registra el nombre de los errores 500. Las pruebas de identidad de la historia 2 comprueban
+    además que el error no repite el RUC, el documento ni el celular.
 
 ---
 

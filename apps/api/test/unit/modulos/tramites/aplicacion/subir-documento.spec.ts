@@ -1,5 +1,6 @@
 import {
   ErrorArchivoDemasiadoGrande,
+  ErrorPermisoNoValido,
   ErrorTipoArchivoNoPermitido,
 } from '../../../../../src/modulos/tramites/aplicacion/errores';
 import {
@@ -9,11 +10,13 @@ import {
 import { ErrorValidacionSolicitud } from '../../../../../src/modulos/tramites/dominio/errores';
 import {
   AlmacenFalso,
+  CatalogoFalso,
   DocumentosTemporalesEnMemoria,
   HuellaFalsa,
   IdsFalsos,
   RelojFalso,
   T0,
+  VerificadorFalso,
 } from '../apoyo/dobles';
 
 const PDF = new TextEncoder().encode('%PDF-1.7 contenido');
@@ -21,14 +24,18 @@ const PDF = new TextEncoder().encode('%PDF-1.7 contenido');
 const preparar = () => {
   const almacen = new AlmacenFalso();
   const documentos = new DocumentosTemporalesEnMemoria();
+  const verificador = new VerificadorFalso();
+  const catalogo = new CatalogoFalso();
   const casoDeUso = new SubirDocumento({
     almacen,
     documentos,
     huella: new HuellaFalsa(),
     ids: new IdsFalsos(),
     reloj: new RelojFalso(),
+    verificador,
+    catalogo,
   });
-  return { casoDeUso, almacen, documentos };
+  return { casoDeUso, almacen, documentos, verificador, catalogo };
 };
 
 describe('SubirDocumento (FR-013 y FR-014 de la 004)', () => {
@@ -131,5 +138,84 @@ describe('SubirDocumento (FR-013 y FR-014 de la 004)', () => {
     ['a'.repeat(300), 'a'.repeat(255)],
   ])('limpia el nombre %p', (nombre, esperado) => {
     expect(limpiarNombreArchivo(nombre)).toBe(esperado);
+  });
+
+  describe('el permiso solo sirve para lo que se pidió (016, historia 3)', () => {
+    const subir = (casoDeUso: SubirDocumento) =>
+      casoDeUso.ejecutar({
+        contenido: PDF,
+        nombreOriginal: 'solicitud.pdf',
+        subidoPor: { verificacionId: 'verificacion-1' },
+      });
+
+    /** Un permiso de presentar la bodega obtenido sin RUC. */
+    const permisoBodegaSinRuc = (verificador: VerificadorFalso) => {
+      verificador.resultado = {
+        tipo: 'CONFIRMADA',
+        proposito: 'PRESENTAR',
+        referencia: 'LIC-09',
+        tipoPersona: 'NATURAL',
+        conRuc: false,
+      };
+    };
+
+    it('un permiso sin RUC cuya receta ahora exige RUC no sube nada', async () => {
+      const { casoDeUso, almacen, documentos, verificador, catalogo } = preparar();
+      permisoBodegaSinRuc(verificador);
+      catalogo.recetas.set('LIC-09', {
+        ...(catalogo.recetas.get('LIC-02') as NonNullable<ReturnType<typeof catalogo.recetas.get>>),
+        codigo: 'LIC-09',
+        exigeRuc: true,
+      });
+
+      await expect(subir(casoDeUso)).rejects.toBeInstanceOf(ErrorPermisoNoValido);
+      expect(almacen.archivos.size).toBe(0);
+      expect(documentos.documentos.size).toBe(0);
+    });
+
+    it('un permiso sin RUC cuya receta sigue sin exigirlo sube el documento', async () => {
+      const { casoDeUso, verificador, catalogo } = preparar();
+      permisoBodegaSinRuc(verificador);
+      catalogo.recetas.set('LIC-09', {
+        ...(catalogo.recetas.get('LIC-02') as NonNullable<ReturnType<typeof catalogo.recetas.get>>),
+        codigo: 'LIC-09',
+        exigeRuc: false,
+      });
+
+      await expect(subir(casoDeUso)).resolves.toMatchObject({ documentoId: 'id-1' });
+    });
+
+    it('un permiso de subsanar sube documentos sin mirar la receta (la decide el expediente)', async () => {
+      const { casoDeUso, verificador } = preparar();
+      verificador.resultado = {
+        tipo: 'CONFIRMADA',
+        proposito: 'SUBSANAR',
+        referencia: 'EXP-2026-000001',
+        tipoPersona: 'NATURAL',
+        conRuc: false,
+      };
+
+      await expect(subir(casoDeUso)).resolves.toMatchObject({ documentoId: 'id-1' });
+    });
+
+    it('un permiso que ya no existe no sube nada', async () => {
+      const { casoDeUso, verificador } = preparar();
+      verificador.resultado = { tipo: 'NO_CONFIRMADA' };
+
+      await expect(subir(casoDeUso)).rejects.toBeInstanceOf(ErrorPermisoNoValido);
+    });
+
+    it('mesa de partes sube sin permiso de identidad', async () => {
+      const { casoDeUso, verificador } = preparar();
+      verificador.resultado = { tipo: 'NO_CONFIRMADA' };
+
+      await expect(
+        casoDeUso.ejecutar({
+          contenido: PDF,
+          nombreOriginal: 'solicitud.pdf',
+          subidoPor: { usuarioId: 'usuario-mesa-1' },
+        }),
+      ).resolves.toMatchObject({ documentoId: 'id-1' });
+    });
   });
 });

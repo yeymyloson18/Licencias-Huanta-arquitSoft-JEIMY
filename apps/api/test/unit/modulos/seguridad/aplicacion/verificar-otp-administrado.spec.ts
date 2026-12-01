@@ -211,6 +211,43 @@ describe('ConfirmarIdentidadEnLinea (research §R-05 de la 004)', () => {
     });
   });
 
+  describe('permisoDe: lo que recuerda el permiso, para subir documentos (016, historia 3)', () => {
+    it('de una verificación confirmada con RUC', async () => {
+      const { confirmar, desafioId } = await confirmada();
+
+      await expect(confirmar.permisoDe(desafioId)).resolves.toEqual({
+        proposito: 'PRESENTAR',
+        referencia: 'LIC-01',
+        tipoPersona: 'NATURAL',
+        conRuc: true,
+      });
+    });
+
+    it('de una verificación sin RUC, conRuc es false', async () => {
+      const contexto = preparar();
+      const { ruc: _sinRuc, ...sinRuc } = PARA_PRESENTAR;
+      const { desafioId } = await contexto.verificar.ejecutar({
+        ...sinRuc,
+        codigoReceta: 'LIC-09',
+        ip: '10.0.0.1',
+      });
+      await contexto.verificarOtp.ejecutar({ desafioId, codigo: '123456', ip: '10.0.0.1' });
+
+      await expect(contexto.confirmar.permisoDe(desafioId)).resolves.toMatchObject({
+        referencia: 'LIC-09',
+        conRuc: false,
+      });
+    });
+
+    it('sin confirmar o inexistente, null', async () => {
+      const { verificar, confirmar } = preparar();
+      const { desafioId } = await verificar.ejecutar({ ...PARA_PRESENTAR, ip: '10.0.0.1' });
+
+      await expect(confirmar.permisoDe(desafioId)).resolves.toBeNull();
+      await expect(confirmar.permisoDe('no-existe')).resolves.toBeNull();
+    });
+  });
+
   it('una verificación anterior a la 016 (sin propósito) ya no se acepta', async () => {
     const { confirmar, desafioId, verificaciones } = await confirmada();
     const actual = verificaciones.verificaciones.get(desafioId);

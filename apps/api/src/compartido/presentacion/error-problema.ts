@@ -140,6 +140,15 @@ export class ErrorProblema extends Error {
     );
   }
 
+  /** 016 (research R-07): el permiso es para otra cosa, o se obtuvo sin RUC y ahora hace falta. */
+  static permisoNoValido(): ErrorProblema {
+    return new ErrorProblema(
+      'permiso-no-valido',
+      403,
+      'Este permiso de identidad no sirve para esta solicitud. Confirma tu identidad de nuevo',
+    );
+  }
+
   static archivoDemasiadoGrande(): ErrorProblema {
     return new ErrorProblema('archivo-demasiado-grande', 413, 'El archivo supera los 10 MB');
   }

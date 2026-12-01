@@ -132,6 +132,11 @@ export class FachadaSeguridad {
     }
   }
 
+  /** Lo que recuerda el permiso de una verificación confirmada (016, R-07); `null` si no lo está. */
+  permisoDeVerificacion(verificacionId: string): Promise<PermisoConfirmado | null> {
+    return this.confirmarIdentidad.permisoDe(verificacionId);
+  }
+
   /** Mesa de partes: ¿el titular (y su representante) coinciden con el servicio de identificación? */
   async verificarIdentidadPresencial(
     identidad: DatosIdentidadAdministrado,

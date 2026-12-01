@@ -53,6 +53,7 @@ export const restaurarRecetas = async (
           plazo_itse_dias: receta.plazo_itse_dias,
           vigencia_meses: receta.vigencia_meses,
           activa: receta.activa,
+          exige_ruc: receta.exige_ruc,
           actualizada_por: receta.actualizada_por,
           actualizada_en: receta.actualizada_en,
           requisito: {
@@ -68,5 +69,19 @@ export const restaurarRecetas = async (
       }),
     ),
   ]);
+  await borrarCacheCatalogo(redis);
+};
+
+/**
+ * Cambia directamente si una receta exige RUC (016) y borra la caché del catálogo, para simular que
+ * el administrador la cambió entre la verificación y la presentación.
+ */
+export const cambiarExigeRuc = async (
+  prisma: PrismaClient,
+  redis: Redis,
+  codigo: string,
+  exigeRuc: boolean,
+): Promise<void> => {
+  await prisma.receta.update({ where: { codigo }, data: { exige_ruc: exigeRuc } });
   await borrarCacheCatalogo(redis);
 };

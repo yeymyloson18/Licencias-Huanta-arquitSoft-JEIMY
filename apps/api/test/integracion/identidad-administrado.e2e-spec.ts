@@ -222,6 +222,14 @@ describe('Identidad del administrado en línea (CU03 de la 004)', () => {
       ]);
       await esperarCumpleContrato('post', '/identidad/verificar', respuesta);
       expect(await redis.keys('dev:otp:*')).toEqual([]);
+      // T034 (principio VII): el error nombra el campo, nunca repite el RUC ni el documento.
+      const texto = JSON.stringify(respuesta.body);
+      const { ruc, numeroDocumento, celular } = identidad as Record<string, string | undefined>;
+      for (const dato of [ruc, numeroDocumento, celular]) {
+        if (dato !== undefined) {
+          expect(texto).not.toContain(dato);
+        }
+      }
     });
 
     it('la persona jurídica con su RUC 20 y el DNI de su representante legal recibe el código', async () => {
@@ -247,6 +255,8 @@ describe('Identidad del administrado en línea (CU03 de la 004)', () => {
         { campo: 'identidad', mensaje: 'Los datos no coinciden con el servicio de identificación' },
       ]);
       expect(await redis.keys('dev:otp:*')).toEqual([]);
+      // T034: sin decir de qué empresa ni de quién (principio VII).
+      expect(JSON.stringify(respuesta.body)).not.toMatch(/20600000001|40000001|987000001/);
     });
 
     it('una licencia inexistente responde 422 en codigoReceta', async () => {
