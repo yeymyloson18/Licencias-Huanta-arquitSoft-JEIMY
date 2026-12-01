@@ -407,5 +407,52 @@ describe('VerificarIdentidadAdministrado: tipo de persona y propósito (016)', (
 
       expect(await errorDe(casoDeUso.ejecutar(SUBSANAR))).toBeInstanceOf(ErrorDemasiadosIntentos);
     });
+
+    // Historia 4 (T039): un error en `ruc` diría que el expediente exige RUC o que es de una empresa.
+    it.each([
+      ['sin RUC en un expediente de persona jurídica', 'JURIDICA', true, undefined],
+      ['sin RUC en un expediente que exige RUC', 'NATURAL', true, undefined],
+      ['con un RUC 20 en un expediente de persona natural', 'NATURAL', false, '20600000001'],
+    ] as const)(
+      '%s responde "no coincide", sin consultar el servicio, y cuenta como intento',
+      async (_, tipoPersona, exigeRuc, ruc) => {
+        const { casoDeUso, exigencias, servicio, limitador } = preparar();
+        exigencias.expedientes.set('EXP-2026-000001|DNI:40000003', { tipoPersona, exigeRuc });
+
+        const error = await errorDe(casoDeUso.ejecutar({ ...SUBSANAR, ruc }));
+
+        expect(error).toBeInstanceOf(ErrorIdentidadNoCoincide);
+        expect(servicio.consultas).toEqual([]);
+        expect([...limitador.fallos.values()].some((cuenta) => cuenta === 1)).toBe(true);
+      },
+    );
+
+    it('un error en otro campo (el celular) se sigue señalando en su campo', async () => {
+      const { casoDeUso, exigencias } = preparar();
+      exigencias.expedientes.set('EXP-2026-000001|DNI:40000003', {
+        tipoPersona: 'NATURAL',
+        exigeRuc: false,
+      });
+
+      const error = await errorDe(casoDeUso.ejecutar({ ...SUBSANAR, celular: '12345' }));
+
+      expect(error).toBeInstanceOf(ErrorDatosInvalidos);
+      expect((error as ErrorDatosInvalidos).campos).toEqual(['celular']);
+    });
+
+    it('la persona jurídica que subsana con su RUC 20 envía el código', async () => {
+      const { casoDeUso, exigencias, verificaciones } = preparar();
+      exigencias.expedientes.set('EXP-2026-000001|DNI:40000003', {
+        tipoPersona: 'JURIDICA',
+        exigeRuc: true,
+      });
+
+      await casoDeUso.ejecutar({ ...SUBSANAR, ruc: '20600000001' });
+
+      expect(verificaciones.verificaciones.get('id-1')?.permiso).toMatchObject({
+        proposito: 'SUBSANAR',
+        tipoPersona: 'JURIDICA',
+      });
+    });
   });
 });

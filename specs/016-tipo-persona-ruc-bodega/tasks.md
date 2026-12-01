@@ -511,7 +511,7 @@ al expediente; la consulta funciona con el DNI.
 
 ### Pruebas de la historia 4
 
-- [ ] T035 [P] [US4] En `apps/api/test/integracion/subsanacion.e2e-spec.ts`:
+- [X] T035 [P] [US4] En `apps/api/test/integracion/subsanacion.e2e-spec.ts`:
   - **bodega sin RUC observada**: `POST /identidad/verificar` con `proposito: SUBSANAR`, el número y
     el DNI `40000003` sin RUC da 200, y después `.../subsanar` da 200;
   - **el mismo permiso en otro expediente observado** da 403, sin revelar nada de él;
@@ -521,20 +521,20 @@ al expediente; la consulta funciona con el DNI.
     da 422 con el mensaje genérico;
   - **expediente de persona jurídica**: sin RUC da el 422 genérico; con `20600000001` y `40000004`
     da 200 (SC-007, SC-008).
-- [ ] T036 [P] [US4] En `apps/api/test/integracion/consulta-estado.e2e-spec.ts`: el expediente de la
+- [X] T036 [P] [US4] En `apps/api/test/integracion/consulta-estado.e2e-spec.ts`: el expediente de la
   bodega sin RUC se consulta con `40000003` (200), y con cualquier RUC da 404 (FR-022).
-- [ ] T037 [P] [US4] En `apps/api/test/unit/modulos/tramites/aplicacion/subsanar-observacion.spec.ts`:
+- [X] T037 [P] [US4] En `apps/api/test/unit/modulos/tramites/aplicacion/subsanar-observacion.spec.ts`:
   - `proposito ≠ SUBSANAR` o `referencia ≠ numero` dan `ErrorNoEsTitular` (403), con el mismo cuerpo;
   - con `ruc` nulo, la comprobación del titular usa solo el documento.
 
 ### Implementación de la historia 4
 
-- [ ] T038 [US4] `FachadaTramites.exigenciasParaSubsanar(numero, documento)`, en
+- [X] T038 [US4] `FachadaTramites.exigenciasParaSubsanar(numero, documento)`, en
   `apps/api/src/modulos/tramites/fachada.ts`, con su consulta en el repositorio. Devuelve
   `{ tipoPersona, exigeRuc }` (de `receta_al_presentar`) solo si el expediente existe, está
   `OBSERVADO` y `documento_hmac` coincide con el documento. Si no, devuelve `null`. Pruebas en
   `apps/api/test/unit/modulos/tramites/`.
-- [ ] T039 [US4] `apps/api/src/modulos/seguridad/aplicacion/verificar-identidad-administrado.ts`:
+- [X] T039 [US4] `apps/api/src/modulos/seguridad/aplicacion/verificar-identidad-administrado.ts`:
   - con `SUBSANAR`, obtiene las exigencias con `paraSubsanar(numero, documento)`;
   - **`null` da el mismo 422 de "no coincide"** (`ErrorIdentidadNoCoincide`), contado como intento;
   - aplica el `tipoPersona` del expediente;
@@ -542,16 +542,16 @@ al expediente; la consulta funciona con el DNI.
   - firma el permiso con `prp = SUBSANAR` y `ref = numero`.
 
   Pruebas en `verificar-identidad-administrado.spec.ts`.
-- [ ] T040 [US4] Completar `paraSubsanar` en
+- [X] T040 [US4] Completar `paraSubsanar` en
   `apps/api/src/modulos/seguridad/infraestructura/exigencias-tramite-fachadas.ts` con la fachada de
   T038. Correr `npm run regla-dependencia`.
-- [ ] T041 [US4] `apps/api/src/modulos/tramites/aplicacion/subsanar-observacion.ts`:
+- [X] T041 [US4] `apps/api/src/modulos/tramites/aplicacion/subsanar-observacion.ts`:
   - exige `proposito = SUBSANAR` y `referencia = numero`; si no, lanza `ErrorNoEsTitular` (403, sin
     revelar nada);
   - `comprobarTitular` acepta `ruc` nulo y busca solo por documento;
   - el esquema de `presentacion/subsanacion.controller.ts` permite `identidad.ruc` ausente, sin
     `tipoPersona`.
-- [ ] T042 [P] [US4] Portal, en `apps/web/src/paginas/tramite/Identidad.tsx` con `?subsanar=EXP-…`:
+- [X] T042 [P] [US4] Portal, en `apps/web/src/paginas/tramite/Identidad.tsx` con `?subsanar=EXP-…`:
   - no muestra la licencia ni el tipo de persona;
   - el RUC es opcional, con la ayuda "Si presentaste con RUC, escríbelo";
   - la petición manda `proposito: 'SUBSANAR'` y `numeroExpediente`;
@@ -561,6 +561,35 @@ al expediente; la consulta funciona con el DNI.
 
 **Punto de control**: la bodega sin RUC subsana y consulta solo con el DNI (SC-007), y el permiso de
 subsanar no sirve para nada más (SC-008).
+
+**Estado al cierre de la historia 4 (2026-12-01)**, con resultados reales:
+
+- **API unitarias**: 139 archivos y 1574 pruebas en verde.
+- **API de integración** (PostgreSQL temporal en 5433 y Redis temporal en 6380): **70 de 70 archivos
+  y 786 de 786 pruebas**. Los 2 fallos previstos de `subsanacion.e2e-spec.ts` desde la historia 1 ya
+  pasan.
+- **Portal**: 63 archivos y 731 pruebas en verde. Lint, tipos de todo el repositorio (E2E incluido),
+  formato y `npm run regla-dependencia` (388 módulos, sin violaciones) en verde.
+- **Lo hecho y lo que difiere de las tareas**:
+  - **Las 2 pruebas previstas de la 005** se adaptaron al flujo de la 016, sin cambiar lo que
+    prueban: el titular confirma su identidad para subsanar **ese** expediente
+    (`proposito: SUBSANAR`) y envía la identidad sin tipo de persona. "Con la identidad de otra
+    persona" ahora usa el permiso que esa persona obtuvo para **su** expediente observado, porque con
+    la 016 nadie obtiene un permiso de subsanar para un expediente ajeno.
+  - **T035**: además de los casos de la tarea, verifica que el permiso de subsanar lleva
+    `prp = SUBSANAR` y `ref = número`. Apoyos nuevos: `verificarParaSubsanar`,
+    `confirmarParaSubsanar` y `sinTipoPersona`; `sembrarExpediente` admite `tipoDocumento`.
+  - **T038**: la regla (solo `OBSERVADO`) vive en el caso de uso `ExigenciasParaSubsanar`; el
+    repositorio (`datosDelTitular`) solo busca por número, tipo y huella del documento. Una receta
+    guardada antes de la 016, sin `exigeRuc`, cuenta como que exige RUC.
+  - **T039**: la mayor parte llegó en la fase 2. Faltaba que, al subsanar, un error en `ruc` (falta
+    el RUC que exige el expediente, o no corresponde a su tipo de persona) se responda con el 422
+    genérico y cuente como intento, para no revelar nada del expediente
+    (`contracts/portal-identidad.md`). Los errores de otros campos se siguen señalando.
+  - **T041**: el esquema de la subsanación ya aceptaba la identidad sin `tipoPersona` ni RUC.
+    `SubsanarObservacion` depende ahora solo de lo que usa del repositorio.
+  - **T042**: el portal ya lo hacía desde la historia 1 (T020); se sumaron sus pruebas en
+    `Identidad.test.tsx`. `Subsanar.test.tsx` ya comprobaba el envío sin `tipoPersona`.
 
 ---
 

@@ -40,8 +40,24 @@ export interface Subsanacion {
  * OBSERVADO → EN_EVALUACION (condicionado a la versión), mueve los documentos temporales al
  * expediente, marca la observación como subsanada y escribe historial, auditoría y evento.
  */
+/** Lo que la verificación para subsanar necesita del expediente (016). Sin datos personales. */
+export interface DatosDelTitularParaSubsanar {
+  readonly estado: EstadoExpediente;
+  readonly tipoPersona: 'NATURAL' | 'JURIDICA';
+  /** De la receta guardada al presentar; `true` si es anterior a la 016 (todas exigían RUC). */
+  readonly exigeRuc: boolean;
+}
+
 export interface RepositorioSubsanacion {
   obtener(numero: string): Promise<ExpedienteParaSubsanar | null>;
+  /**
+   * `null` si el expediente no existe o `documento` (tipo y número normalizados) no es el del
+   * titular. Compara la huella del documento: nunca lee el dato en claro (016).
+   */
+  datosDelTitular(
+    numero: string,
+    documento: { readonly tipoDocumento: 'DNI' | 'CE'; readonly numeroDocumento: string },
+  ): Promise<DatosDelTitularParaSubsanar | null>;
   /** ¿El documento (DNI, CE o RUC) es el del titular? Compara huellas: nunca lee el dato en claro. */
   esDelTitular(numero: string, documento: string): Promise<boolean>;
   subsanar(datos: Subsanacion): Promise<'SUBSANADO' | 'CAMBIO' | 'DOCUMENTOS_NO_DISPONIBLES'>;

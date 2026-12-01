@@ -4,6 +4,7 @@ import type { PrismaServicio } from '../../../compartido/infraestructura/prisma.
 import { esEstadoExpediente } from '../dominio/estado-publico';
 import type { Ruta } from '../dominio/maquina-estados';
 import type {
+  DatosDelTitularParaSubsanar,
   ExpedienteParaSubsanar,
   RepositorioSubsanacion,
   Subsanacion,
@@ -74,6 +75,33 @@ export class RepositorioSubsanacionPostgres implements RepositorioSubsanacion {
           ? [{ id: requisito.id, orden: requisito.orden }]
           : [],
       ),
+    };
+  }
+
+  async datosDelTitular(
+    numero: string,
+    documento: { readonly tipoDocumento: 'DNI' | 'CE'; readonly numeroDocumento: string },
+  ): Promise<DatosDelTitularParaSubsanar | null> {
+    const fila = await this.prisma.expediente.findFirst({
+      where: {
+        numero,
+        tipo_documento: documento.tipoDocumento,
+        documento_hmac: aBytes(this.protector.hmac(documento.numeroDocumento)),
+      },
+      select: { estado: true, tipo_persona: true, receta_al_presentar: true },
+    });
+    if (fila === null) {
+      return null;
+    }
+    if (!esEstadoExpediente(fila.estado)) {
+      throw new Error('Estado de expediente desconocido en la base');
+    }
+    const receta = (fila.receta_al_presentar ?? {}) as { readonly exigeRuc?: unknown };
+    return {
+      estado: fila.estado,
+      tipoPersona: fila.tipo_persona === 'JURIDICA' ? 'JURIDICA' : 'NATURAL',
+      // Las recetas guardadas antes de la 016 no tienen el dato: todas exigían RUC.
+      exigeRuc: receta.exigeRuc !== false,
     };
   }
 

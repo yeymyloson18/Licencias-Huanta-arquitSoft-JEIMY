@@ -21,6 +21,8 @@ export interface OpcionesExpedienteDePrueba {
   readonly codigoReceta?: string;
   readonly canal?: 'EN_LINEA' | 'MESA_PARTES';
   readonly estado?: string;
+  /** Por omisión, DNI (016: el carné de extranjería se siembra con `CE`). */
+  readonly tipoDocumento?: 'DNI' | 'CE';
   readonly documento?: string;
   /** `null`: sin RUC (016). */
   readonly ruc?: string | null;
@@ -100,7 +102,7 @@ export const sembrarExpediente = async (
       ruta,
       estado: opciones.estado ?? 'REGISTRADO',
       canal,
-      tipo_documento: TITULAR_DE_PRUEBA.tipoDocumento,
+      tipo_documento: opciones.tipoDocumento ?? TITULAR_DE_PRUEBA.tipoDocumento,
       documento_cifrado: bytes(documento),
       documento_hmac: huella(documento),
       ruc_cifrado: ruc === null ? null : bytes(ruc),

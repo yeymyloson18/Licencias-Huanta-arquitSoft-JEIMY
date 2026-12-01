@@ -98,6 +98,39 @@ export const confirmarIdentidad = async (
   return { token: (paso2.body as { token: string }).token, desafioId };
 };
 
+/** La identidad sin el tipo de persona: así llega al subsanar, que lo toma del expediente (016). */
+export const sinTipoPersona = (datos: DatosIdentidadPrueba): DatosIdentidadPrueba => {
+  const { tipoPersona: _t, ...identidad } = comoIdentidadDeSolicitud(datos);
+  return identidad;
+};
+
+/** Verifica la identidad para subsanar un expediente (016): sin licencia ni tipo de persona. */
+export const verificarParaSubsanar = (
+  app: INestApplication<App>,
+  numeroExpediente: string,
+  datos: DatosIdentidadPrueba,
+) =>
+  request(app.getHttpServer())
+    .post('/api/v1/identidad/verificar')
+    .send({ ...sinTipoPersona(datos), proposito: 'SUBSANAR', numeroExpediente });
+
+/** Confirma la identidad para subsanar el expediente y devuelve el permiso (`prp = SUBSANAR`). */
+export const confirmarParaSubsanar = async (
+  app: INestApplication<App>,
+  redis: Redis,
+  numeroExpediente: string,
+  datos: DatosIdentidadPrueba,
+): Promise<{ token: string; desafioId: string }> => {
+  const paso1 = await verificarParaSubsanar(app, numeroExpediente, datos).expect(200);
+  const desafioId = (paso1.body as { desafioId: string }).desafioId;
+  const codigo = await leerOtpSimulado(redis, desafioId);
+  const paso2 = await request(app.getHttpServer())
+    .post('/api/v1/identidad/verificar-otp')
+    .send({ desafioId, codigo })
+    .expect(200);
+  return { token: (paso2.body as { token: string }).token, desafioId };
+};
+
 export const subirDocumentoPrueba = (
   app: INestApplication<App>,
   token: string,

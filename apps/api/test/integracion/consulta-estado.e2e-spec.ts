@@ -77,6 +77,26 @@ describe('Consulta pública del estado (CU05 de la 004)', () => {
     }
   });
 
+  it('la bodega sin RUC se consulta con el DNI; con cualquier RUC, el mismo 404 (016, FR-022)', async () => {
+    const bodega = await sembrarExpediente(prisma, app.get<ProtectorDatos>(PROTECTOR_DATOS), {
+      codigoReceta: 'LIC-09',
+      documento: '40000003',
+      ruc: null,
+    });
+
+    const conDni = await consultar({ numeroExpediente: bodega.numero, documento: '40000003' });
+    const conRuc = await consultar({ numeroExpediente: bodega.numero, documento: '10400000011' });
+    const conRucDeEmpresa = await consultar({
+      numeroExpediente: bodega.numero,
+      documento: '20600000001',
+    });
+
+    expect(conDni.status).toBe(200);
+    expect(conDni.body).toMatchObject({ numero: bodega.numero, ruta: 'C' });
+    expect([conRuc.status, conRucDeEmpresa.status]).toEqual([404, 404]);
+    await esperarCumpleContrato('post', '/expedientes/consultar', conRuc);
+  });
+
   it('acepta el número en minúsculas y con espacios', async () => {
     const respuesta = await consultar({
       numeroExpediente: `  ${expediente.numero.toLowerCase()} `,

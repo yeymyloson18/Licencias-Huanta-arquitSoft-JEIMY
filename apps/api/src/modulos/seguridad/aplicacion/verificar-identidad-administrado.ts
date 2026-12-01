@@ -83,7 +83,7 @@ export class VerificarIdentidadAdministrado {
       return this.rechazarSubsanacion(entrada);
     }
     const { exigencias, permiso } = leidas;
-    const identidad = leerIdentidad({ ...entrada, tipoPersona: permiso.tipoPersona }, exigencias);
+    const identidad = await this.leerSegunProposito(entrada, exigencias, permiso);
     const huellas = calcularHuellas(identidad, this.d.protector);
     const documento = aHex(huellas.documentoHmac);
 
@@ -216,6 +216,31 @@ export class VerificarIdentidadAdministrado {
         tipoPersona: exigencias.tipoPersona,
       },
     };
+  }
+
+  /**
+   * Valida la identidad con el tipo de persona del permiso. Al subsanar, un error en `ruc` diría algo
+   * del expediente (que exige RUC o que es de una persona jurídica): se responde como datos que no
+   * coinciden y cuenta como intento (016, contracts/portal-identidad.md). Los demás campos no dependen
+   * del expediente y se señalan como siempre.
+   */
+  private async leerSegunProposito(
+    entrada: EntradaVerificacionIdentidad,
+    exigencias: ExigenciasIdentidad,
+    permiso: DatosPermiso,
+  ) {
+    try {
+      return leerIdentidad({ ...entrada, tipoPersona: permiso.tipoPersona }, exigencias);
+    } catch (error) {
+      if (
+        permiso.proposito === 'SUBSANAR' &&
+        error instanceof ErrorDatosInvalidos &&
+        error.campos.includes('ruc')
+      ) {
+        return this.rechazarSubsanacion(entrada);
+      }
+      throw error;
+    }
   }
 
   /**

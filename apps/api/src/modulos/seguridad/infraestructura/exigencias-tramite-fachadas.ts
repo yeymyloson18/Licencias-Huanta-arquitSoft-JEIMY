@@ -13,19 +13,18 @@ import type {
 export class ExigenciasTramiteFachadas implements ExigenciasTramite {
   constructor(
     private readonly catalogo: FachadaCatalogo,
-    // Lo usa `paraSubsanar` desde la historia 4 (T038 y T040).
-    private readonly _tramites: FachadaTramites,
+    private readonly tramites: FachadaTramites,
   ) {}
 
   paraPresentar(codigoReceta: string): Promise<ExigenciasParaPresentar | null> {
     return this.catalogo.exigenciasDeReceta(codigoReceta);
   }
 
-  /**
-   * Hasta la historia 4 (T038 y T040) no hay exigencias para subsanar: la verificación responde como
-   * si los datos no coincidieran.
-   */
-  paraSubsanar(): Promise<ExigenciasParaSubsanar | null> {
-    return Promise.resolve(null);
+  /** Del expediente observado, si el documento es el del titular (016, historia 4). */
+  paraSubsanar(
+    numeroExpediente: string,
+    documento: { readonly tipoDocumento: 'DNI' | 'CE'; readonly numeroDocumento: string },
+  ): Promise<ExigenciasParaSubsanar | null> {
+    return this.tramites.exigenciasParaSubsanar(numeroExpediente, documento);
   }
 }

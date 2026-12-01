@@ -441,4 +441,77 @@ describe('Página Identidad del trámite', () => {
       expect(screen.getByLabelText('RUC de la empresa')).toHaveValue('10400000011');
     });
   });
+
+  describe('para subsanar, sin licencia ni tipo de persona (016, historia 4)', () => {
+    const RUTA = '/tramite/identidad?subsanar=EXP-2026-000123';
+
+    it('no muestra la licencia ni el tipo de persona, y el RUC es opcional con su ayuda', async () => {
+      simularApi(baseTramite);
+      montarEn(RUTA);
+
+      expect(await screen.findByText('EXP-2026-000123')).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Tipo de persona' })).not.toBeInTheDocument();
+      expect(screen.queryByLabelText('Licencia que solicitas')).not.toBeInTheDocument();
+      const ruc = screen.getByLabelText('RUC (opcional)');
+      expect(ruc).not.toBeRequired();
+      expect(ruc).toHaveAccessibleDescription('Si presentaste con RUC, escríbelo.');
+    });
+
+    it('sin RUC pide el código con el propósito y el expediente, sin ruc ni tipo de persona', async () => {
+      const llamadas = simularApi({
+        ...baseTramite,
+        'POST /identidad/verificar': () => json(DESAFIO_PRUEBA),
+      });
+      montarEn(RUTA);
+      const usuario = userEvent.setup();
+      await screen.findByText('EXP-2026-000123');
+
+      await usuario.type(screen.getByLabelText('Número de documento'), '40000003');
+      await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2021-03-20');
+      await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000003');
+      await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
+
+      await screen.findByLabelText('Código de verificación');
+      expect(llamadas.find((l) => l.clave === 'POST /identidad/verificar')?.cuerpo).toEqual({
+        proposito: 'SUBSANAR',
+        numeroExpediente: 'EXP-2026-000123',
+        tipoDocumento: 'DNI',
+        numeroDocumento: '40000003',
+        fechaEmision: '2021-03-20',
+        celular: '987000003',
+      });
+    });
+
+    it('si el expediente exige otros datos, el servidor responde el mensaje genérico, sin señalar el RUC', async () => {
+      simularApi({
+        ...baseTramite,
+        'POST /identidad/verificar': () =>
+          json(
+            {
+              status: 422,
+              errores: [
+                {
+                  campo: 'identidad',
+                  mensaje: 'Los datos no coinciden con el servicio de identificación',
+                },
+              ],
+            },
+            422,
+          ),
+      });
+      montarEn(RUTA);
+      const usuario = userEvent.setup();
+      await screen.findByText('EXP-2026-000123');
+      await usuario.type(screen.getByLabelText('Número de documento'), '40000004');
+      await usuario.type(screen.getByLabelText('Fecha de emisión del DNI'), '2018-07-01');
+      await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000004');
+
+      await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Los datos no coinciden con el servicio de identificación.',
+      );
+      expect(screen.getByLabelText('RUC (opcional)')).not.toHaveAttribute('aria-invalid');
+    });
+  });
 });

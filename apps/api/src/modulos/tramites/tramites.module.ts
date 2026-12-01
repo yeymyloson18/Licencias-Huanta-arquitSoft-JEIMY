@@ -21,6 +21,7 @@ import { FachadaSeguridad } from '../seguridad/fachada';
 import { DatosPagoConsultaFachadas } from './infraestructura/datos-pago-consulta-fachadas';
 import { SubsanarObservacion } from './aplicacion/subsanar-observacion';
 import { RepositorioSubsanacionPostgres } from './infraestructura/repositorio-subsanacion-postgres';
+import { ExigenciasParaSubsanar } from './aplicacion/exigencias-para-subsanar';
 import { SubsanacionController } from './presentacion/subsanacion.controller';
 import { AplicarLicenciaEmitida } from './aplicacion/aplicar-licencia-emitida';
 import { CompletarVencimientos } from './aplicacion/completar-vencimientos';
@@ -323,6 +324,7 @@ const reloj = new RelojSistema();
           new LectorParaModulosPostgres(prisma, protector),
           { completar: new CompletarVencimientos({ vencimientos, plazos, reloj }), vencimientos },
           new DatosParaReportes(new LectorParaReportesPostgres(prisma)),
+          new ExigenciasParaSubsanar(new RepositorioSubsanacionPostgres(prisma, protector)),
         );
       },
     },
