@@ -123,7 +123,7 @@ CREATE TABLE seguridad.verificacion_identidad (
     id                    uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
     tipo_documento        varchar(3)   NOT NULL CHECK (tipo_documento IN ('DNI', 'CE')),
     documento_hmac        bytea        NOT NULL,
-    ruc_hmac              bytea        NOT NULL,
+    ruc_hmac              bytea,                     -- NULL si se verificó sin RUC (016, FR-018)
     con_representante     boolean      NOT NULL DEFAULT false,
     resultado_servicio    varchar(20)  NOT NULL CHECK (resultado_servicio IN ('VALIDO', 'NO_VALIDO', 'NO_DISPONIBLE')),
     codigo_otp_id         uuid         REFERENCES seguridad.codigo_otp (id),
@@ -131,8 +131,24 @@ CREATE TABLE seguridad.verificacion_identidad (
     creada_en             timestamptz  NOT NULL DEFAULT now(),
     -- Huella del documento del representante, que también se comprueba con el servicio (004, §R-01).
     representante_documento_hmac bytea,
+    -- Para qué sirve el permiso (016, research R-06): presentar una receta o subsanar un expediente.
+    -- NULL solo en las verificaciones anteriores a la 016; sus permisos se rechazan (401).
+    proposito             varchar(10),
+    codigo_receta         varchar(10),               -- al presentar; ref. lógica a catalogo.receta (sin FK)
+    numero_expediente     varchar(20),               -- al subsanar; ref. lógica a tramites.expediente (sin FK)
+    tipo_persona          varchar(8),
     CONSTRAINT verificacion_identidad_representante_check
-        CHECK (con_representante = (representante_documento_hmac IS NOT NULL))
+        CHECK (con_representante = (representante_documento_hmac IS NOT NULL)),
+    CONSTRAINT verificacion_identidad_proposito_check
+        CHECK (proposito IN ('PRESENTAR', 'SUBSANAR')),
+    CONSTRAINT verificacion_identidad_tipo_persona_check
+        CHECK (tipo_persona IN ('NATURAL', 'JURIDICA')),
+    CONSTRAINT verificacion_identidad_proposito_datos_check
+        CHECK (proposito IS NULL OR (tipo_persona IS NOT NULL AND (
+            (proposito = 'PRESENTAR' AND codigo_receta IS NOT NULL AND numero_expediente IS NULL) OR
+            (proposito = 'SUBSANAR' AND numero_expediente IS NOT NULL AND codigo_receta IS NULL)))),
+    CONSTRAINT verificacion_identidad_juridica_ruc_check
+        CHECK (tipo_persona <> 'JURIDICA' OR ruc_hmac IS NOT NULL)
 );
 
 -- Refresh tokens del personal (permite cerrar sesión y revocar).
@@ -225,6 +241,7 @@ CREATE TABLE catalogo.receta (
     plazo_itse_dias     smallint,
     vigencia_meses      smallint,                           -- NULL = indeterminada; 12 = provisional de bodega
     activa              boolean       NOT NULL DEFAULT true,
+    exige_ruc           boolean       NOT NULL DEFAULT true, -- 016: la persona natural da RUC; false solo en la bodega (pág. 388)
     actualizada_por     uuid,
     actualizada_en      timestamptz   NOT NULL DEFAULT now(),
     CHECK (tipo <> 'LICENCIA' OR (ruta IS NOT NULL AND orden_itse IS NOT NULL))
@@ -293,8 +310,8 @@ CREATE TABLE tramites.expediente (
     tipo_documento          varchar(3)    NOT NULL CHECK (tipo_documento IN ('DNI', 'CE')),
     documento_cifrado       bytea         NOT NULL,
     documento_hmac          bytea         NOT NULL,             -- búsqueda exacta para la consulta pública
-    ruc_cifrado             bytea         NOT NULL,
-    ruc_hmac                bytea         NOT NULL,
+    ruc_cifrado             bytea,                              -- NULL si se presentó sin RUC (016)
+    ruc_hmac                bytea,
     nombre_titular          varchar(150)  NOT NULL,
     razon_social            varchar(200),
     celular_cifrado         bytea         NOT NULL,
@@ -319,10 +336,20 @@ CREATE TABLE tramites.expediente (
     receta_al_presentar     jsonb         NOT NULL,             -- tasa, plazo, calificación, ITSE y requisitos al presentar (FR-017)
     verificacion_id         uuid,                               -- ref. lógica a seguridad.verificacion_identidad (en línea)
     con_representante       boolean       NOT NULL DEFAULT false,
+    -- Funcionalidad 016 (data-model.md). Los valores por omisión sirven a la versión anterior del servicio
+    -- durante el despliegue; el comando completar-tipo-persona corrige los expedientes con RUC 20.
+    tipo_persona            varchar(8)    NOT NULL DEFAULT 'NATURAL',
+    documento_de            varchar(20)   NOT NULL DEFAULT 'TITULAR', -- REPRESENTANTE_LEGAL en la persona jurídica
     CONSTRAINT expediente_numero_formato_check CHECK (numero ~ '^EXP-[0-9]{4}-[0-9]{6}$'),
     CONSTRAINT expediente_canal_verificacion_check CHECK ((canal = 'EN_LINEA') = (verificacion_id IS NOT NULL)),
     CONSTRAINT expediente_canal_registrado_por_check CHECK ((canal = 'MESA_PARTES') = (registrado_por IS NOT NULL)),
-    CONSTRAINT expediente_representante_check CHECK (con_representante = (representante_cifrado IS NOT NULL))
+    CONSTRAINT expediente_representante_check CHECK (con_representante = (representante_cifrado IS NOT NULL)),
+    CONSTRAINT expediente_tipo_persona_check CHECK (tipo_persona IN ('NATURAL', 'JURIDICA')),
+    CONSTRAINT expediente_documento_de_check CHECK (documento_de IN ('TITULAR', 'REPRESENTANTE_LEGAL')),
+    CONSTRAINT expediente_documento_de_tipo_check
+        CHECK ((tipo_persona = 'JURIDICA') = (documento_de = 'REPRESENTANTE_LEGAL')),
+    CONSTRAINT expediente_ruc_check CHECK ((ruc_cifrado IS NULL) = (ruc_hmac IS NULL)),
+    CONSTRAINT expediente_juridica_ruc_check CHECK (tipo_persona = 'NATURAL' OR ruc_hmac IS NOT NULL)
 );
 -- Un permiso de identidad, un expediente (aclaración 2 de la 004, research §R-04).
 CREATE UNIQUE INDEX ux_expediente_verificacion ON tramites.expediente (verificacion_id)

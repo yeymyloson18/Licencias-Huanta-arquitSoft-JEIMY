@@ -124,10 +124,14 @@ erDiagram
     VERIFICACION_IDENTIDAD {
         uuid id PK
         bytea documento_hmac
-        bytea ruc_hmac
+        bytea ruc_hmac "NULL sin RUC (016)"
         varchar resultado_servicio
         uuid codigo_otp_id FK
         bytea representante_documento_hmac "004"
+        varchar proposito "PRESENTAR o SUBSANAR (016)"
+        varchar codigo_receta "al presentar"
+        varchar numero_expediente "al subsanar"
+        varchar tipo_persona "NATURAL o JURIDICA"
     }
     RECETA {
         varchar codigo PK "LIC-01 a LIC-09"
@@ -139,6 +143,7 @@ erDiagram
         varchar calificacion
         varchar orden_itse
         smallint vigencia_meses
+        boolean exige_ruc "016"
     }
     REQUISITO {
         bigint id PK
@@ -178,6 +183,9 @@ erDiagram
         jsonb receta_al_presentar "004"
         uuid verificacion_id UK "004, un solo uso"
         boolean con_representante "004"
+        bytea ruc_hmac "NULL sin RUC (016)"
+        varchar tipo_persona "NATURAL o JURIDICA (016)"
+        varchar documento_de "TITULAR o REPRESENTANTE_LEGAL (016)"
     }
     DOCUMENTO {
         uuid id PK
@@ -288,13 +296,13 @@ No se dibujan las tablas sin relaciones: `comun.evento_pendiente`, `comun.ejecuc
 | `sesion`                 | Refresh tokens del personal.                                                 | `refresh_hash` (nunca el token en claro); `vence_maximo_en` (8 h), `ultima_actividad_en` (30 min), rotación con `refresh_anterior_hash`/`rotada_en`; `revocada_en` para cerrar sesión.                                                                              |
 | `codigo_otp`             | Códigos de un solo uso (RF06, RF16).                                         | Vence a los 5 min; `intentos` ≤ 5; `codigo_hash`, nunca el código en claro.                                                                                                                                                                                         |
 | `auditoria`              | Auditoría de seguridad: ingresos, gestión de usuarios y configuración (009). | Solo de agregar (disparadores impiden `UPDATE`, `DELETE` y `TRUNCATE`); `accion` con `CHECK` de 21 valores; actor y afectado por id (sin FK, el historial no se pierde); `origen_hmac` en lugar de la IP; `evento_origen_id` único para consumir los eventos de catálogo y feriados una sola vez. `intento_id` (010) vincula cada código enviado con el resultado de ese ingreso. |
-| `verificacion_identidad` | Resultado de validar DNI/RUC con el servicio externo + OTP del administrado. | `resultado_servicio`: `VALIDO`, `NO_VALIDO`, `NO_DISPONIBLE`; `confirmada_en` se llena al verificar el OTP; solo huellas HMAC (documento, RUC y, si actúa, el del representante, 004). El uso único del permiso lo garantiza `tramites.expediente.verificacion_id`. |
+| `verificacion_identidad` | Resultado de validar DNI/RUC con el servicio externo + OTP del administrado. | `resultado_servicio`: `VALIDO`, `NO_VALIDO`, `NO_DISPONIBLE`; `confirmada_en` se llena al verificar el OTP; solo huellas HMAC (documento, RUC y, si actúa, el del representante, 004). El uso único del permiso lo garantiza `tramites.expediente.verificacion_id`. Desde la 016 guarda el propósito del permiso (`PRESENTAR` con `codigo_receta`, o `SUBSANAR` con `numero_expediente`) y el `tipo_persona`; `ruc_hmac` es NULL si se verificó sin RUC. Las filas sin `proposito` son anteriores a la 016 y sus permisos se rechazan. |
 
 ### Esquema `catalogo` (Catálogo y Asistente de ruta)
 
 | Tabla                | Para qué sirve                                                                    | Columnas clave y reglas                                                                                                                                                                                                                                                                        |
 | -------------------- | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `receta`             | Un procedimiento del TUPA: las 9 licencias y los 3 trámites conectados (ADR-002). | `tasa` (0 = gratuito), `plazo_dias`, `tipo_plazo`, `calificacion`, `orden_itse`, `vigencia_meses` (NULL = indeterminada); `codigo_tupa` y `pagina_tupa` para trazar al TUPA.                                                                                                                   |
+| `receta`             | Un procedimiento del TUPA: las 9 licencias y los 3 trámites conectados (ADR-002). | `tasa` (0 = gratuito), `plazo_dias`, `tipo_plazo`, `calificacion`, `orden_itse`, `vigencia_meses` (NULL = indeterminada); `codigo_tupa` y `pagina_tupa` para trazar al TUPA. `exige_ruc` (016): si la persona natural debe dar RUC; `false` solo en la bodega (TUPA pág. 388). |
 | `requisito`          | Documentos que exige cada receta (RF04).                                          | `condicion`: `SIEMPRE`, `CON_REPRESENTANTE`, `GIRO_ESPECIAL`, `SIN_PLANOS_VIGENTES`; con eso el formulario dinámico decide qué pedir. `UNIQUE (codigo_receta, orden)` es diferible para reordenar en una transacción; el `id` se conserva al editar porque lo usarán los documentos de la 004. |
 | `cambio_receta`      | Registro inmutable de cada modificación de una receta (RF21, funcionalidad 003).  | Quién (`usuario_id`, sin FK, MD2), cuándo (`cambiado_en`) y qué (`cambios`: `{campo: {antes, despues}}`, nunca vacío). Se escribe en la misma transacción que el cambio; nunca se actualiza ni se borra.                                                                                       |
 | `pregunta_asistente` | Las preguntas del asistente (RF01).                                               | `opciones` en JSON; `NIVEL_RIESGO` incluye "No lo sé" (`NO_SE`), que ninguna regla usa.                                                                                                                                                                                                        |
@@ -304,7 +312,7 @@ No se dibujan las tablas sin relaciones: `comun.evento_pendiente`, `comun.ejecuc
 
 | Tabla                | Para qué sirve                                                                                                                                          | Columnas clave y reglas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `expediente`         | El trámite del administrado.                                                                                                                            | `numero` único (`EXP-AAAA-NNNNNN`, correlativo que no se reinicia, con `CHECK` de formato); `estado` con los 13 estados del ciclo de vida; DNI/RUC, celular, correo, dirección y representante cifrados; `documento_hmac`/`ruc_hmac` + `numero` permiten la consulta pública (RF03); `receta_al_presentar` guarda la receta con la que se presentó (004); `verificacion_id` con índice único parcial: un permiso de identidad, un expediente; `CHECK` de canal (en línea con verificación, mesa de partes con `registrado_por`); `version` para bloqueo optimista. |
+| `expediente`         | El trámite del administrado.                                                                                                                            | `numero` único (`EXP-AAAA-NNNNNN`, correlativo que no se reinicia, con `CHECK` de formato); `estado` con los 13 estados del ciclo de vida; DNI/RUC, celular, correo, dirección y representante cifrados; `documento_hmac`/`ruc_hmac` + `numero` permiten la consulta pública (RF03); `receta_al_presentar` guarda la receta con la que se presentó (004); `verificacion_id` con índice único parcial: un permiso de identidad, un expediente; `CHECK` de canal (en línea con verificación, mesa de partes con `registrado_por`); `version` para bloqueo optimista. Desde la 016: `tipo_persona` (`NATURAL` o `JURIDICA`) y `documento_de` (`REPRESENTANTE_LEGAL` si y solo si es persona jurídica); `ruc_cifrado`/`ruc_hmac` son NULL si se presentó sin RUC (la bodega, si la persona natural no lo tiene), y la persona jurídica siempre tiene RUC. |
 | `documento`          | Archivos adjuntos.                                                                                                                                      | Solo PDF, JPG o PNG de hasta 10 MB; el archivo vive en el almacén (`clave_almacen`, volumen compartido por las instancias hasta la 010) y se guarda su `sha256` y el orden del requisito al presentar.                                                                                                                                                                                                                                                                                                                                                             |
 | `documento_temporal` | Archivos subidos antes de presentar (004).                                                                                                              | Solo los usa quien los subió (`verificacion_id` o `usuario_id`, uno de los dos); se descartan a las 24 horas.                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `clave_idempotencia` | Evita expedientes duplicados (004).                                                                                                                     | `clave` = `Idempotency-Key`; con otra `huella_cuerpo` la misma clave se rechaza.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |

@@ -24,7 +24,7 @@ nunca se usa ni se imprime la clave de `infra/.env`.
 **Propósito**: el contrato y el modelo de datos documentado cambian antes que el código (principios
 II y III).
 
-- [ ] T001 Aplicar contracts/openapi-cambios.md en `docs/06-contrato-api/openapi.yaml`:
+- [X] T001 Aplicar contracts/openapi-cambios.md en `docs/06-contrato-api/openapi.yaml`:
   - `TipoPersona` (`enum: [NATURAL, JURIDICA]`);
   - `SolicitudVerificacionIdentidad` como `oneOf` con discriminador `proposito`
     (`VerificacionParaPresentar` con `codigoReceta` y `tipoPersona`, y `VerificacionParaSubsanar` con
@@ -38,10 +38,10 @@ II y III).
   - las respuestas 403 `permiso-no-valido` en `POST /expedientes`, `POST /documentos` y
     `.../subsanar`;
   - la descripción de `tokenIdentidad`, con `prp` y `ref`, y el 401 para un token sin ellos.
-- [ ] T002 Regenerar los tipos del contrato con `npm run generar -w packages/contracts`
+- [X] T002 Regenerar los tipos del contrato con `npm run generar -w packages/contracts`
   (`packages/contracts/src/generado/api.d.ts`) y comprobar `npm run typecheck`. Anotar qué archivos
   dejan de compilar: son los que tocan las fases siguientes.
-- [ ] T003 [P] Documentar el modelo en `docs/05-modelo-de-datos/esquema.sql`,
+- [X] T003 [P] Documentar el modelo en `docs/05-modelo-de-datos/esquema.sql`,
   `docs/05-modelo-de-datos/modelo-entidad-relacion.md` y `docs/05-modelo-de-datos/datos-semilla.sql`,
   según data-model.md:
   - `catalogo.receta.exige_ruc boolean not null default true`, en `false` solo para `codigo_tupa =
@@ -54,6 +54,18 @@ II y III).
     check in ('TITULAR','REPRESENTANTE_LEGAL')`, `ruc_cifrado` y `ruc_hmac` null, y los checks
     `ruc_hmac is not null or tipo_persona = 'NATURAL'` y `(tipo_persona = 'JURIDICA') = (documento_de
     = 'REPRESENTANTE_LEGAL')`.
+
+**Estado al cierre de la fase 1 (2026-12-01)**:
+
+- `npm run contrato` da válido, con las mismas 6 advertencias que antes.
+- **Contrato**:
+  - `SolicitudVerificacionIdentidad` es un `oneOf` por `proposito`, con los esquemas
+    `VerificacionParaPresentar` y `VerificacionParaSubsanar`;
+  - `DatosIdentidad`, con el RUC opcional, sirve para la identidad de la subsanación;
+  - `IdentidadSolicitud` (`DatosIdentidad` con `tipoPersona`) sirve para la identidad al presentar.
+- **Tipos regenerados**: dejan de compilar los mapeos de recetas del catálogo (falta `exigeRuc`),
+  `CamposIdentidad.tsx`, `MesaPartes.tsx`, `Solicitud.tsx` y los datos de prueba del portal. Se
+  arreglan en las fases 2 y 3.
 
 ---
 
