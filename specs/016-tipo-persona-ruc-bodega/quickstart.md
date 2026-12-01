@@ -69,5 +69,25 @@ En todos, `$API` es la URL de la API (`http://localhost:3000` en desarrollo).
    - en `/tramite/identidad?subsanar=EXP-…` no aparecen la licencia ni el tipo de persona;
    - Lighthouse en `/tramite/identidad`, en claro y en oscuro: accesibilidad 100.
 
+9. **Modo de demostración** (historia 7, SC-009). No hay acceso a RENIEC ni a SUNAT, así que para
+   demostrar con datos inventados se activa el modo de demostración:
+
+   ```powershell
+   $env:IDENTIFICACION_MODO = "demostracion"
+   docker compose -f infra/docker-compose.yml up -d api
+   docker compose -f infra/docker-compose.yml logs api | Select-String "modo de demostración"
+   ```
+
+   (o `IDENTIFICACION_MODO=demostracion` en `infra/.env`). El registro muestra "identificación en
+   modo de demostración: no se verifica con RENIEC ni SUNAT".
+   - la bodega con un DNI de 8 dígitos inventado, cualquier fecha de emisión válida y sin RUC:
+     responde 200;
+   - `JURIDICA` con un RUC 20 inventado y cualquier DNI de representante legal: responde 200;
+   - el DNI `40000099`: 422 "los datos no coinciden"; el DNI `49999999`: 503;
+   - las reglas de la 016 no cambian: `NATURAL` con un RUC 20, o sin RUC en la receta de riesgo bajo,
+     responde 422 en `ruc`.
+
+   Para volver a la tabla: `Remove-Item Env:IDENTIFICACION_MODO` y otra vez `up -d api`.
+
 **E2E**: `tests/e2e/` suma un recorrido de la bodega sin RUC, que presenta, se observa, se subsana y
 se consulta con el DNI.

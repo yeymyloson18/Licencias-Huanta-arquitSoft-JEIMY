@@ -185,6 +185,28 @@ actual (004, 005 y 009) y en la constitución 1.1.0.
   persona aunque tenga RUC. Los números nuevos se anotan en el quickstart de la 016 y en el de la 004.
 - **Motivo**: FR-014. Las pruebas usan el proveedor simulado.
 
+## R-11. Modo de demostración del servicio de identificación (historia 7)
+
+- **Decisión**: el simulado tiene un segundo modo, `IDENTIFICACION_MODO=demostracion`, que responde
+  `COINCIDE` a cualquier dato que ya pasó la validación de formato del dominio. Se mantienen dos
+  documentos reservados para mostrar los errores: `49999999` (`NO_DISPONIBLE`) y `40000099`
+  (`NO_COINCIDE`). Por defecto, en el código y en los dos compose, el modo es `tabla` (R-10). Se
+  permite en producción porque la defensa del Sprint 3 se hace en el servidor, y la API avisa en el
+  registro al arrancar.
+- **Motivo**: no hay acceso a RENIEC ni a SUNAT. La PIDE (Plataforma de Interoperabilidad del Estado)
+  solo atiende a entidades públicas, y este proyecto no tiene acceso a ella. Con la tabla, quien
+  prueba el sistema con sus propios datos ve siempre "los datos no coinciden" y no puede recorrer el
+  trámite hasta la licencia.
+- **Por qué es seguro cambiarlo después**: el modo es una opción del adaptador simulado en
+  infraestructura. El puerto `ServicioIdentificacion`, los casos de uso y el dominio no cambian.
+  Cuando se contrate el servicio real, su adaptador se conecta en el proveedor de
+  `SERVICIO_IDENTIFICACION` de `seguridad.module.ts` sin tocar el resto.
+- **Alternativas descartadas**:
+  - ampliar la tabla de personas ficticias: sigue sin servir para datos inventados en una demostración;
+  - un adaptador aparte: duplicaría los documentos reservados y el tiempo de espera del simulado.
+- **Riesgo**: en este modo cualquiera puede confirmar una identidad inventada. Por eso no es el valor
+  por defecto en ninguna parte y se activa a propósito, solo para demostrar.
+
 ## Escenarios de calidad afectados
 
 - **EQ-04 (seguridad)**:

@@ -92,6 +92,9 @@ const esquemaConfiguracion = z.object({
   ORIENTACION_TIEMPO_MAXIMO_MS: z.coerce.number().int().min(1000).max(60_000).default(15_000),
   ORIENTACION_LIMITE_PREGUNTAS: enteroPositivo(10),
   ORIENTACION_FORMATO_JSON: z.enum(['true', 'false']).default('true'),
+  // 016, historia 7 (research R-11): tabla de personas ficticias o modo de demostración. Se permite
+  // también en producción (la defensa del Sprint 3 es en el servidor); por defecto, la tabla.
+  IDENTIFICACION_MODO: z.enum(['tabla', 'demostracion']).default('tabla'),
 });
 
 // Valores ficticios de .env.example: prohibidos en producción (research.md §R-16 de la 002).
@@ -104,6 +107,8 @@ const VALORES_DE_EJEMPLO: Readonly<Record<string, string>> = {
 export type Entorno = 'development' | 'test' | 'production';
 export type ModoEnvioOtp = 'simulado' | 'buzon' | 'sms';
 export type ModoEnvioAvisos = 'simulado' | 'buzon';
+/** Servicio de identificación simulado (016, historia 7). */
+export type ModoIdentificacion = 'tabla' | 'demostracion';
 
 /** Proveedor del chat de orientación (012). `apiKey` es secreta: nunca se registra. */
 export interface ConfiguracionOrientacion {
@@ -161,6 +166,8 @@ export interface Configuracion {
   readonly docsApiContrato: string | null;
   /** Chat de orientación (012). */
   readonly orientacion: ConfiguracionOrientacion;
+  /** `demostracion` acepta cualquier identidad con formato válido, salvo los documentos reservados. */
+  readonly identificacionModo: ModoIdentificacion;
 }
 
 export class ErrorConfiguracion extends Error {
@@ -276,5 +283,6 @@ export const cargarConfiguracion = (
       limitePreguntas: datos.ORIENTACION_LIMITE_PREGUNTAS,
       formatoJson: datos.ORIENTACION_FORMATO_JSON === 'true',
     }),
+    identificacionModo: datos.IDENTIFICACION_MODO,
   };
 };

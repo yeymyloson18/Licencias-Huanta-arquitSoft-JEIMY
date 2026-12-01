@@ -17,7 +17,7 @@ import {
   EVENTOS_CONFIGURACION,
   manejadorConfiguracion,
 } from './infraestructura/manejadores-configuracion';
-import { Global, Module, type OnModuleInit } from '@nestjs/common';
+import { Global, Logger, Module, type OnModuleInit } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { CONFIGURACION, type Configuracion } from '../../compartido/infraestructura/configuracion';
 import { PrismaServicio } from '../../compartido/infraestructura/prisma.servicio';
@@ -191,7 +191,17 @@ import {
     },
     {
       provide: SERVICIO_IDENTIFICACION,
-      useFactory: (): ServicioIdentificacion => new ServicioIdentificacionSimulado(),
+      inject: [CONFIGURACION],
+      // 016, historia 7 (research R-11): el modo de demostración es una opción del simulado; el
+      // aviso no lleva datos personales.
+      useFactory: (configuracion: Configuracion): ServicioIdentificacion => {
+        if (configuracion.identificacionModo === 'demostracion') {
+          new Logger('Identificacion').warn(
+            'identificación en modo de demostración: no se verifica con RENIEC ni SUNAT',
+          );
+        }
+        return new ServicioIdentificacionSimulado(undefined, configuracion.identificacionModo);
+      },
     },
     {
       provide: REPOSITORIO_VERIFICACIONES,

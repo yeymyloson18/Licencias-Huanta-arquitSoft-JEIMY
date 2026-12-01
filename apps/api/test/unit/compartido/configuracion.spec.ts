@@ -188,6 +188,40 @@ describe('cargarConfiguracion', () => {
     );
   });
 
+  describe('IDENTIFICACION_MODO (016, historia 7)', () => {
+    it('vale "tabla" por defecto', () => {
+      expect(cargarConfiguracion(base).identificacionModo).toBe('tabla');
+    });
+
+    it('acepta "demostracion"', () => {
+      expect(
+        cargarConfiguracion({ ...base, IDENTIFICACION_MODO: 'demostracion' }).identificacionModo,
+      ).toBe('demostracion');
+    });
+
+    it('rechaza un valor desconocido nombrando la variable y no el valor', () => {
+      const mensaje = mensajeDe(() =>
+        cargarConfiguracion({ ...base, IDENTIFICACION_MODO: 'cualquiera-valido' }),
+      );
+
+      expect(mensaje).toContain('IDENTIFICACION_MODO');
+      expect(mensaje).not.toContain('cualquiera-valido');
+    });
+
+    it('se permite también en producción (no aparece entre las variables rechazadas)', () => {
+      const mensaje = mensajeDe(() =>
+        cargarConfiguracion({
+          ...base,
+          NODE_ENV: 'production',
+          ENVIO_OTP: 'sms',
+          IDENTIFICACION_MODO: 'demostracion',
+        }),
+      );
+
+      expect(mensaje).not.toContain('IDENTIFICACION_MODO');
+    });
+  });
+
   describe('en producción', () => {
     const produccion = { ...base, NODE_ENV: 'production', ENVIO_OTP: 'sms' };
 

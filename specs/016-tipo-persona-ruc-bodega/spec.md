@@ -207,6 +207,40 @@ cómo se aplica el tipo de persona.
 
 ---
 
+### Historia de usuario 7 - Modo de demostración del servicio de identificación (Prioridad: P2)
+
+Quien demuestra el sistema (por ejemplo, en la defensa del Sprint 3 en el servidor) puede activar un
+modo en el que el servicio de identificación simulado acepta cualquier dato que ya pasó la validación
+de formato, para tramitar con un DNI, un carné de extranjería o un RUC inventados sin conocer la tabla
+de personas ficticias. Dos documentos reservados siguen mostrando los errores.
+
+**Por qué esta prioridad**: no hay acceso a RENIEC ni a SUNAT (la PIDE es solo para entidades
+públicas); sin este modo, quien prueba con sus propios datos ve siempre "los datos no coinciden" y no
+puede recorrer el trámite hasta la licencia.
+
+**Prueba independiente**: con `IDENTIFICACION_MODO=demostracion`, verificar la identidad de la bodega
+con un DNI inventado sin RUC responde 200; con el documento `40000099`, "los datos no coinciden"; con
+`49999999`, "servicio no disponible". Sin la variable, el comportamiento es el de la tabla.
+
+**Escenarios de aceptación**:
+
+1. **Dado** el modo de demostración, **cuando** una persona natural verifica la bodega con un DNI de 8
+   dígitos inventado y una fecha de emisión válida, sin RUC, **entonces** la identidad coincide y
+   recibe el código.
+2. **Dado** el modo de demostración, **cuando** una persona jurídica verifica con un RUC 20 inventado y
+   cualquier documento de representante legal, **entonces** la identidad coincide.
+3. **Dado** el modo de demostración, **cuando** se usa el documento `40000099`, **entonces** responde
+   "los datos no coinciden"; con `49999999`, "servicio no disponible".
+4. **Dado** el modo de demostración, **cuando** una persona natural da un RUC 20, o no da RUC en una
+   licencia que lo exige, **entonces** se rechaza igual que en el modo de tabla (las reglas de la 016
+   no cambian).
+5. **Dado** que no se indica el modo, **cuando** arranca la API, **entonces** usa la tabla de personas
+   ficticias, como hoy.
+6. **Dado** el modo de demostración, **cuando** arranca la API, **entonces** el registro avisa
+   "identificación en modo de demostración: no se verifica con RENIEC ni SUNAT", sin datos personales.
+
+---
+
 ### Casos límite
 
 - **Licencia sin elegir**: para presentar no se puede verificar la identidad sin elegir una licencia
@@ -233,6 +267,10 @@ cómo se aplica el tipo de persona.
   según la receta.
 - **Datos personales**: al no haber RUC no se guarda ninguna huella de RUC; nada en los registros
   revela si la persona dio o no RUC más allá de lo necesario para la comprobación.
+- **Modo de demostración con un valor desconocido** (`IDENTIFICACION_MODO=otro`): la API no arranca y
+  el error nombra la variable, no su valor.
+- **Modo de demostración y documentos reservados**: `49999999` (no disponible) se comprueba antes que
+  `40000099` (no coincide); los dos valen para el titular y para el apoderado.
 
 ## Requisitos *(obligatorio)*
 
@@ -299,6 +337,21 @@ cómo se aplica el tipo de persona.
 - **FR-022**: La consulta pública MUST seguir funcionando con el número de expediente y el DNI o carné
   de extranjería del titular, también para los expedientes presentados sin RUC; con RUC sigue
   pudiendo consultarse también por el RUC.
+- **FR-023**: La configuración MUST tener la variable `IDENTIFICACION_MODO`, validada al arrancar, con
+  los valores `tabla` (por defecto, el comportamiento de la tabla de personas ficticias) y
+  `demostracion`. Cualquier otro valor MUST impedir el arranque nombrando la variable.
+- **FR-024**: En `demostracion`, el servicio de identificación simulado MUST responder "coincide" a
+  cualquier dato que ya pasó la validación de formato: cualquier DNI de 8 dígitos con fecha de
+  emisión, cualquier carné de extranjería, cualquier RUC con el prefijo que corresponde al tipo de
+  persona y, en la persona jurídica, cualquier RUC 20 con cualquier documento de representante legal.
+  Las reglas de FR-001 a FR-022 MUST NOT cambiar. Los documentos reservados MUST mantenerse:
+  `49999999` responde "no disponible" y `40000099`, "no coincide".
+- **FR-025**: El modo MUST ser una opción del adaptador simulado en infraestructura: el puerto del
+  servicio de identificación, los casos de uso y el dominio MUST NOT cambiar.
+- **FR-026**: Al arrancar en `demostracion`, la API MUST registrar el aviso "identificación en modo de
+  demostración: no se verifica con RENIEC ni SUNAT", sin datos personales. El modo se permite también
+  en producción (la defensa del Sprint 3 se hace en el servidor), pero el valor por defecto MUST ser
+  `tabla` en el código y en los dos compose.
 
 ### Entidades clave
 
@@ -339,6 +392,9 @@ cómo se aplica el tipo de persona.
   usando solo su DNI (o carné de extranjería), en el 100 % de las pruebas del recorrido.
 - **SC-008**: El 100 % de los intentos de usar un permiso de subsanación para otro expediente o para
   presentar, o un permiso de presentación para subsanar, se rechazan en el servidor.
+- **SC-009**: En el modo de demostración, un DNI inventado y una persona jurídica inventada coinciden,
+  `40000099` no coincide y `49999999` no está disponible, en el 100 % de las pruebas; sin la variable,
+  las pruebas actuales (incluido el E2E que espera "no coinciden") pasan sin cambios.
 
 ## Supuestos
 
@@ -362,3 +418,6 @@ cómo se aplica el tipo de persona.
   verificar su identidad; no se agrega código para tratarlos como verificados con RUC (duran 30
   minutos, así que el efecto se limita a quien estaba a mitad del trámite al desplegar).
 - Las pruebas usan el proveedor simulado.
+- **Modo de demostración (historia 7)**: existe porque no hay acceso a RENIEC ni a SUNAT; cuando se
+  contrate el servicio real, su adaptador reemplaza al simulado sin tocar el resto. El modo acepta
+  identidades inventadas, así que solo se activa a propósito para demostrar.

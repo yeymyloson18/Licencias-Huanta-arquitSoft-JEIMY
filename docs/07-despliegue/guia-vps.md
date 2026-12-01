@@ -177,6 +177,29 @@ El segundo comando muestra **una sola vez** la clave de cada usuario de demostra
 lugar seguro: no quedan en ningún archivo. Si ejecuta el comando de nuevo, no se duplica nada; con
 `--regenerar` se ponen claves nuevas.
 
+### Modo de demostración de la identificación (016, historia 7)
+
+No hay acceso a RENIEC ni a SUNAT, así que el servicio de identificación es simulado. Por defecto
+(`tabla`) solo reconoce las personas ficticias del quickstart de la 016. Para una demostración (por
+ejemplo, la defensa del Sprint 3) puede aceptar cualquier DNI, carné de extranjería o RUC con el
+formato correcto:
+
+```bash
+cd ~/licencias
+echo 'IDENTIFICACION_MODO=demostracion' >> .env
+docker compose up -d api-a api-b
+docker compose logs api-a | grep "modo de demostración"
+```
+
+- El registro debe mostrar "identificación en modo de demostración: no se verifica con RENIEC ni
+  SUNAT".
+- Siguen reservados el DNI `40000099` ("los datos no coinciden") y el `49999999` ("servicio no
+  disponible"), para mostrar los errores.
+- Las reglas del RUC no cambian: obligatorio u opcional según la licencia y el tipo de persona.
+- **En este modo cualquiera puede confirmar una identidad inventada.** Al terminar la demostración,
+  quite la línea de `.env` (o ponga `IDENTIFICACION_MODO=tabla`) y repita `docker compose up -d
+  api-a api-b`.
+
 ## 11. Respaldo diario (servidor)
 
 ```bash

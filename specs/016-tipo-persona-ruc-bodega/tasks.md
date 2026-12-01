@@ -575,6 +575,49 @@ código.
 
 ---
 
+## Fase 10: Historia 7 - Modo de demostración del servicio de identificación (P2)
+
+**Objetivo**: con `IDENTIFICACION_MODO=demostracion`, el simulado acepta cualquier identidad con el
+formato correcto, salvo los documentos reservados; por defecto (`tabla`) nada cambia.
+
+**Prueba independiente**: escenario 9 del quickstart.
+
+**Depende de**: fases 1 y 2 y la historia 1 (el simulado ya distingue tipo de persona). No depende de
+las historias 2 a 6.
+
+### Pruebas de la historia 7 (escribirlas primero y comprobar que fallan)
+
+- [X] T054 [P] [US7] En `apps/api/test/unit/modulos/seguridad/infraestructura/servicio-identificacion-simulado.spec.ts`,
+  modo de demostración: un DNI inventado sin RUC coincide; un CE inventado coincide; una persona
+  natural con un RUC 10 inventado coincide; una persona jurídica inventada (RUC 20 y documento
+  inventados) coincide; `40000099` no coincide (titular y apoderado); `49999999` no está disponible;
+  por defecto sigue siendo el modo de tabla (un DNI inventado no coincide).
+- [X] T055 [P] [US7] En `apps/api/test/unit/compartido/configuracion.spec.ts`: `IDENTIFICACION_MODO`
+  vale `tabla` por defecto, acepta `demostracion` (también en producción) y rechaza un valor
+  desconocido nombrando la variable y no el valor.
+
+### Implementación de la historia 7
+
+- [X] T056 [US7] `apps/api/src/compartido/infraestructura/configuracion.ts`: `IDENTIFICACION_MODO`
+  con zod (`tabla` | `demostracion`, por defecto `tabla`) y `identificacionModo` en `Configuracion`.
+- [X] T057 [US7] `apps/api/src/modulos/seguridad/infraestructura/servicio-identificacion-simulado.ts`:
+  el modo en el constructor, `DOCUMENTO_NO_COINCIDE = '40000099'` y la comparación de demostración.
+  El puerto no cambia.
+- [X] T058 [US7] `apps/api/src/modulos/seguridad/seguridad.module.ts`: el proveedor de
+  `SERVICIO_IDENTIFICACION` lee el modo de `CONFIGURACION` y, en demostración, registra el aviso sin
+  datos personales.
+- [X] T059 [P] [US7] `infra/docker-compose.yml` e `infra/produccion/docker-compose.yml`:
+  `IDENTIFICACION_MODO: ${IDENTIFICACION_MODO:-tabla}`.
+- [X] T060 [P] [US7] Documentación: escenario 9 del quickstart de la 016, sección en
+  `docs/07-despliegue/guia-vps.md` (cómo activarlo) y research R-11 (por qué existe).
+- [X] T061 [US7] Correr `npm test -w apps/api`, `npm run lint`, `npm run typecheck` y
+  `npm run formato`. **Resultado (2026-12-01)**: lint, typecheck y formato en verde; unitarias 137
+  archivos y 1533 de 1533 pruebas; integración (PostgreSQL temporal en 5433 y Redis temporal en 6380)
+  67 de 68 archivos y 756 de 758 pruebas. Los 2 fallos son los previstos de `subsanacion.e2e-spec.ts`
+  hasta T038 y T040 (historia 4), anotados al cierre de la historia 1; no los causa la historia 7.
+
+---
+
 ## Dependencias y orden
 
 ### Entre fases

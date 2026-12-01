@@ -192,3 +192,27 @@ Sin violaciones de la constitución que justificar.
   empresa (razón social).
 - **La consulta**: funciona con el RUC o con el DNI del representante legal.
 - **El apoderado**: el bloque `representante` sigue siendo el apoderado opcional.
+
+## Historia 7: modo de demostración del servicio de identificación (P2)
+
+Agregada después de la historia 1 (`docs/sdd/016-modo-demostracion.md`). No hay acceso a RENIEC ni a
+SUNAT (la PIDE es solo para entidades públicas), así que en una demostración nadie puede tramitar con
+sus propios datos. Ver research **R-11**.
+
+- **Configuración**: `IDENTIFICACION_MODO` en `compartido/infraestructura/configuracion.ts`, validada
+  con zod: `tabla` (por defecto) o `demostracion`. Un valor desconocido no deja arrancar y el error
+  nombra la variable. Se permite en producción (la defensa del Sprint 3 es en el servidor).
+- **Adaptador**: `ServicioIdentificacionSimulado` recibe el modo en el constructor. En `tabla` no
+  cambia nada. En `demostracion` responde `COINCIDE` a cualquier dato con el formato correcto (DNI
+  con fecha de emisión, CE, RUC con el prefijo del tipo de persona) salvo los reservados `49999999`
+  (`NO_DISPONIBLE`) y `40000099` (`NO_COINCIDE`). El puerto `ServicioIdentificacion`, los casos de
+  uso y el dominio no cambian: el RUC sigue siendo obligatorio u opcional según la receta y el tipo
+  de persona, y el permiso sigue atado a la licencia.
+- **Aviso al arrancar**: el proveedor de `SERVICIO_IDENTIFICACION` en `seguridad.module.ts` registra
+  "identificación en modo de demostración: no se verifica con RENIEC ni SUNAT", sin datos personales.
+- **Compose**: `IDENTIFICACION_MODO: ${IDENTIFICACION_MODO:-tabla}` en `infra/docker-compose.yml` e
+  `infra/produccion/docker-compose.yml`. El valor por defecto no cambia, para que el CI y el E2E que
+  esperan "no coinciden" sigan pasando.
+- **Pruebas**: unitarias del simulado en modo de demostración y de la configuración.
+- **Documentación**: quickstart de la 016 y `docs/07-despliegue/guia-vps.md` (cómo activarlo),
+  research R-11 (por qué existe).
