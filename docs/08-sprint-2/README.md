@@ -83,6 +83,7 @@ GitHub Actions y dejan sus resultados como archivos descargables (artefactos).
 | 011 Mi perfil e inicio por rol | HU15 ampliada | Cada rol llega a su pantalla al ingresar, Mi perfil con sus propios datos y cambio de clave voluntario |
 | 012 Chat de orientación | HU01 y HU03 ampliadas | "Pregúntanos" responde preguntas libres sobre licencias solo con el catálogo y la guía, sin datos personales hacia el proveedor de IA (ADR-011) |
 | 013 Diseño con CoreUI | — (criterio 7) | Área del personal con menú lateral por rol, portal ligero del ciudadano, tableros con indicadores y modo claro u oscuro, sin cambiar rutas, sesión ni API (ADR-012) |
+| 016 Tipo de persona y RUC opcional en la bodega | HU02 y HU05 ampliadas, HU14 | Persona natural o jurídica al presentar; la bodega sin RUC (TUPA pág. 388); el permiso solo sirve para lo que se pidió; subsanar y consultar sin RUC; "exige RUC" en el catálogo; modo de demostración del servicio de identificación |
 
 ## 5. Pruebas y cobertura
 
@@ -321,3 +322,37 @@ salieron:
 
 Detalle: [`evidencias/rendimiento-015/despues.md`](evidencias/rendimiento-015/despues.md),
 [`antes.md`](evidencias/rendimiento-015/antes.md) e [`ideas.md`](evidencias/rendimiento-015/ideas.md).
+
+## 11. Mejora posterior al cierre: tipo de persona y RUC opcional en la bodega (016)
+
+La funcionalidad 016 ([`specs/016-tipo-persona-ruc-bodega/`](../../specs/016-tipo-persona-ruc-bodega/))
+corrige tres problemas de la identidad del administrado:
+
+- **La bodega sin RUC**: el TUPA 2024 (pág. 388) no pide RUC para la licencia provisional para
+  bodegas. Ahora cada receta del catálogo dice si exige RUC (`exigeRuc`), y solo la bodega no lo
+  exige. El administrador lo cambia con la casilla "Exige RUC".
+- **El tipo de persona**: al presentar se elige persona natural o jurídica. La jurídica da su RUC 20,
+  el DNI o carné de extranjería de su representante legal (pág. 368) y su razón social, que es la
+  titular que se muestra. La natural da un RUC 10, 15 o 17 solo si la licencia lo exige.
+- **El permiso con propósito**: el permiso de 30 minutos recuerda si es para presentar una licencia
+  o para subsanar un expediente. Uno obtenido sin RUC no sirve para una licencia que exige RUC, y el
+  de subsanar solo sirve para ese expediente (403 `permiso-no-valido` o el mismo 403 que otra
+  persona, sin revelar nada).
+
+También se puede **subsanar y consultar sin RUC**, con el DNI o el carné de extranjería, y la API
+tiene un **modo de demostración** del servicio de identificación (`IDENTIFICACION_MODO=demostracion`)
+para defender el sistema con datos inventados, porque no hay acceso a RENIEC ni a SUNAT. Por omisión
+sigue en `tabla`.
+
+Resultados del cierre (2026-12-01), tal como salieron:
+
+| Prueba | Resultado |
+| --- | --- |
+| Unitarias de la API | **1,574** en 139 archivos, en verde |
+| Integración de la API (PostgreSQL y Redis temporales) | **789** en 70 archivos, en verde |
+| Portal | **734** en 63 archivos, en verde |
+| E2E (Playwright, celular y escritorio) | Rutas A y B y la bodega sin RUC (presentar, observar, subsanar sin RUC y consultar con el DNI), más la persona jurídica, en verde. El chat de orientación falla en local solo porque `infra/.env` tiene la clave del proveedor de IA; esa prueba se corre sin la clave |
+| Lighthouse de `/tramite/identidad` | Accesibilidad **100** en claro y en oscuro, también con la persona jurídica elegida ([`evidencias/lighthouse-identidad-016.md`](evidencias/lighthouse-identidad-016.md)) |
+| Cobertura de dominio y aplicación | Líneas 99.4 % y 99.6 %; ramas 98.5 % y 95.3 % (umbral 80 %) |
+| Contrato, regla de dependencia, formato, lint y tipos | En verde |
+

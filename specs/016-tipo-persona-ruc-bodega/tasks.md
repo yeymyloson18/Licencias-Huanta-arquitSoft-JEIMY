@@ -673,10 +673,10 @@ código.
 
 ## Fase 9: Cierre y transversales
 
-- [ ] T049 Ajustar los recorridos E2E actuales con el tipo de persona: `tests/e2e/apoyo/recorridos.ts`
+- [X] T049 Ajustar los recorridos E2E actuales con el tipo de persona: `tests/e2e/apoyo/recorridos.ts`
   (`tipoPersona: 'NATURAL'` para `40000001`), `tests/e2e/ruta-a.spec.ts` y `ruta-b.spec.ts`.
   SC-005: lo que hoy funciona con RUC sigue igual.
-- [ ] T050 E2E nuevo, `tests/e2e/bodega-sin-ruc.spec.ts`:
+- [X] T050 E2E nuevo, `tests/e2e/bodega-sin-ruc.spec.ts`:
   - la bodega sin RUC con el DNI `40000003` se presenta;
   - un evaluador la observa;
   - se subsana desde el enlace sin RUC;
@@ -687,10 +687,10 @@ código.
 
   Más un caso de persona jurídica en el portal: la etiqueta "DNI o carné de extranjería del
   representante legal" está visible, y `40000001` con `20600000001` muestra el error genérico.
-- [ ] T051 Lighthouse de `/tramite/identidad` en claro y en oscuro: accesibilidad 100 (SC-006),
+- [X] T051 Lighthouse de `/tramite/identidad` en claro y en oscuro: accesibilidad 100 (SC-006),
   anotado en `docs/08-sprint-2/evidencias/` según el informe del sprint. Usar el compose aislado de la
   015 si la memoria no alcanza.
-- [ ] T052 Puertas:
+- [X] T052 Puertas:
   - `npm run formato`, `npm run lint` y `npm run typecheck`;
   - `npm test -w apps/web`;
   - `npm run cobertura` (80 % en dominio y aplicación);
@@ -698,8 +698,42 @@ código.
   - la validación del contrato.
 
   Anotar los resultados reales en este archivo.
-- [ ] T053 Correr el quickstart de la 016 completo y anotar el resultado. Actualizar
+- [X] T053 Correr el quickstart de la 016 completo y anotar el resultado. Actualizar
   `docs/08-sprint-2/README.md` con una subsección de la 016 y el README, si describe la identidad.
+
+**Estado del cierre (2026-12-01)**, con resultados reales:
+
+- **Antes de las E2E y Lighthouse**: `infra/.env` tenía `IDENTIFICACION_MODO=demostracion`. Se
+  comentó solo esa línea, se reconstruyeron la API y el portal (`up -d --build api web`) y se
+  comprobó que la API quedó en `tabla`, sin el aviso de demostración. Al terminar, el archivo se
+  restauró desde un respaldo exacto (idéntico byte por byte) y la API volvió a `demostracion`, con su
+  aviso en el registro. El respaldo, que tiene claves, se borró.
+- **T049 y T050 (E2E, Playwright, celular y escritorio)**: rutas A y B, 4 de 4 (SC-005: lo que
+  funcionaba con RUC sigue igual). `bodega-sin-ruc.spec.ts`, 4 de 4 tras corregir un selector
+  ambiguo de la propia prueba: presenta con `40000003` sin RUC, el evaluador la observa, se subsana
+  desde el enlace de la consulta sin RUC ni tipo de persona y se consulta con el DNI. SC-001: las
+  mismas pantallas que la ruta A (paso 1, paso 2, solicitud y comprobante), sin ninguna extra. La
+  persona jurídica muestra la etiqueta del representante legal y `40000001` con `20600000001` da el
+  error genérico. Suite completa: 49 aprobadas, 27 omitidas a propósito (24 capturas, que solo corren
+  con `CAPTURAS=…`, y 3 de diseño propias de un solo tamaño) y 4 fallidas: las 2 de la bodega
+  (corregidas, 4 de 4 al repetir) y las 2 del chat de orientación, que exige correr **sin** la clave
+  del proveedor de IA, y `infra/.env` la tiene. No es de la 016 y no se tocó la clave. Una primera
+  corrida falló entera porque faltaba el `ffmpeg` de Playwright (`npx playwright install ffmpeg`).
+- **T051 (Lighthouse 12.8.2)**: `/tramite/identidad?licencia=LIC-09`, accesibilidad **100** en claro
+  y en oscuro, en la carga y con la persona jurídica elegida
+  (`docs/08-sprint-2/evidencias/lighthouse-identidad-016.md`). SC-006 se cumple.
+- **T052 (puertas)**: formato, lint y tipos (E2E incluido) en verde; portal, 734 pruebas en verde;
+  cobertura de dominio 99.4 % de líneas y 98.5 % de ramas, y de aplicación 99.6 % y 95.3 %, sin
+  ningún archivo bajo el 80 %; regla de dependencia sin violaciones (388 módulos); contrato válido
+  (`redocly lint`, con 6 avisos). API: 1574 unitarias e integración 789 de 789, del cierre de la
+  historia 5 (después solo cambiaron documentación y E2E).
+- **T053 (quickstart)**: contra el compose de desarrollo, los escenarios 1, 2 y 3 en modo `tabla`
+  (8 de 8 respuestas esperadas: la bodega sin RUC verifica; las 4 combinaciones no válidas dan 422;
+  la persona jurídica válida, 200; el permiso sin RUC con la de riesgo bajo, 403
+  `permiso-no-valido`) y el 9 en modo `demostracion` (3 de 3: un DNI inventado, 200; `40000099`,
+  422; `49999999`, 503). Los escenarios 4 y 5 los cubre el E2E de la bodega; el 6 y el 7, la
+  integración (`identidad-administrado` y `catalogo-admin`); el 8, el E2E y Lighthouse. Se
+  actualizaron el informe del Sprint 2 (sección 11) y el README (identidad y personas ficticias).
 
 ---
 
