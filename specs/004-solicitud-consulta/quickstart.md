@@ -19,8 +19,16 @@ proyecto sobre el puerto 5432).
 | Titular de prueba 1 | DNI | `40000001` | `2020-01-15` | `10400000011` | `COINCIDE` |
 | Representante de prueba | DNI | `40000002` | `2019-05-10` | — | `COINCIDE` (como representante) |
 | Titular extranjero de prueba | CE | `000123456` | — | `15000123456` | `COINCIDE` |
+| Bodeguera sin RUC (016) | DNI | `40000003` | `2021-03-20` | — (persona natural) | `COINCIDE` |
+| Extranjero sin RUC (016) | CE | `000654321` | — | — (persona natural) | `COINCIDE` |
+| Representante legal de la empresa ficticia (016) | DNI | `40000004` | `2018-07-01` | `20600000001` (persona jurídica) | `COINCIDE` |
+| No es representante legal de esa empresa (016) | DNI | `40000001` | `2020-01-15` | `20600000001` (persona jurídica) | `NO_COINCIDE` |
 | Servicio caído | DNI | `49999999` | cualquiera | cualquiera | `NO_DISPONIBLE` |
 | Cualquier otro dato | — | — | — | — | `NO_COINCIDE` |
+
+Desde la 016 la verificación lleva el tipo de persona y el propósito, y el RUC depende de la receta.
+Los escenarios y el modo de demostración están en
+[el quickstart de la 016](../016-tipo-persona-ruc-bodega/quickstart.md).
 
 El código al celular se lee en Redis del clon (`dev:otp:*`, envío simulado de la 002). Usa un celular
 ficticio como `987000001`.

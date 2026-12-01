@@ -45,7 +45,7 @@ En todas las licencias con ITSE, el certificado ITSE se renueva cada 2 años.
 |---|---|---|
 | ITSE posterior | 1, 2 y 6 | 1) Solicitud con declaración jurada (RUC y DNI o carné de extranjería; del representante legal si es persona jurídica). 2) Declaración jurada de vigencia de poder (SUNARP) o carta poder si actúa un representante. 3) Declaración jurada de condiciones de seguridad. 4) Requisitos especiales según el caso (salud, autorización sectorial, patrimonio cultural). |
 | ITSE previa | 3, 4, 5, 7 y 8 | Los requisitos 1 y 2 anteriores, más: croquis de ubicación; plano de arquitectura y cálculo de aforo; plano de tableros eléctricos, diagramas unifilares y cuadro de cargas; certificado de puesta a tierra; plan de seguridad; protocolos de los equipos contra incendio; y los requisitos especiales. Los planos no se exigen si se presentaron en los últimos 5 años y la edificación no cambió. |
-| Bodega | 9 | 1) Solicitud de licencia provisional con declaración jurada. 2) Declaración jurada de condiciones de seguridad de la bodega. Solo para bodegas de hasta 50 m², de riesgo bajo, en el primer o segundo piso de una vivienda con acceso directo a la calle, y con conformidad de zonificación. |
+| Bodega | 9 | 1) Solicitud de licencia provisional con declaración jurada. 2) Declaración jurada de condiciones de seguridad de la bodega. Solo para bodegas de hasta 50 m², de riesgo bajo, en el primer o segundo piso de una vivienda con acceso directo a la calle, y con conformidad de zonificación. **RUC: no lo exige** (pág. 388; decisión de la 016). |
 
 ## Fichas de los trámites conectados (RF15)
 
@@ -67,10 +67,24 @@ pendientes de confirmar con la Municipalidad:
 | N.° | Lo que dice el TUPA | Lo que decía el diseño | Estado |
 |---|---|---|---|
 | D1 | "La municipalidad, **previa presentación** de la solicitud, determina el nivel de riesgo en función a la matriz de riesgo". El plazo corre desde la presentación. El duplicado pide la constancia de pago **al presentar**. | El riesgo se confirma después de presentar y la esquela se genera después; el pago ocurre en medio del trámite. | ⏳ Pendiente: confirmar con la Municipalidad si el pago se hace **antes de presentar**. Si es así, la esquela se generaría al determinar el riesgo, antes de presentar, y la duda sobre los días de espera del pago desaparecería. |
-| D2 | Se identifica con **RUC y DNI o carné de extranjería**, también para personas naturales; con representante, carta poder o poder inscrito en SUNARP. | DNI con fecha de emisión, o RUC con el DNI del representante legal. | ✅ Aplicado (04/11/2026): RF06, actores, ADR-007, diseño interno y C4 nivel 1. «DNI/RUC» incluye el carné de extranjería. |
+| D2 | Se identifica con **RUC y DNI o carné de extranjería**, también para personas naturales; con representante, carta poder o poder inscrito en SUNARP. La licencia provisional para bodegas (pág. 388) **no pide RUC**. | DNI con fecha de emisión, o RUC con el DNI del representante legal. | ✅ Aplicado (04/11/2026): RF06, actores, ADR-007, diseño interno y C4 nivel 1. «DNI/RUC» incluye el carné de extranjería. ✅ **Precisado por la 016 (01/12/2026)**: el RUC lo exige cada receta (dato `exigeRuc`); la bodega no lo exige. Ver "Decisiones de la 016". |
 | D3 | Ruta B: verificación de requisitos e ITSE con certificado en **máximo 7 días hábiles**, y licencia en **1 día hábil**. | El reparto de los 8 días figura como "por validar". | ✅ Aplicado (04/11/2026): arquitectura inicial, plazo de la ruta B. |
 | D4 | Bodega: la licencia definitiva se emite **dentro de 10 días calendario** después de vencer la provisional; requiere conformidad de zonificación. | Definitiva a los 12 meses, sin el plazo de 10 días ni la zonificación. | ✅ Aplicado (04/11/2026): arquitectura inicial (rutas) y diseño interno (ruta C). |
 | D5 | El duplicado es un **servicio prestado en exclusividad**, con plazo de 3 días hábiles, y se presenta en Atención al Ciudadano. | Se trata como un trámite conectado más. | ⏳ Pendiente: confirmar si sigue el mismo camino que los otros trámites conectados. |
+
+## Decisiones de la 016 (tipo de persona y RUC opcional en la bodega)
+
+Funcionalidad `specs/016-tipo-persona-ruc-bodega/`, del 01/12/2026. Precisan la diferencia D2.
+
+| Decisión | Fuente | Cómo se aplica |
+|---|---|---|
+| **La licencia provisional para bodegas no exige RUC.** Las otras ocho licencias y los trámites conectados sí. | TUPA 2024, pág. 388: la bodega pide solo la solicitud con declaración jurada y la declaración de condiciones de seguridad. | Dato **`exigeRuc`** de cada receta del catálogo (`false` solo en LIC-09). El administrador lo cambia con la edición de recetas y el cambio queda en su registro. Ninguna parte del sistema decide por el código o el nombre de la licencia. |
+| **La persona jurídica se identifica con su RUC 20 y el DNI o carné de extranjería de su representante legal**, y el servicio de identificación comprueba que es representante legal de ese RUC. La razón social es obligatoria y es la titular que se muestra. | TUPA 2024, pág. 368: "del representante legal si es persona jurídica". | El expediente guarda que el documento es del representante legal (`documento_de`). La licencia y el QR muestran la razón social. |
+| **El tipo de persona**: natural o jurídica, elegido al presentar. La persona natural da un RUC 10, 15 o 17 solo si la receta lo exige; la jurídica siempre da un RUC 20. Si el RUC no corresponde al tipo, se rechaza señalando el campo, antes de consultar el servicio. | Ídem. | Verificación en línea, presentación y mesa de partes. Al subsanar, el tipo de persona y si se exige RUC salen del expediente (la receta guardada al presentar), no de la receta vigente. |
+| **El permiso de identidad sirve solo para lo que se pidió.** Recuerda el propósito (presentar o subsanar), la licencia o el expediente, el tipo de persona y si se verificó con RUC. | Decisión de diseño (FR-010 y FR-021), para que el RUC opcional de la bodega no abra un atajo. | Un permiso sin RUC no sirve para presentar una licencia que, vigente, exige RUC (403 `permiso-no-valido`). El de subsanar sirve solo para ese expediente. Los permisos anteriores a la 016 se rechazan con 401. |
+
+**Sin RUC no se guarda ninguna huella de RUC.** La consulta pública sigue funcionando con el número de expediente y el DNI
+o carné de extranjería del titular.
 
 ## Registro de dudas
 

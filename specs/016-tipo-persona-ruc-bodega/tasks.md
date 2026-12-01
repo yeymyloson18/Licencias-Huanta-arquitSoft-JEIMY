@@ -642,7 +642,7 @@ código.
 
 **Objetivo**: la decisión y su fuente quedan en la documentación.
 
-- [ ] T046 [P] [US6] En `docs/01-analisis-de-sistema/09-validacion-del-tupa.md`, sección "Decisiones
+- [X] T046 [P] [US6] En `docs/01-analisis-de-sistema/09-validacion-del-tupa.md`, sección "Decisiones
   de la 016":
   - la bodega no exige RUC (pág. 388), como dato `exigeRuc` de la receta;
   - la persona jurídica se identifica con el RUC 20 y el DNI o CE del representante legal
@@ -651,11 +651,23 @@ código.
   - el permiso por propósito.
 
   Actualizar el estado de D2 y agregar en la ficha de requisitos de la bodega "RUC: no lo exige".
-- [ ] T047 [P] [US6] Actualizar RF06 en `docs/01-analisis-de-sistema/03-requisitos-funcionales.md` y
+- [X] T047 [P] [US6] Actualizar RF06 en `docs/01-analisis-de-sistema/03-requisitos-funcionales.md` y
   la nota de identidad del ADR-007 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`:
   el tipo de persona, el RUC según la receta y el permiso por propósito.
-- [ ] T048 [P] [US6] Sumar las personas ficticias nuevas, incluida la que no es representante legal,
+- [X] T048 [P] [US6] Sumar las personas ficticias nuevas, incluida la que no es representante legal,
   a la tabla de `specs/004-solicitud-consulta/quickstart.md`, con un enlace al quickstart de la 016.
+
+**Estado al cierre de la historia 6 (2026-12-01)**: solo documentación, sin cambios de código.
+
+- **T046**: sección "Decisiones de la 016" en la validación del TUPA (la bodega sin RUC, pág. 388; la
+  persona jurídica con el representante legal, pág. 368; el tipo de persona; el permiso por
+  propósito); D2 queda "precisado por la 016", y la ficha de la bodega dice "RUC: no lo exige".
+- **T047**: RF06 y la nota de identidad del ADR-007 describen el tipo de persona, el RUC según la
+  receta y el permiso por propósito.
+- **T048**: las cuatro personas ficticias de la 016 en la tabla del quickstart de la 004, con el
+  enlace al de la 016.
+- **Puertas**: formato y lint en verde. La integración completa (70 de 70 archivos y 789 de 789) y
+  las unitarias se corrieron al cierre de la historia 5; esta historia no cambia código.
 
 ---
 
