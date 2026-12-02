@@ -1,33 +1,53 @@
+import { CIcon } from '@coreui/icons-react';
 import { Link } from 'react-router';
 import type { RecetaResumen } from '../servicios/clienteApi';
+import { iconoLicenciaGenerica, iconoReloj } from './diseno/iconos';
 import { formatearPlazo, formatearTasa } from './formato';
+import { textoDe } from './licencias-textos';
 
 interface Propiedades {
   readonly licencia: RecetaResumen;
 }
 
 /**
- * Una licencia del catálogo: nombre, tasa y plazo (todo viene del backend, FR-016). El nombre
- * enlaza a su ficha (historia 2 de la 003); la tarjeta sigue siendo un elemento de la lista.
+ * Una licencia del catálogo con el aspecto de la maqueta (018, FR-009; contracts/portal-018.md):
+ * ícono, título corto, descripción, la tasa en una etiqueta ("Gratis" en verde si es gratuita; el
+ * monto en ámbar si no) y el plazo. La tasa y el plazo vienen siempre del backend (FR-016 de la 003);
+ * el título corto, la descripción y el ícono son los textos fijos de la maqueta (R-06). El nombre
+ * accesible del enlace incluye el nombre completo del catálogo. Toda la tarjeta se puede pulsar.
  */
 export function TarjetaLicencia({ licencia }: Propiedades) {
+  const texto = textoDe(licencia.codigo);
+  const gratis = Number(licencia.tasa) === 0;
+
   return (
-    <li className="tarjeta">
-      <h2 className="tarjeta__nombre">
-        <Link to={`/licencias/${encodeURIComponent(licencia.codigo)}`} className="tarjeta__enlace">
-          {licencia.nombre}
+    <li className="tarjeta-licencia">
+      <CIcon
+        icon={texto?.icono ?? iconoLicenciaGenerica}
+        className="tarjeta-licencia__icono"
+        aria-hidden="true"
+      />
+      <h2 className="tarjeta-licencia__titulo">
+        <Link
+          to={`/licencias/${encodeURIComponent(licencia.codigo)}`}
+          className="tarjeta-licencia__enlace enlace-estirado"
+        >
+          {texto?.titulo ?? licencia.nombre}
+          {texto !== null && <span className="visually-hidden"> ({licencia.nombre})</span>}
         </Link>
       </h2>
-      <dl className="tarjeta__datos">
-        <div className="tarjeta__dato">
-          <dt>Tasa</dt>
-          <dd>{formatearTasa(licencia.tasa)}</dd>
-        </div>
-        <div className="tarjeta__dato">
-          <dt>Plazo</dt>
-          <dd>{formatearPlazo(licencia.plazoDias)}</dd>
-        </div>
-      </dl>
+      {texto !== null && <p className="tarjeta-licencia__descripcion">{texto.descripcion}</p>}
+      <p className="tarjeta-licencia__datos">
+        <span className={`etiqueta-tasa etiqueta-tasa--${gratis ? 'gratis' : 'ambar'}`}>
+          <span className="visually-hidden">Tasa: </span>
+          <span>{gratis ? 'Gratis' : formatearTasa(licencia.tasa)}</span>
+        </span>
+        <span className="tarjeta-licencia__plazo">
+          <CIcon icon={iconoReloj} className="tarjeta-licencia__reloj" aria-hidden="true" />
+          <span className="visually-hidden">Plazo: </span>
+          <span>{formatearPlazo(licencia.plazoDias)}</span>
+        </span>
+      </p>
     </li>
   );
 }

@@ -149,15 +149,15 @@ esmeralda sin otros cambios.
 
 **Propósito**: la cabecera, el pie y el marco del área del personal aparecen en todas las pantallas.
 
-- [ ] T009 [P] Prueba `apps/web/src/componentes/diseno/iniciales.test.ts`, según data-model.md:
+- [X] T009 [P] Prueba `apps/web/src/componentes/diseno/iniciales.test.ts`, según data-model.md:
   - "Ana Quispe" da "AQ";
   - "Ana" da "A";
   - "  ana   maría quispe " da "AM";
   - "Ñusta Álvarez" da "ÑÁ";
   - "" da "?".
-- [ ] T010 [P] Implementar `apps/web/src/componentes/diseno/iniciales.ts`: la primera letra de las dos
+- [X] T010 [P] Implementar `apps/web/src/componentes/diseno/iniciales.ts`: la primera letra de las dos
   primeras palabras, en mayúsculas; una sola si hay una palabra; "?" si está vacío.
-- [ ] T011 [P] Ampliar `apps/web/src/componentes/diseno/DisenoPublico.test.tsx` (primero, que falle):
+- [X] T011 [P] Ampliar `apps/web/src/componentes/diseno/DisenoPublico.test.tsx` (primero, que falle):
   - **Escudo**: `alt="Escudo de la Municipalidad Provincial de Huanta"`, con `width` y `height`.
   - **Enlace a la portada**: su nombre accesible incluye "Municipalidad Provincial de Huanta", con
     los textos "MUNICIPALIDAD PROVINCIAL DE" y "HUANTA".
@@ -168,10 +168,10 @@ esmeralda sin otros cambios.
     - con sesión, "Ir a mi trabajo";
     - en `/ingresar`, ninguno de los dos.
   - **Pie**: "Huanta, Ayacucho · Lun a vie, 8:00 a 16:30" y "TUPA 2024 · Proyecto académico – UNSCH".
-- [ ] T012 Cambiar `apps/web/src/componentes/diseno/pie.ts` a las dos líneas del pie (FR-007).
+- [X] T012 Cambiar `apps/web/src/componentes/diseno/pie.ts` a las dos líneas del pie (FR-007).
   Actualizar las pruebas que esperaban el texto anterior: `DisenoPersonal.test.tsx` y
   `ChatOrientacion.test.tsx` si lo usan.
-- [ ] T013 Rediseñar `apps/web/src/componentes/diseno/DisenoPublico.tsx` según
+- [X] T013 Rediseñar `apps/web/src/componentes/diseno/DisenoPublico.tsx` según
   contracts/portal-018.md (FR-005 y FR-006).
   - **Escudo**: el de `assets/018/escudo-huanta.webp`, importado, con `width` y `height` y 64 px de
     alto (48 px en el celular).
@@ -183,7 +183,7 @@ esmeralda sin otros cambios.
   - **Pie**: el esmeralda oscuro con el ícono de ubicación.
   - **Estilos**: en `apps/web/src/estilos/_disenos.scss`, con la línea inferior `#2FA58C` y "HUANTA"
     siempre como texto grande (24 px o más, o 19 px o más en negrita).
-- [ ] T014 [P] Ampliar `apps/web/src/componentes/diseno/DisenoPersonal.test.tsx` (primero, que falle):
+- [X] T014 [P] Ampliar `apps/web/src/componentes/diseno/DisenoPersonal.test.tsx` (primero, que falle):
   - **Marca**: el escudo con "HUANTA" en el menú.
   - **Sin** el botón "Acceso del personal" en la barra del personal (FR-005).
   - **Nombre largo**: un `nombreCompleto` de 60 caracteres no desborda el bloque del usuario (se corta
@@ -192,11 +192,11 @@ esmeralda sin otros cambios.
     `nombreCompleto`.
   - **Opción activa**: lleva `aria-current="page"` y la clase resaltada.
   - **Pie**: el nuevo.
-- [ ] T015 Implementar en `apps/web/src/componentes/diseno/DisenoPersonal.tsx` lo de T014 (research
+- [X] T015 Implementar en `apps/web/src/componentes/diseno/DisenoPersonal.tsx` lo de T014 (research
   R-15). Los estilos van en `apps/web/src/estilos/tema-personal.scss`: el círculo `#e2f4ef` con
   `#17866f` y la opción activa con fondo `#e6f6f7`, con sus fichas oscuras. No cambian las opciones
   por rol, el menú del celular ni el desplegable.
-- [ ] T016 Prueba E2E nueva `tests/e2e/rediseno.spec.ts`, en celular (360×740) y escritorio y en claro
+- [X] T016 Prueba E2E nueva `tests/e2e/rediseno.spec.ts`, en celular (360×740) y escritorio y en claro
   y oscuro:
   - **(a) Sin desborde** (`document.documentElement.scrollWidth <= clientWidth`) en **todas** las
     direcciones del portal:
@@ -222,6 +222,24 @@ esmeralda sin otros cambios.
 Las pruebas del portal en verde. Commit `feat(018): cabecera, pie y marco del personal con la
 identidad de Huanta`.
 
+**Estado de la fase 2 (2026-12-01)**, con resultados reales:
+
+- **Cabecera pública**: `MarcaHuanta` (escudo de 64 px, 48 px en el celular, y "Municipalidad
+  Provincial de / Huanta" en mayúsculas por CSS) dentro del enlace a la portada, con nombre accesible
+  "Municipalidad Provincial de Huanta"; selector de modo y botón celeste "Acceso del personal" (en el
+  celular, en dos líneas, sin abreviar). **Pie** `PiePortal`, el mismo en los dos diseños (se llama
+  así porque en Windows `Pie.tsx` y `pie.ts` chocan al resolver los módulos).
+- **Marco del personal**: el escudo y "Huanta" en el menú (solo el escudo en angosto), bloque con las
+  iniciales (`aria-hidden`), el rol y el nombre (cortado con `title`), y la opción activa con fondo
+  `--hu-opcion-fondo`.
+- **E2E `rediseno.spec.ts`**: 25 direcciones con su rol, en celular y escritorio y en claro y
+  oscuro, y una prueba de que la lista cubre todas las rutas de `Aplicacion.tsx`. Encontró dos cosas:
+  la ficha de un usuario inexistente no tiene `h1` (la prueba espera el `<main>`), y **la auditoría
+  de la jefatura desbordaba a 360 px (495 px)** porque el texto solo para lectores de la columna
+  "Acciones" (`position: absolute`) se salía de `.table-responsive`; se corrigió con
+  `position: relative` en ese contenedor (no venía de la 018).
+- `diseno.spec.ts` espera el fondo oscuro nuevo (`rgb(15, 29, 32)`).
+
 ---
 
 ## Fase 3: Historia 1 - La portada muestra la identidad de Huanta y las licencias (P1) 🎯 MVP
@@ -236,7 +254,7 @@ en oscuro.
 
 ### Pruebas de la historia 1
 
-- [ ] T017 [P] [US1] Prueba `apps/web/src/componentes/licencias-textos.test.ts` (data-model
+- [X] T017 [P] [US1] Prueba `apps/web/src/componentes/licencias-textos.test.ts` (data-model
   "TextoLicencia"):
   - **Cobertura**: los 9 códigos LIC-01 a LIC-09 tienen `titulo`, `descripcion` e `icono`.
   - **Aviso**: solo LIC-09 tiene `aviso`, con el texto exacto "Solo bodegas de hasta 50 m², en el
@@ -244,7 +262,7 @@ en oscuro.
   - **`ordenarLicencias`**: pone LIC-09 primero y luego LIC-01 a LIC-08. Una licencia sin texto (por
     ejemplo, `LIC-99`) va al final, en el orden de la API.
   - **`textoDe('LIC-99')`**: devuelve `null`.
-- [ ] T018 [P] [US1] Ampliar `apps/web/src/componentes/TarjetaLicencia.test.tsx` (crearla si no
+- [X] T018 [P] [US1] Ampliar `apps/web/src/componentes/TarjetaLicencia.test.tsx` (crearla si no
   existe):
   - **Título**: el corto, dentro de un enlace a `/licencias/LIC-09` cuyo nombre accesible incluye el
     nombre completo del catálogo.
@@ -255,7 +273,7 @@ en oscuro.
   - **Toda la tarjeta**: se puede pulsar (enlace estirado).
   - **Textos largos**: un título y una descripción de 120 caracteres pasan a otra línea sin
     desbordar la tarjeta.
-- [ ] T019 [P] [US1] Ampliar `apps/web/src/paginas/Inicio.test.tsx`:
+- [X] T019 [P] [US1] Ampliar `apps/web/src/paginas/Inicio.test.tsx`:
   - **Portada**:
     - el `h1` "Licencias de funcionamiento" y el subtítulo exacto;
     - los dos dentro del recuadro (`.portada__recuadro`);
@@ -269,7 +287,7 @@ en oscuro.
 
 ### Implementación de la historia 1
 
-- [ ] T020 [P] [US1] Crear `apps/web/src/componentes/licencias-textos.ts` con los textos de la
+- [X] T020 [P] [US1] Crear `apps/web/src/componentes/licencias-textos.ts` con los textos de la
   maqueta. El orden es LIC-09 = 0 y LIC-01 a LIC-08 = 1 a 8.
 
   | Código | Título | Descripción |
@@ -286,14 +304,14 @@ en oscuro.
 
   Con `textoDe` y `ordenarLicencias`. Un comentario anota el riesgo de R-06: el orden del ITSE está
   escrito en el texto.
-- [ ] T021 [US1] Rediseñar `apps/web/src/componentes/TarjetaLicencia.tsx`:
+- [X] T021 [US1] Rediseñar `apps/web/src/componentes/TarjetaLicencia.tsx`:
   - **Contenido**: ícono, título corto, descripción, la etiqueta de la tasa ("Gratis" en verde
     `--hu-etiqueta-gratis-*` o el monto en ámbar `--hu-etiqueta-ambar-*`) y el plazo.
   - **Enlace**: un enlace estirado con un nombre accesible que incluye el nombre completo.
   - **Estilos**: en un parcial nuevo `apps/web/src/estilos/_licencias.scss` importado desde
     `tema.scss` (el CSS del portal público), con la rejilla `auto-fill, minmax(230px, 1fr)` y una
     columna a 360 px.
-- [ ] T022 [US1] Rediseñar `apps/web/src/paginas/Inicio.tsx` (FR-008, FR-009 y research R-02 y
+- [X] T022 [US1] Rediseñar `apps/web/src/paginas/Inicio.tsx` (FR-008, FR-009 y research R-02 y
   R-03):
   - **Sección de portada**:
     - el `<img>` de la plaza con `srcset` y `sizes`, `fetchpriority="high"`, `loading="eager"`,
@@ -306,11 +324,23 @@ en oscuro.
       menos).
   - **Lista**: debajo, "Elige tu licencia" con la lista ordenada.
   - **Lo que se conserva**: el chat.
-- [ ] T023 [US1] Comprobar a mano la portada en 360 px y en escritorio, en claro y en oscuro (que la
+- [X] T023 [US1] Comprobar a mano la portada en 360 px y en escritorio, en claro y en oscuro (que la
   plaza se vea y el texto se lea) y correr `rediseno.spec.ts`.
 
 **Punto de control**: la historia 1 se puede demostrar sola. Commit `feat(018): historia 1, portada
 con la plaza y las licencias`.
+
+**Estado de la historia 1 (2026-12-01)**, con resultados reales:
+
+- `licencias-textos.ts` (14 pruebas), `TarjetaLicencia` (8) e `Inicio` (20, con las 5 nuevas de la
+  portada). Estilos en `_portada.scss` (CSS público). Se quitaron los estilos de la tarjeta vieja.
+- Revisión a mano en 360 px y 1280 px, en claro y oscuro: la plaza se ve con el velo del 35 %, el
+  título y el subtítulo en el recuadro, la bodega primero con "Gratis" y sin desborde.
+- **Puertas**: portal **945 de 945** en 69 archivos (3 se cayeron una vez por tiempo con la PC
+  cargada por Docker y pasaron al repetirlas), tipos, lint y formato. **E2E completas** (modo
+  `tabla`, con la regla de `infra/.env`, restaurado idéntico): 68 aprobadas y 43 omitidas a propósito;
+  fallaron las 2 del chat de orientación (la clave del proveedor en `infra/.env`, como en la 016) y 3
+  de `rediseno.spec.ts`, ya corregidas: al repetir `rediseno.spec.ts` y `diseno.spec.ts`, 43 de 43.
 
 ---
 

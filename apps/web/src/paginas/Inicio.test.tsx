@@ -67,7 +67,8 @@ describe('Página de inicio del catálogo', () => {
     );
 
     await screen.findAllByRole('listitem');
-    expect(screen.getByRole('link', { name: '¿Qué licencia necesito?' })).toHaveAttribute(
+    // 018: es una tarjeta de la portada; su nombre accesible incluye "3 preguntas".
+    expect(screen.getByRole('link', { name: /^¿Qué licencia necesito\?/ })).toHaveAttribute(
       'href',
       '/asistente',
     );
@@ -83,7 +84,7 @@ describe('Página de inicio del catálogo', () => {
     );
 
     await screen.findAllByRole('listitem');
-    expect(screen.getByRole('link', { name: 'Consultar mi trámite' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Consultar mi trámite/ })).toHaveAttribute(
       'href',
       '/consulta',
     );
@@ -120,10 +121,14 @@ describe('Página de inicio del catálogo', () => {
 
     const elementos = await screen.findAllByRole('listitem');
     expect(elementos).toHaveLength(9);
-    const primera = within(elementos[0] as HTMLElement);
-    expect(primera.getByRole('heading', { name: 'Licencia de prueba 1' })).toBeInTheDocument();
-    expect(primera.getByText('S/ 159.50')).toBeInTheDocument();
-    expect(primera.getByText('2 días hábiles')).toBeInTheDocument();
+    // 018: la bodega (LIC-09) va primero; LIC-01 es la segunda, con su título corto de la maqueta y
+    // el nombre del catálogo en su nombre accesible.
+    const riesgoBajo = within(elementos[1] as HTMLElement);
+    expect(
+      riesgoBajo.getByRole('heading', { name: 'Riesgo bajo (Licencia de prueba 1)' }),
+    ).toBeInTheDocument();
+    expect(riesgoBajo.getByText('S/ 159.50')).toBeInTheDocument();
+    expect(riesgoBajo.getByText('2 días hábiles')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
@@ -140,9 +145,108 @@ describe('Página de inicio del catálogo', () => {
     const elementos = within(lista).getAllByRole('listitem');
     expect(elementos).toHaveLength(9);
     expect(
-      within(elementos[0] as HTMLElement).getByRole('link', { name: 'Licencia de prueba 1' }),
+      within(elementos[1] as HTMLElement).getByRole('link', { name: /Licencia de prueba 1\)$/ }),
     ).toHaveAttribute('href', '/licencias/LIC-01');
     expect(within(lista).getAllByRole('link')).toHaveLength(9);
+  });
+
+  // 018 (T019, FR-008, FR-009 y research R-02 y R-03): la portada de la maqueta.
+  describe('portada con la identidad de Huanta (018)', () => {
+    const montar = () => {
+      fetchSimulado.mockResolvedValue(respuestaJson(nueveLicencias));
+      return render(
+        <MemoryRouter>
+          <Inicio />
+        </MemoryRouter>,
+      );
+    };
+
+    it('el título y el subtítulo van dentro del recuadro', async () => {
+      const { container } = montar();
+      await screen.findAllByRole('listitem');
+
+      const recuadro = container.querySelector('.portada__recuadro') as HTMLElement;
+      expect(recuadro).not.toBeNull();
+      expect(
+        within(recuadro).getByRole('heading', { level: 1, name: 'Licencias de funcionamiento' }),
+      ).toBeInTheDocument();
+      expect(
+        within(recuadro).getByText(
+          'Conozca la tasa y el plazo de cada licencia según el TUPA 2024.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('la foto de la plaza es decorativa, con prioridad, srcset y medidas', async () => {
+      const { container } = montar();
+      await screen.findAllByRole('listitem');
+
+      const foto = container.querySelector('img.portada__foto') as HTMLImageElement;
+      expect(foto).not.toBeNull();
+      expect(foto).toHaveAttribute('alt', '');
+      expect(foto).toHaveAttribute('fetchpriority', 'high');
+      expect(foto).toHaveAttribute('loading', 'eager');
+      expect(foto.getAttribute('srcset')).toMatch(/ 640w, .* 960w$/);
+      expect(foto).toHaveAttribute('sizes');
+      expect(foto).toHaveAttribute('width');
+      expect(foto).toHaveAttribute('height');
+      // La foto no se anuncia: el único img con nombre de la portada no existe.
+      expect(screen.queryByRole('img', { name: /plaza/i })).not.toBeInTheDocument();
+    });
+
+    it('hay solo dos tarjetas de acceso, con su subtítulo, fuera del recuadro', async () => {
+      const { container } = montar();
+      await screen.findAllByRole('listitem');
+
+      const accesos = container.querySelectorAll('.portada__acceso');
+      expect(accesos).toHaveLength(2);
+      const asistente = screen.getByRole('link', { name: '¿Qué licencia necesito? 3 preguntas' });
+      const consulta = screen.getByRole('link', {
+        name: 'Consultar mi trámite N.º de expediente + DNI',
+      });
+      expect(asistente).toHaveAttribute('href', '/asistente');
+      expect(consulta).toHaveAttribute('href', '/consulta');
+      const recuadro = container.querySelector('.portada__recuadro') as HTMLElement;
+      expect(recuadro).not.toContainElement(asistente);
+    });
+
+    it('la lista tiene el título "Elige tu licencia" y el orden de la maqueta', async () => {
+      montar();
+      const lista = await screen.findByRole('list', { name: 'Licencias de funcionamiento' });
+
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Elige tu licencia' }),
+      ).toBeInTheDocument();
+      expect(
+        within(lista)
+          .getAllByRole('link')
+          .map((enlace) => enlace.getAttribute('href')),
+      ).toEqual([
+        '/licencias/LIC-09',
+        '/licencias/LIC-01',
+        '/licencias/LIC-02',
+        '/licencias/LIC-03',
+        '/licencias/LIC-04',
+        '/licencias/LIC-05',
+        '/licencias/LIC-06',
+        '/licencias/LIC-07',
+        '/licencias/LIC-08',
+      ]);
+    });
+
+    it('si falla el catálogo, la portada sigue con su foto, el título y los accesos', async () => {
+      fetchSimulado.mockResolvedValue(respuestaJson({ title: 'error' }, 503));
+      const { container } = render(
+        <MemoryRouter>
+          <Inicio />
+        </MemoryRouter>,
+      );
+
+      await screen.findByRole('alert');
+      expect(container.querySelector('img.portada__foto')).not.toBeNull();
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+      expect(container.querySelectorAll('.portada__acceso')).toHaveLength(2);
+    });
   });
 
   it('muestra un mensaje claro si el catálogo llega vacío', async () => {

@@ -1,5 +1,10 @@
+import { CIcon } from '@coreui/icons-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import plaza640 from '../assets/018/plaza-huanta-640.webp';
+import plaza960 from '../assets/018/plaza-huanta-960.webp';
+import { iconoAyuda, iconoLupa } from '../componentes/diseno/iconos';
+import { ordenarLicencias } from '../componentes/licencias-textos';
 import { TarjetaLicencia } from '../componentes/TarjetaLicencia';
 import { listarLicencias, type RecetaResumen } from '../servicios/clienteApi';
 
@@ -8,7 +13,15 @@ type Estado =
   | { readonly tipo: 'lista'; readonly licencias: readonly RecetaResumen[] }
   | { readonly tipo: 'error' };
 
-/** Página de inicio: catálogo de licencias del TUPA 2024 (contracts/portal-inicio.md). */
+/**
+ * Página de inicio (contracts/portal-inicio.md de la 003; 018, historia 1, FR-008 y FR-009).
+ *
+ * Portada de la maqueta: la foto de la plaza (decorativa y con prioridad, research R-02) bajo un velo
+ * suave del 35 %; el título y el subtítulo van en un recuadro oscuro al 65 % que asegura el contraste
+ * AA en cualquier zona de la foto (6.05:1 en el peor caso, R-03, decisión de la usuaria); y solo dos
+ * tarjetas de acceso. Debajo, "Elige tu licencia" con las licencias del catálogo vigente en el orden
+ * de la maqueta. Si el catálogo falla, la portada se ve igual y el aviso va en lugar de las tarjetas.
+ */
 export function Inicio() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
 
@@ -27,23 +40,44 @@ export function Inicio() {
 
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Licencias de funcionamiento</h1>
-        <p className="cabecera__descripcion">
-          Conozca la tasa y el plazo de cada licencia según el TUPA 2024.
-        </p>
-        <p className="cabecera__acciones">
-          <Link to="/asistente" className="boton boton--claro">
-            ¿Qué licencia necesito?
-          </Link>
-          <Link to="/consulta" className="boton boton--claro">
-            Consultar mi trámite
-          </Link>
-        </p>
+      <header className="portada">
+        <img
+          className="portada__foto"
+          src={plaza960}
+          srcSet={`${plaza640} 640w, ${plaza960} 960w`}
+          sizes="100vw"
+          width={960}
+          height={715}
+          alt=""
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+        />
+        <div className="portada__contenido">
+          <div className="portada__recuadro">
+            <h1 className="portada__titulo">Licencias de funcionamiento</h1>
+            <p className="portada__subtitulo">
+              Conozca la tasa y el plazo de cada licencia según el TUPA 2024.
+            </p>
+          </div>
+          <div className="portada__accesos">
+            <Link to="/asistente" className="portada__acceso">
+              <CIcon icon={iconoAyuda} className="portada__acceso-icono" aria-hidden="true" />
+              <span className="portada__acceso-titulo">¿Qué licencia necesito?</span>{' '}
+              <span className="portada__acceso-detalle">3 preguntas</span>
+            </Link>
+            <Link to="/consulta" className="portada__acceso">
+              <CIcon icon={iconoLupa} className="portada__acceso-icono" aria-hidden="true" />
+              <span className="portada__acceso-titulo">Consultar mi trámite</span>{' '}
+              <span className="portada__acceso-detalle">N.º de expediente + DNI</span>
+            </Link>
+          </div>
+        </div>
       </header>
 
-      <main className="contenido">
+      <main className="contenido portada-licencias">
+        <h2 className="portada-licencias__titulo">Elige tu licencia</h2>
+
         {estado.tipo === 'cargando' && (
           <p className="aviso" role="status">
             Cargando licencias…
@@ -68,8 +102,8 @@ export function Inicio() {
         )}
 
         {estado.tipo === 'lista' && estado.licencias.length > 0 && (
-          <ul className="lista-licencias" aria-label="Licencias de funcionamiento">
-            {estado.licencias.map((licencia) => (
+          <ul className="licencias-portada" aria-label="Licencias de funcionamiento">
+            {ordenarLicencias(estado.licencias).map((licencia) => (
               <TarjetaLicencia key={licencia.codigo} licencia={licencia} />
             ))}
           </ul>
