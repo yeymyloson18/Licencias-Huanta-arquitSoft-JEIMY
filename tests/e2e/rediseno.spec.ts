@@ -216,13 +216,22 @@ test.describe('(d) presentar la bodega solo con el teclado (SC-008)', () => {
     await tabularHasta(page, page.getByLabel('Número de documento'), 'el documento');
     await page.keyboard.type('40000003');
     await tabularHasta(page, page.locator('input[type=date]'), 'la fecha de emisión');
-    await page.keyboard.type('20032021');
+    // El orden de los segmentos del campo de fecha lo pone el sistema operativo, no la página ni el
+    // locale: en Windows es día/mes/año y en Chromium de Linux (el CI) mes/día/año, donde escribir
+    // "20032021" dejaba "32021-02-01" (CI del PR #50: sin paso 2, el foco del título nunca llegaba).
+    // Se llega con Tab y se escribe con fill, que no depende de ese orden y tampoco usa el ratón.
+    await page.locator('input[type=date]').fill('2021-03-20');
+    await expect(page.locator('input[type=date]')).toHaveValue('2021-03-20');
     await tabularHasta(page, page.getByLabel('Celular'), 'el celular');
     await page.keyboard.type(celularNuevo());
     await tabularHasta(page, page.getByRole('button', { name: 'Enviar código' }), 'Enviar código');
     const verificacion = page.waitForResponse((r) => r.url().endsWith('/identidad/verificar'));
     await page.keyboard.press('Enter');
-    const { desafioId } = (await (await verificacion).json()) as { desafioId: string };
+    const respuesta = await verificacion;
+    // Si la identidad no se verifica no hay paso 2: que el fallo lo diga aquí y no como un foco
+    // que no llega.
+    expect(respuesta.status()).toBe(200);
+    const { desafioId } = (await respuesta.json()) as { desafioId: string };
 
     // Paso 2: el código se pega con Control+V, con un espacio en el medio.
     await expect(
