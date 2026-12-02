@@ -3,6 +3,8 @@
 #   ./desplegar.sh sha-abc1234                         (actualiza una réplica a la vez)
 # Solo Caddy publica puertos (80 y 443). La base, la caché, PgBouncer y la API viven en la red
 # interna. Límites de memoria pensados para un servidor de 2 GB (FR-027): ~1.5 GB en total.
+# 019: con COMPOSE_PROFILES=demostracion en el .env se enciende además el buzón de demostración
+# (mailpit, 64 MB, sin puertos), visible solo en https://<DOMINIO>/buzon/ con usuario y clave.
 name: licencias
 
 x-api: &api
@@ -20,6 +22,13 @@ x-api: &api
     CLAVE_CIFRADO_DATOS: ${CLAVE_CIFRADO_DATOS:?}
     CLAVE_HMAC_DATOS: ${CLAVE_HMAC_DATOS:?}
     ENVIO_OTP: ${ENVIO_OTP:-simulado}
+    # 019 (research R-02 y R-08): buzón de demostración. En producción, ENVIO_OTP=buzon y
+    # ENVIO_AVISOS=buzon solo se aceptan con BUZON_DEMOSTRACION=si; sin SMS no hay otro modo válido.
+    ENVIO_AVISOS: ${ENVIO_AVISOS:-simulado}
+    SMTP_BUZON_URL: ${SMTP_BUZON_URL:-smtp://mailpit:1025}
+    BUZON_DEMOSTRACION: ${BUZON_DEMOSTRACION:-no}
+    # 008: Swagger en /api/docs. Vacío = apagado en producción; DOCS_API=true solo para la defensa.
+    DOCS_API: ${DOCS_API:-}
     # 016, historia 7: "demostracion" solo para demostrar (no se verifica con RENIEC ni SUNAT).
     IDENTIFICACION_MODO: ${IDENTIFICACION_MODO:-tabla}
     URL_PUBLICA_PORTAL: https://${DOMINIO:?}
@@ -57,6 +66,11 @@ services:
     restart: unless-stopped
     environment:
       DOMINIO: ${DOMINIO:?Falta DOMINIO}
+      # 019 (research R-05): usuario y hash bcrypt de la clave de /buzon/, del .env del servidor (el
+      # hash entre comillas simples). Sin ellos, Caddy usa este usuario y el hash de una clave
+      # aleatoria que se generó una vez y se descartó: nadie la conoce y /buzon/ siempre responde 401.
+      BUZON_USUARIO: ${BUZON_USUARIO:-sin-buzon}
+      BUZON_CLAVE_HASH: ${BUZON_CLAVE_HASH:-$$2a$$14$$CPjG3eLScPxhFFXU13XWJexcIgvopGeEQ33BgrRGTy3pFlyB2wshy}
     ports:
       - '${PUERTO_HTTP:-80}:80'
       - '${PUERTO_HTTPS:-443}:443'
@@ -91,6 +105,31 @@ services:
       resources:
         limits:
           memory: 256m
+
+  # Buzón de demostración (019, research R-04): recibe por SMTP los códigos y los avisos cuando no hay
+  # proveedor de SMS. Solo existe con el perfil "demostracion", no publica puertos (Caddy lo muestra
+  # en /buzon/ con usuario y clave), guarda los mensajes solo en memoria (tmpfs) y como máximo 200.
+  # La API no depende de él: sin buzón, el envío del código falla como cualquier fallo de envío.
+  mailpit:
+    image: axllent/mailpit:v1.33.0
+    profiles: ['demostracion']
+    restart: unless-stopped
+    environment:
+      MP_WEBROOT: /buzon/
+      MP_MAX_MESSAGES: 200
+      # Sin consultas a GitHub por versiones nuevas desde la interfaz.
+      MP_DISABLE_VERSION_CHECK: 'true'
+    tmpfs:
+      - /tmp:size=32m
+    healthcheck:
+      test: ['CMD', '/mailpit', 'readyz']
+      interval: 10s
+      timeout: 3s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          memory: 64m
 
   pgbouncer:
     image: edoburu/pgbouncer:v1.23.1-p3

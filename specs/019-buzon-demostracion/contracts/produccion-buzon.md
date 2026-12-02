@@ -42,8 +42,10 @@ que sigue vigente.
   `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` y
   `Cross-Origin-Resource-Policy`.
 
-**En el resto del sitio**: exactamente las de hoy. La CSP estricta del portal y la de `/api/docs*` no
-cambian (SC-006).
+**En el resto del sitio**: exactamente las de hoy (SC-006).
+
+**En `/api/docs*`**: su propia CSP, la de la 008 con estilos en línea, más `X-Frame-Options: DENY` y
+COEP. Antes de la 019, el bloque global la pisaba con la estricta (research R-05).
 
 ## Registro de la API
 

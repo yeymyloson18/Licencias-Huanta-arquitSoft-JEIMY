@@ -20,25 +20,60 @@
 	encode zstd gzip
 
 	# Cabeceras de seguridad: las mismas de apps/web/cabeceras-seguridad.conf (portal de desarrollo)
-	# más HSTS. verificar-local.sh comprueba que coincidan.
+	# más HSTS. verificar-buzon.sh comprueba que el portal y la API las conserven.
+	# Van en dos bloques (019, research R-05): las comunes, en todas las rutas, y las estrictas (CSP,
+	# marcos y COEP), en todas menos /buzon y /api/docs, que ponen las suyas más abajo. Todas se aplican
+	# al escribir la respuesta (`defer`), después de las cabeceras que manden la API o Mailpit. Antes
+	# de la 019 era un solo bloque y, como Caddy aplica al final los bloques que borran cabeceras, su
+	# CSP estricta reemplazaba también la de /api/docs.
 	header {
+		defer
 		Strict-Transport-Security "max-age=31536000"
-		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
-		X-Frame-Options "DENY"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
 		Cross-Origin-Opener-Policy "same-origin"
 		Cross-Origin-Resource-Policy "same-origin"
-		Cross-Origin-Embedder-Policy "require-corp"
 		-Server
 		-X-Powered-By
+	}
+	@estricto not path /buzon /buzon/* /api/docs*
+	header @estricto {
+		defer
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		X-Frame-Options "DENY"
+		Cross-Origin-Embedder-Policy "require-corp"
+	}
+
+	# Buzón de demostración (019, research R-05 y R-06): la interfaz de Mailpit en /buzon/, solo con
+	# usuario y clave (hash bcrypt) del .env del servidor. Sin el perfil "demostracion", con
+	# credenciales responde 502 sin cuerpo; sin ellas, siempre 401. Lleva su propia CSP (Mailpit usa
+	# estilos en línea, su WebSocket y muestra cada mensaje en un iframe del mismo origen), no se
+	# indexa ni se guarda en caché. El resto del sitio conserva las cabeceras de arriba.
+	@buzon path /buzon /buzon/*
+	handle @buzon {
+		basic_auth {
+			{$BUZON_USUARIO} {$BUZON_CLAVE_HASH}
+		}
+		header {
+			defer
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self'; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+			X-Frame-Options "SAMEORIGIN"
+			X-Robots-Tag "noindex, nofollow"
+			Cache-Control "no-store"
+		}
+		reverse_proxy mailpit:8025
 	}
 
 	# Documentación interactiva (008): apagada por defecto en producción (DOCS_API). Si se enciende,
 	# lleva su propia CSP (estilos en línea de Swagger UI); el resto conserva la estricta.
 	handle /api/docs* {
-		header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		header {
+			defer
+			Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+			X-Frame-Options "DENY"
+			Cross-Origin-Embedder-Policy "require-corp"
+		}
 		reverse_proxy api-a:3000 api-b:3000 {
 			lb_policy round_robin
 			header_down -Content-Security-Policy

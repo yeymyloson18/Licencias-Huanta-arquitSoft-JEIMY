@@ -145,8 +145,9 @@ la configuración es válida con el buzón encendido y apagado, y que el desplie
 - **Activación sin uso**: la activación vale "sí", pero ni el código ni los avisos usan el buzón (por
   ejemplo, el código es "SMS"). Se aplican las reglas de hoy, sin el aviso de demostración. El SMS
   sigue rechazado por falta de proveedor.
-- **Solo uno usa el buzón**: el código va al buzón y los avisos van como "simulado", o al revés. Se
-  acepta con la activación "sí". El aviso se escribe una sola vez.
+- **Solo uno usa el buzón**: el código va al buzón y los avisos van como "simulado". Se acepta con la
+  activación "sí" y el aviso se escribe una sola vez. Al revés (avisos al buzón y código simulado o
+  por SMS) no se acepta, porque el código no tiene otro modo válido en producción.
 - **Buzón apagado con la API en "buzón"**: el código no se puede entregar. La solicitud de código
   falla como cualquier fallo de envío de hoy, sin mostrar datos internos. La guía advierte encender
   los dos juntos.
@@ -177,7 +178,8 @@ la configuración es válida con el buzón encendido y apagado, y que el desplie
 - **FR-004**: En desarrollo y en pruebas, `BUZON_DEMOSTRACION` NO DEBE cambiar nada. Lo que hoy se
   acepta se sigue aceptando y no se escribe el aviso de demostración.
 - **FR-005**: En producción, con `BUZON_DEMOSTRACION` en "si" y al menos el código o los avisos
-  enviados por buzón, la API DEBE escribir en su registro, una sola vez por arranque, el aviso
+  enviados por buzón, la API DEBE escribir en su registro, una sola vez por arranque de cada réplica,
+  el aviso
   "buzón de demostración activo: los códigos no se envían por SMS". El aviso NO DEBE llevar datos
   personales, códigos ni secretos.
 
@@ -210,11 +212,13 @@ la configuración es válida con el buzón encendido y apagado, y que el desplie
   y la clave cifrada (nunca la clave en claro). Solo con credenciales correctas DEBE pasar la
   petición al buzón.
 - **FR-011**: Las respuestas de `/buzon/` DEBEN llevar:
-  - una política de contenido propia, la mínima que la interfaz del buzón necesita para funcionar;
+  - una política de contenido propia, la mínima que la interfaz del buzón necesita para funcionar
+    (research R-06; sin violaciones en la consola del navegador);
   - la indicación de no indexar;
   - la indicación de no guardar en caché.
-- **FR-012**: El resto del sitio (portal, API y documentación de la API) DEBE conservar exactamente
-  las cabeceras de seguridad de hoy.
+- **FR-012**: El resto del sitio (portal y API) DEBE conservar exactamente las cabeceras de seguridad
+  de hoy. La documentación de la API DEBE llevar su propia CSP de la 008, que antes de la 019 el
+  bloque global pisaba (research R-05).
 - **FR-013**: Con el buzón apagado o sin credenciales configuradas, `/buzon/` NO DEBE exponer
   contenido del buzón ni detalles del servidor. El portal y la API DEBEN arrancar y funcionar igual.
 

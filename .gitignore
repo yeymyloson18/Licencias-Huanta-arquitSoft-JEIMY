@@ -6,6 +6,8 @@ dist/
 coverage/
 packages/contracts/src/generado/
 infra/.env
+# .env de PRUEBA de verificar-buzon.sh --dejar (019), con valores ficticios.
+.verificacion-buzon.env
 *.log
 
 # Informes del escaneo OWASP ZAP (research.md §R-18 de la 002)

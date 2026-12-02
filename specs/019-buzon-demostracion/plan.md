@@ -142,29 +142,19 @@ docs/
 
 ## Fases de implementación (para /speckit-tasks)
 
-1. **Fase 1: configuración de la API (historia 1)**. Primero las pruebas: casos nuevos de
-   `configuracion.spec.ts` (que fallan), luego el esquema, las reglas, el campo, la función y el aviso
-   en `compartido.module.ts`. Se cierra con la suite unitaria y de integración de la API en verde.
-   Commit.
-2. **Fase 2: infraestructura (historias 2 y 3)**:
-   - `verificar-buzon.sh` estático, que primero falla;
-   - el servicio `mailpit`;
-   - las variables de la API y de `caddy`, con los valores por defecto escapados;
-   - la ruta `@buzon` en el Caddyfile;
-   - `desplegar.sh` y `.env.ejemplo`;
-   - el job del CI;
-   - después, `--levantar`: 401 y 200, cabeceras, puertos y aviso;
-   - la prueba manual de la CSP en Chrome, ajustando R-06 si hace falta.
+Cinco fases, con un commit al final de cada una (tasks.md: T003, T011, T019, T025 y T030):
 
-   Commit.
-3. **Fase 3: documentación y cierre**:
-   - la guía (paso 7, Swagger y apagado);
-   - el ADR-014;
-   - las notas de research que hayan cambiado;
-   - la comprobación final de que no cambian el contrato, el modelo ni el dominio;
-   - el CI completo.
-
-   Commit.
+1. **Preparación**: la línea base y `verificar-buzon.sh` estático, que primero falla.
+2. **Historia 1, configuración de la API**: primero las pruebas (`configuracion.spec.ts` y
+   `crear-configuracion.spec.ts`), luego el esquema, las reglas, el campo, la función y el aviso; las
+   suites unitaria y de integración en verde.
+3. **Historia 2, buzón protegido**: `--levantar` (401 y 200, cabeceras, puertos, aviso, un código que
+   llega al buzón y el buzón apagado), el servicio `mailpit`, las variables de la API y de `caddy`, la
+   ruta `@buzon` y la prueba manual de la CSP en Chrome.
+4. **Historia 3, despliegue y guía**: `desplegar.sh`, `.env.ejemplo`, `verificar-puertos.sh` y la guía
+   (paso 7, Swagger y apagado).
+5. **Cierre**: el job del CI, el ADR-014, los resultados, la comprobación de que no cambian el
+   contrato, el modelo ni el dominio, y el CI completo.
 
 ## Seguimiento de complejidad
 

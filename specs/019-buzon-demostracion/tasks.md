@@ -141,7 +141,7 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
 
 ### Pruebas primero
 
-- [ ] T012 [US2] Ampliar el nivel `--levantar` de `infra/produccion/verificar-buzon.sh`:
+- [X] T012 [US2] Ampliar el nivel `--levantar` de `infra/produccion/verificar-buzon.sh`:
   - construye en local las imágenes de la API (`apps/api/Dockerfile`) y del portal
     (`apps/web/Dockerfile`, `target produccion`) con etiquetas locales;
   - levanta el compose de producción con el `.env` de prueba (`DOMINIO=localhost`, `PUERTO_HTTP` y
@@ -167,7 +167,7 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
 
 ### Implementación
 
-- [ ] T013 [US2] En `infra/produccion/docker-compose.yml`, agregar el servicio `mailpit` (research
+- [X] T013 [US2] En `infra/produccion/docker-compose.yml`, agregar el servicio `mailpit` (research
   R-04 y el contrato):
   - `image: axllent/mailpit:v1.33.0` y `profiles: ['demostracion']`;
   - `restart: unless-stopped`, **sin `ports`**;
@@ -176,7 +176,7 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
   - `healthcheck` con `['CMD', '/mailpit', 'readyz']`;
   - `deploy.resources.limits.memory: 64m`;
   - un comentario que explique por qué existe (019) y que solo vive con el perfil.
-- [ ] T014 [US2] En el ancla `x-api` del mismo archivo, agregar a `environment`, con un comentario
+- [X] T014 [US2] En el ancla `x-api` del mismo archivo, agregar a `environment`, con un comentario
   de la 019:
   - `ENVIO_AVISOS: ${ENVIO_AVISOS:-simulado}`;
   - `SMTP_BUZON_URL: ${SMTP_BUZON_URL:-smtp://mailpit:1025}`;
@@ -184,7 +184,7 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
   - `DOCS_API: ${DOCS_API:-}`.
 
   Sin `depends_on` hacia `mailpit` (research R-07).
-- [ ] T015 [US2] En el servicio `caddy` del mismo archivo, agregar `BUZON_USUARIO: ${BUZON_USUARIO:-sin-buzon}`
+- [X] T015 [US2] En el servicio `caddy` del mismo archivo, agregar `BUZON_USUARIO: ${BUZON_USUARIO:-sin-buzon}`
   y `BUZON_CLAVE_HASH`:
   - su valor por defecto es el hash bcrypt de una clave aleatoria de 48 bytes, generada con
     `docker run --rm caddy:2.8-alpine caddy hash-password --plaintext "$(openssl rand -base64 48)"`
@@ -194,7 +194,7 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
     `.env`;
   - se comprueba con `docker compose config` que el valor resuelto empieza con `$2a$` (research
     R-05).
-- [ ] T016 [US2] En `infra/produccion/Caddyfile`, antes de `handle /api/docs*`, agregar:
+- [X] T016 [US2] En `infra/produccion/Caddyfile`, antes de `handle /api/docs*`, agregar:
   - `@buzon path /buzon /buzon/*`;
   - `handle @buzon`, con:
     - `basic_auth { {$BUZON_USUARIO} {$BUZON_CLAVE_HASH} }`;
@@ -205,10 +205,10 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
   - comentarios de la 019 como los de `/api/docs`.
 
   No tocar el bloque `header` global ni las demás rutas.
-- [ ] T017 [US2] Correr `sh infra/produccion/verificar-buzon.sh` (estático) y
+- [X] T017 [US2] Correr `sh infra/produccion/verificar-buzon.sh` (estático) y
   `sh infra/produccion/verificar-buzon.sh --levantar`. Las dos en verde. Anotar en research R-05 lo
   que haya resultado distinto de lo previsto.
-- [ ] T018 [US2] Hacer la prueba manual en Chrome (quickstart §4):
+- [X] T018 [US2] Hacer la prueba manual en Chrome (quickstart §4):
   - levantar con `--levantar --dejar`;
   - pedir un código entrando como personal y otro verificando una identidad de demostración;
   - abrir `/buzon/` con las credenciales de prueba;
@@ -220,7 +220,7 @@ Caddy con usuario y clave, con cabeceras propias en `/buzon` y las de hoy en el 
   en research R-06. Probar también el caso "buzón apagado con credenciales correctas": parar
   `mailpit`, ver 502 sin cuerpo y confirmar que el resto del sitio sigue bien (FR-013). Al terminar,
   bajar el proyecto de prueba.
-- [ ] T019 [US2] Marcar las tareas y hacer el commit
+- [X] T019 [US2] Marcar las tareas y hacer el commit
   `feat(019): buzón de demostración protegido en producción`.
 
 **Punto de control**: el buzón funciona en la producción levantada en local, protegido y sin puertos.

@@ -103,12 +103,32 @@ confirmar al ejecutar (CSP exacta, comportamiento de Caddy con variables vacías
   - Los `$` del hash por defecto se escapan como `$$` en Compose.
   - **Comprobar en la implementación**: con `docker compose config` con y sin las variables y con
     `caddy validate` sobre el resultado.
+  - **Resultado**: funciona. El hash del `.env`, entre comillas simples, llega intacto al contenedor.
+    Hay un detalle: `docker compose config` vuelve a escribir cada `$` como `$$` en su salida, y
+    `verificar-buzon.sh` lo deshace antes de comparar.
 - **El hash en `.env`**: el hash bcrypt (`$2a$14$...`) tiene `$`. En el `.env` del servidor va entre
   **comillas simples**, para que Compose no lo interpole. La guía lo muestra así.
 - **Buzón apagado**: sin credenciales responde 401. Con credenciales, `mailpit` no resuelve y Caddy
   responde 502 sin cuerpo. No se expone nada del buzón ni del servidor.
 - **Intentos repetidos**: bcrypt con costo 14 hace lenta cada prueba de clave. No se agrega un límite
   propio; es un supuesto de la especificación.
+- **Resultado de la implementación (cabeceras)**: la primera corrida de `--levantar` mostró que
+  `/buzon/` recibía la CSP estricta, `X-Frame-Options: DENY` y COEP del bloque global.
+  - **Causa**: Caddy aplica al final (`defer`) todo bloque `header` que borra cabeceras. El global
+    borra `Server` y `X-Powered-By`, así que pisaba lo que pusiera cualquier ruta.
+  - **El mismo problema existía desde la 008 en `/api/docs`**: Swagger recibía la CSP estricta, sin
+    estilos en línea, y no la suya.
+  - **Decisión**: dividir el bloque global en dos:
+    - las cabeceras comunes, en todas las rutas;
+    - las estrictas (CSP, `X-Frame-Options` y COEP), con el matcher
+      `@estricto not path /buzon /buzon/* /api/docs*`.
+
+    `/buzon` y `/api/docs` ponen las suyas, y todos los bloques llevan `defer` para quedar por encima
+    de lo que manden la API o Mailpit.
+  - **Resultado**: el portal y la API conservan exactamente las mismas cabeceras (SC-006), y
+    `/api/docs` recibe por fin su CSP, con `X-Frame-Options: DENY` y COEP como antes.
+  - **Comprobación**: verificar-buzon.sh --levantar comprueba las tres rutas.
+- **`/api/docs` redirige** (301) a `/api/docs/`: la comprobación usa la ruta con barra.
 
 ## R-06: CSP de la interfaz de Mailpit
 
@@ -125,6 +145,16 @@ confirmar al ejecutar (CSP exacta, comportamiento de Caddy con variables vacías
 - **Comprobar en la implementación**: abrir `/buzon/` en Chrome con el sistema de producción en
   local, ver un mensaje y revisar que la consola no tenga violaciones de CSP. Si alguna fuente sobra o
   falta, se ajusta y se anota aquí.
+- **Resultado de la implementación** (2026-12-02): la prueba la hizo Playwright con Chromium
+  headless sobre la producción levantada en local (`verificar-buzon.sh --levantar --dejar`):
+  - **Sin violaciones de CSP** en `/buzon/` ni en el portal, y sin errores en la consola. El único
+    401 es el de `/auth/renovar` al cargar el portal sin sesión, que es lo esperado.
+  - **El WebSocket** `/buzon/api/events` se abre y la lista se actualiza sola al llegar el mensaje.
+    `connect-src 'self'` basta.
+  - **Mensajes de solo texto**: los códigos y los avisos de la API lo son, y Mailpit los muestra en
+    la página, sin iframe. `frame-src 'self'` y `frame-ancestors 'self'` quedan para los mensajes
+    HTML, que la API no envía.
+  - **La CSP no necesitó cambios.**
 
 ## R-07: Despliegue con el perfil
 
