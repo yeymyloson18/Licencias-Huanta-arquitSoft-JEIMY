@@ -6,11 +6,14 @@
 //   node lighthouse-medida.mjs --url http://localhost:8090 --proyecto licencias-medida
 //     --compose <ruta a infra/docker-compose.yml> --usuarios <ruta a tests/e2e/.datos/usuarios-demo.json>
 //     [--corridas 3] [--modos claro,oscuro] [--chrome <ruta>] --salida <archivo.md>
-//     [--pantallas portada,asistente,consulta,ingresar,chat,bandeja,tablero]
+//     [--pantallas portada,licencia,identidad,asistente,consulta,ingresar,chat,bandeja,tablero]
 //
 // 015 (T001, research R-01): --pantallas mide solo esas, con el mismo método (para evaluar una idea
 // sin agotar la memoria); sin la opción mide todas. Además de los puntajes, anota la mediana de CLS,
 // FCP y LCP de cada pantalla (SC-004 de la 015).
+//
+// 018 (T008): también el detalle de la licencia (/licencias/LIC-09) y la identidad
+// (/tramite/identidad?licencia=LIC-09), las 7 pantallas de SC-001 de la 018.
 //
 // Necesita `lighthouse` y `puppeteer-core` junto al script (como lighthouse-chat.mjs). Los usuarios
 // los siembra la preparación global de Playwright: correr antes `CAPTURAS=... playwright test`.
@@ -33,7 +36,17 @@ const CORRIDAS = Number(argumento('--corridas', '3'));
 const MODOS = argumento('--modos', 'claro').split(',');
 const CHROME = argumento('--chrome', process.env.CHROME_PATH ?? '/usr/bin/google-chrome');
 const SALIDA = argumento('--salida', 'lighthouse-medida.md');
-const TODAS = ['portada', 'asistente', 'consulta', 'ingresar', 'chat', 'bandeja', 'tablero'];
+const TODAS = [
+  'portada',
+  'licencia',
+  'identidad',
+  'asistente',
+  'consulta',
+  'ingresar',
+  'chat',
+  'bandeja',
+  'tablero',
+];
 const PANTALLAS = argumento('--pantallas', TODAS.join(','))
   .split(',')
   .map((p) => p.trim())
@@ -211,6 +224,8 @@ const corrida = async (modo) => {
 
     const publicas = [
       ['portada', '/', 'Portada'],
+      ['licencia', '/licencias/LIC-09', 'Detalle de licencia'],
+      ['identidad', '/tramite/identidad?licencia=LIC-09', 'Identidad'],
       ['asistente', '/asistente', 'Asistente'],
       ['consulta', '/consulta', 'Consulta'],
       ['ingresar', '/ingresar', 'Ingresar'],

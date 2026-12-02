@@ -1,7 +1,8 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Page, test } from '@playwright/test';
-import { ingresar, type Rol } from './apoyo/sistema';
+import { celularNuevo, presentarSolicitud, TITULAR } from './apoyo/recorridos';
+import { aislarLimitesDePrueba, ingresar, type Rol } from './apoyo/sistema';
 
 // Capturas de antes y después del diseño con CoreUI (013, SC-008; tasks T001). Solo corre con
 // CAPTURAS=antes o CAPTURAS=despues y nunca en CI. Las capturas "antes" son solo en modo claro
@@ -10,6 +11,9 @@ import { ingresar, type Rol } from './apoyo/sistema';
 
 const etapa = process.env.CAPTURAS;
 const RAIZ = join(__dirname, '..', '..');
+// 018 (T001): CAPTURAS_CARPETA elige la carpeta de evidencias (por omisión, la de la 013). La 018
+// guarda en rediseno-018 y toma el "antes" en claro y oscuro, porque el modo oscuro ya existe.
+const carpetaEvidencia = process.env.CAPTURAS_CARPETA ?? 'diseno-013';
 
 // 015 (T005, research R-08): CAPTURAS=comparar no escribe capturas; compara cada pantalla con la
 // "después" de la 013 (snapshotPathTemplate de playwright.config.ts) y pasa con menos del 1 % de
@@ -22,7 +26,10 @@ test.skip(process.env.CI === 'true', 'Las capturas no corren en CI');
 // Sin video ni traza: no hacen falta para las capturas (y el video necesita ffmpeg).
 test.use({ video: 'off', trace: 'off' });
 
-const modos = etapa === 'antes' ? (['claro'] as const) : (['claro', 'oscuro'] as const);
+const modos =
+  etapa === 'antes' && carpetaEvidencia === 'diseno-013'
+    ? (['claro'] as const)
+    : (['claro', 'oscuro'] as const);
 
 interface Pantalla {
   readonly nombre: string;
@@ -51,6 +58,49 @@ const PANTALLAS: readonly Pantalla[] = [
     abrir: async (pagina) => {
       await pagina.goto('/ingresar');
       await pagina.getByLabel('Correo').waitFor();
+    },
+  },
+  // 018 (T001): detalle de la licencia, identidad, paso del código y resultado de la consulta.
+  {
+    nombre: 'licencia',
+    abrir: async (pagina) => {
+      await pagina.goto('/licencias/LIC-09');
+      await pagina.getByRole('heading', { level: 1 }).waitFor();
+      await pagina.waitForLoadState('networkidle');
+    },
+  },
+  {
+    nombre: 'identidad',
+    abrir: async (pagina) => {
+      await pagina.goto('/tramite/identidad?licencia=LIC-09');
+      await pagina.getByRole('radio', { name: 'Persona natural' }).waitFor();
+      await pagina.waitForLoadState('networkidle');
+    },
+  },
+  {
+    nombre: 'codigo',
+    abrir: async (pagina) => {
+      aislarLimitesDePrueba();
+      await pagina.goto('/tramite/identidad?licencia=LIC-09');
+      await pagina.getByRole('radio', { name: 'Persona natural' }).check();
+      await pagina.getByLabel('Número de documento').fill('40000003');
+      await pagina.locator('input[type=date]').fill('2021-03-20');
+      await pagina.getByLabel('Celular').fill(celularNuevo());
+      await pagina.getByRole('button', { name: 'Enviar código' }).click();
+      await pagina.getByLabel(/^Código/).waitFor();
+    },
+  },
+  {
+    nombre: 'consulta-resultado',
+    abrir: async (pagina) => {
+      const numero = await presentarSolicitud(pagina, 'Medio', 'LIC-02');
+      await pagina.goto('/consulta');
+      await pagina.getByLabel('Número de expediente').fill(numero);
+      await pagina
+        .getByLabel('DNI, carné de extranjería o RUC del titular')
+        .fill(TITULAR.documento);
+      await pagina.getByRole('button', { name: 'Consultar' }).click();
+      await pagina.getByText(numero).first().waitFor();
     },
   },
   {
@@ -104,7 +154,7 @@ for (const modo of modos) {
         'docs',
         '08-sprint-2',
         'evidencias',
-        'diseno-013',
+        carpetaEvidencia,
         String(etapa),
         modo,
       );

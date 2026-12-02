@@ -8,11 +8,11 @@
   --color-texto: var(--cui-body-color);
   --color-texto-suave: var(--cui-secondary-color);
   --color-primario: var(--cui-primary);
-  --color-primario-oscuro: #083d6d;
+  --color-primario-oscuro: var(--hu-primario-oscuro);
   --color-borde: var(--cui-border-color);
-  --color-error-fondo: #fdecea;
-  --color-error-borde: #b3261e;
-  --color-foco: #f2a900;
+  --color-error-fondo: var(--hu-error-fondo);
+  --color-error-borde: var(--hu-error-borde);
+  --color-foco: var(--hu-foco);
   --radio: 0.75rem;
   --espacio: 1rem;
   font-family:
@@ -49,9 +49,10 @@ video {
 
 .cabecera {
   padding: calc(var(--espacio) * 1.5) var(--espacio);
-  color: #ffffff;
-  /* 013: --cui-primary es #0b5394 en los dos modos (texto blanco, 7.8:1). */
-  background-color: var(--cui-primary);
+  /* 018: banda esmeralda oscura con texto blanco en los dos modos (9.28:1 en claro). El primario
+     de CoreUI es claro en oscuro y ya no sirve de fondo para texto blanco. */
+  color: var(--hu-banda-texto);
+  background-color: var(--hu-banda-fondo);
 }
 
 .cabecera__entidad {
@@ -413,9 +414,9 @@ video {
   padding: 0.1rem 0.6rem;
   border-radius: 999px;
   font-size: 0.875rem;
-  /* 013: colores fijos: la etiqueta es clara en los dos modos (10:1). */
-  color: #083d6d;
-  background-color: #e3edf7;
+  /* 013: la etiqueta es clara en los dos modos; 018: con la paleta esmeralda (8.44:1). */
+  color: var(--hu-etiqueta-texto);
+  background-color: var(--hu-etiqueta-fondo);
 }
 
 .estado {
@@ -423,7 +424,7 @@ video {
 }
 
 .estado--activo {
-  color: #1e6b34;
+  color: var(--hu-exito-texto);
 }
 
 .estado--inactivo {
@@ -712,8 +713,9 @@ video {
   }
 
   body {
-    background: #fff;
-    color: #000;
+    /* Impresión: blanco y negro, sin las fichas del tema. */
+    background: white;
+    color: black;
   }
 
   .tarjeta {

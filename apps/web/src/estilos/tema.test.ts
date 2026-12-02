@@ -3,7 +3,7 @@
  */
 import { join } from 'node:path';
 import { compile } from 'sass';
-import { COLORES } from './paleta';
+import { COLORES, FICHAS } from './paleta';
 
 // El tema compilado (013, US6; contracts/tema.md y research R-05): las variables oscuras siguen al
 // sistema sin JavaScript, los colores son los de la Municipalidad y no entra nada que no se usa.
@@ -102,11 +102,61 @@ describe('tema.scss compilado', () => {
     expect(aHex(oscuroSistema.get('--cui-link-color') ?? '')).toBe(COLORES.oscuro.enlace.hex);
   });
 
-  it('el primario es #0b5394 en los dos modos (botones con texto blanco, 7.8:1)', () => {
-    expect(
-      aHex(declaracionesDe(css, ':root,[data-coreui-theme=light]').get('--cui-primary') ?? ''),
-    ).toBe(COLORES.primario.hex);
-    expect(aHex(oscuroElegido.get('--cui-primary') ?? '')).toBe(COLORES.primario.hex);
+  // 018: paleta esmeralda. En claro, #0b7a83 con texto blanco (5.09:1); en oscuro, #4fc3b4 con
+  // texto negro (9.8:1).
+  it('el primario es #0b7a83 en claro y #4fc3b4 en oscuro', () => {
+    const claro = declaracionesDe(css, ':root,[data-coreui-theme=light]');
+    expect(aHex(claro.get('--cui-primary') ?? '')).toBe(COLORES.primario.hex);
+    expect(aHex(oscuroElegido.get('--cui-primary') ?? '')).toBe(COLORES.oscuro.primario.hex);
+  });
+
+  it('el texto, el texto suave, el fondo y el fondo de tarjeta son los de la paleta', () => {
+    const claro = declaracionesDe(css, ':root,[data-coreui-theme=light]');
+    expect(aHex(claro.get('--cui-body-color') ?? '')).toBe(COLORES.claro.texto.hex);
+    expect(aHex(claro.get('--cui-secondary-color') ?? '')).toBe(COLORES.claro.textoSuave.hex);
+    expect(aHex(claro.get('--cui-body-bg') ?? '')).toBe(COLORES.claro.fondo.hex);
+    expect(aHex(claro.get('--cui-tertiary-bg') ?? '')).toBe(COLORES.claro.fondoTerciario.hex);
+    expect(aHex(oscuroElegido.get('--cui-body-color') ?? '')).toBe(COLORES.oscuro.texto.hex);
+    expect(aHex(oscuroElegido.get('--cui-secondary-color') ?? '')).toBe(
+      COLORES.oscuro.textoSuave.hex,
+    );
+    expect(aHex(oscuroElegido.get('--cui-tertiary-bg') ?? '')).toBe(
+      COLORES.oscuro.fondoTerciario.hex,
+    );
+  });
+
+  // 018 (T004, contracts/tema-018.md): las fichas propias, en claro en :root y en oscuro con el
+  // modo elegido y con el del sistema, iguales a FICHAS de paleta.ts.
+  describe('fichas --hu-* (018)', () => {
+    const valor = (texto: string | undefined): string => {
+      const limpio = (texto ?? '').trim();
+      return limpio === 'transparent' ? limpio : (aHex(limpio) ?? limpio);
+    };
+    let claro = new Map<string, string>();
+    let elegido = new Map<string, string>();
+    let sistema = new Map<string, string>();
+
+    beforeAll(() => {
+      const desde = css.indexOf(':root{--hu-');
+      claro = declaracionesDe(css.slice(desde), ':root');
+      const oscuro = ':root[data-coreui-theme=dark]{--hu-';
+      elegido = declaracionesDe(css.slice(css.indexOf(oscuro)), ':root[data-coreui-theme=dark]');
+      const bloques = css
+        .split(SISTEMA_OSCURO)
+        .filter((b) => b.includes('{:root:not([data-coreui-theme]){--hu-'));
+      sistema = declaracionesDe(bloques[0] ?? '', ':root:not([data-coreui-theme])');
+    });
+
+    it.each(Object.entries(FICHAS))('--hu-%s', (nombre, [enClaro, enOscuro]) => {
+      expect(valor(claro.get(`--hu-${nombre}`))).toBe(enClaro);
+      expect(valor(elegido.get(`--hu-${nombre}`))).toBe(enOscuro);
+      expect(valor(sistema.get(`--hu-${nombre}`))).toBe(enOscuro);
+    });
+
+    it('la portada lleva el velo al 35 % y el recuadro al 65 %', () => {
+      expect(claro.get('--hu-portada-velo')).toMatch(/rgba\(10, 62, 54, 0\.35\)/);
+      expect(claro.get('--hu-portada-recuadro')).toMatch(/rgba\(10, 62, 54, 0\.65\)/);
+    });
   });
 
   it('usa #f2a900 en el foco', () => {

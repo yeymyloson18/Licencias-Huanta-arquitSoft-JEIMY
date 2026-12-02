@@ -1,0 +1,25 @@
+// Fichas propias de la 018 (--hu-*; contracts/tema-018.md): los colores de la maqueta como variables
+// CSS, en claro en :root y en oscuro con el mismo mixin del modo oscuro de la 013 (elegido o del
+// sistema). Los valores salen de $fichas en _variables-municipalidad.scss: aquí no se escribe ningún
+// color.
+@use 'sass:color';
+@use 'sass:list';
+@use 'variables-municipalidad' as m;
+@use 'modo-oscuro' as oscuro;
+
+:root {
+  @each $nombre, $par in m.$fichas {
+    --hu-#{$nombre}: #{list.nth($par, 1)};
+  }
+
+  // Portada: velo y recuadro (iguales en los dos modos; la foto es la misma).
+  --hu-portada-fondo: #{m.$portada-color};
+  --hu-portada-velo: #{color.change(m.$portada-color, $alpha: m.$portada-velo-opacidad)};
+  --hu-portada-recuadro: #{color.change(m.$portada-color, $alpha: m.$portada-recuadro-opacidad)};
+}
+
+@include oscuro.en-modo-oscuro {
+  @each $nombre, $par in m.$fichas {
+    --hu-#{$nombre}: #{list.nth($par, 2)};
+  }
+}

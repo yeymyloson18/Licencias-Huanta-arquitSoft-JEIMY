@@ -130,11 +130,12 @@ select.campo__entrada {
 }
 
 // ---- Foco (FR-024, contracts/tema.md) ----
-// En modo claro, anillo doble: el #f2a900 solo, sobre blanco, da 2.0:1. Un anillo interior #083d6d
-// (11.1:1 sobre blanco) con el contorno #f2a900 encima (5.5:1 sobre ese anillo) cumple 3:1 en todo
-// fondo. paleta.ts y contraste.test.ts lo comprueban. En oscuro (_modo-oscuro.scss) basta el #f2a900.
+// En modo claro, anillo doble: el #f2a900 solo, sobre blanco, da 2.0:1. Un anillo interior #0b4f55
+// (9.28:1 sobre blanco, 018) con el contorno #f2a900 encima (4.62:1 sobre ese anillo) cumple 3:1 en
+// todo fondo. paleta.ts y contraste.test.ts lo comprueban. En oscuro la ficha es transparente y basta
+// el #f2a900.
 :root :focus-visible {
   outline: 3px solid var(--color-foco);
   outline-offset: 3px;
-  box-shadow: 0 0 0 3px var(--foco-anillo-interior, #083d6d);
+  box-shadow: 0 0 0 3px var(--hu-foco-anillo-interior);
 }

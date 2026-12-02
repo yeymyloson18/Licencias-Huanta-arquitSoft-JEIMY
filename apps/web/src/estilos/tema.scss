@@ -26,6 +26,8 @@
 // Estilos propios (los que CoreUI no reemplaza; se recortan en T035).
 // Modo oscuro también para el sistema sin elección guardada (013, US6).
 @use 'modo-oscuro';
+// 018: fichas propias --hu-* (paleta esmeralda, claro y oscuro).
+@use 'fichas';
 @use 'global';
 // Clases propias con el aspecto de CoreUI (013, US5).
 @use 'puente';

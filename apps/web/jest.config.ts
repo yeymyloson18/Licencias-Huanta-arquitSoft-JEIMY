@@ -20,6 +20,8 @@ const config: Config = {
   moduleNameMapper: {
     // 013: también el Sass del tema (tema.scss y sus parciales).
     '\\.(css|scss)$': '<rootDir>/src/__mocks__/estilo.ts',
+    // 018: las imágenes importadas (escudo y foto) son una URL de prueba.
+    '\\.(webp|png|jpg|svg)$': '<rootDir>/src/__mocks__/imagen.ts',
   },
 };
 
