@@ -296,7 +296,7 @@ describe('Edición de una receta (/admin/catalogo/:codigo)', () => {
     await escribir('Tasa (S/)', '199.9');
     await guardar();
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     expect(sessionStorage.getItem('catalogo:borrador:LIC-02')).toContain('199.9');
     expect(sessionStorage.getItem('catalogo:borrador:LIC-02')).not.toMatch(/@/);
 

@@ -1,4 +1,12 @@
 import '@testing-library/jest-dom';
+import { configure } from '@testing-library/react';
+
+// 018: tiempo máximo explícito de las esperas (findBy… y waitFor) para todo el portal: 5 s en lugar
+// de 1 s. La primera espera de una pantalla del personal incluye montar su diseño diferido y renovar
+// la sesión simulada; con la suite completa y la PC cargada no siempre llegaba en 1 s (mesa de partes,
+// edición de recetas y usuarios fallaban a veces con "Unable to find…"). Solo alarga el tope: una
+// espera que se cumple sigue terminando apenas se cumple, y lo que prueba cada una no cambia.
+configure({ asyncUtilTimeout: 5_000 });
 
 // Constante que Vite reemplaza al compilar (vite.config.ts): en las pruebas, la documentación está activa.
 (globalThis as unknown as { __DOCS_API__: boolean }).__DOCS_API__ = true;

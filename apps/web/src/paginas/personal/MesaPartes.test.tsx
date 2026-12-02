@@ -218,7 +218,7 @@ describe('Página Mesa de partes (registro presencial)', () => {
     await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
 
     expect(await screen.findByText(/Tu sesión terminó/)).toBeInTheDocument();
-    await usuario.type(screen.getByLabelText('Correo'), 'persona@ejemplo.pe');
+    await usuario.type(screen.getByLabelText('Correo institucional'), 'persona@ejemplo.pe');
     await usuario.type(screen.getByLabelText('Clave'), 'ClaveActual2026');
     await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
     await usuario.type(await screen.findByLabelText('Código'), '123456');

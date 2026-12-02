@@ -1,3 +1,5 @@
+import { CIcon } from '@coreui/icons-react';
+import { iconoEngranaje } from '../../componentes/diseno/iconos';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { TablaEventos } from '../../componentes/TablaEventos';
@@ -53,7 +55,11 @@ export function Panel() {
     <>
       <header className="cabecera">
         <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Panel del administrador</h1>
+        <h1 className="cabecera__titulo">
+          {/* 018 (FR-021): el ícono del rol, como en la maqueta. */}
+          <CIcon icon={iconoEngranaje} className="cabecera__icono" aria-hidden="true" />
+          Panel del administrador
+        </h1>
         <p className="cabecera__descripcion">Usuarios, roles y seguridad del sistema.</p>
       </header>
       <main className="contenido">

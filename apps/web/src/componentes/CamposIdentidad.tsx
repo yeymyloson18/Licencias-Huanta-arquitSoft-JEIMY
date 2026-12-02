@@ -1,6 +1,8 @@
+import { CIcon } from '@coreui/icons-react';
 import { useId } from 'react';
 import type { DatosIdentidad, IdentidadSolicitud, TipoPersona } from '../servicios/clienteApi';
 import { CampoFormulario } from './CampoFormulario';
+import { iconoEdificio, iconoPersona } from './diseno/iconos';
 
 // Campos de identidad del titular (y del representante) de la 004. Los usan la identidad en línea y
 // el registro de mesa de partes, con los mismos nombres y errores por campo. Desde la 016 piden el
@@ -216,30 +218,39 @@ function TipoDePersona({
   const idError = `${nombre}-error`;
   return (
     <fieldset
-      className="formulario__seccion"
+      className="formulario__seccion tipo-persona"
       // aria-invalid no se admite en un grupo (ARIA 1.2): el error se anuncia por aria-describedby.
       aria-describedby={error ? idError : undefined}
     >
       <legend>Tipo de persona</legend>
-      {(
-        [
-          ['NATURAL', 'Persona natural'],
-          ['JURIDICA', 'Persona jurídica (empresa)'],
-        ] as const
-      ).map(([tipo, texto]) => (
-        <label key={tipo} className="casilla">
-          <input
-            type="radio"
-            name={nombre}
-            value={tipo}
-            checked={valor === tipo}
-            onChange={() => {
-              alCambiar(tipo);
-            }}
-          />
-          {texto}
-        </label>
-      ))}
+      {/* 018 (FR-013, R-11): dos tarjetas grandes; los radios nativos dan las flechas, el anuncio
+          "1 de 2" y la validación. */}
+      <div className="tipo-persona__opciones">
+        {(
+          [
+            ['NATURAL', 'Persona natural', iconoPersona],
+            ['JURIDICA', 'Persona jurídica (empresa)', iconoEdificio],
+          ] as const
+        ).map(([tipo, texto, icono]) => (
+          <label
+            key={tipo}
+            className={`tipo-persona__opcion${valor === tipo ? ' tipo-persona__opcion--elegida' : ''}`}
+          >
+            <input
+              type="radio"
+              className="tipo-persona__radio"
+              name={nombre}
+              value={tipo}
+              checked={valor === tipo}
+              onChange={() => {
+                alCambiar(tipo);
+              }}
+            />
+            <CIcon icon={icono} className="tipo-persona__icono" aria-hidden="true" />
+            <span className="tipo-persona__texto">{texto}</span>
+          </label>
+        ))}
+      </div>
       {error && (
         <p className="campo__error" id={idError}>
           {error}

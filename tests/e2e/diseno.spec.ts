@@ -18,7 +18,8 @@ const sinDesplazamientoHorizontal = (pagina: Page): Promise<boolean> =>
     () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
   );
 
-const FONDO_OSCURO = 'rgb(33, 38, 49)';
+// 018: el fondo oscuro de la paleta esmeralda (#0f1d20; antes, el de CoreUI).
+const FONDO_OSCURO = 'rgb(15, 29, 32)';
 const FONDO_CLARO = 'rgb(255, 255, 255)';
 
 test.describe('(a) menú del personal por rol (SC-007)', () => {

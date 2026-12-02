@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { RutasAplicacion } from '../../Aplicacion';
@@ -54,6 +54,17 @@ describe('Página Comprobante del trámite', () => {
     expect(
       screen.getByText('La municipalidad revisará tus documentos y confirmará el nivel de riesgo.'),
     ).toBeInTheDocument();
+  });
+
+  // 018 (T032, FR-012): el comprobante es el paso 5 (Listo), con los 4 anteriores completados.
+  it('el indicador marca "Listo" con los 4 pasos anteriores completados', async () => {
+    montar({ expediente: EXPEDIENTE });
+
+    const pasos = within(
+      await screen.findByRole('navigation', { name: 'Pasos de la solicitud' }),
+    ).getAllByRole('listitem');
+    expect(pasos[4]).toHaveAttribute('aria-current', 'step');
+    expect(pasos.filter((paso) => paso.textContent.includes('completado'))).toHaveLength(4);
   });
 
   it('"Imprimir" abre la impresión del navegador', async () => {

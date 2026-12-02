@@ -5,6 +5,8 @@ const config: Config = {
   testEnvironment: '<rootDir>/jest.entorno.cjs',
   testMatch: ['<rootDir>/src/**/*.test.{ts,tsx}'],
   setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
+  // 018: con esperas de hasta 5 s (jest.setup.ts), cada prueba necesita más que los 5 s por omisión.
+  testTimeout: 15_000,
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/tsconfig.jest.json' }],
   },
@@ -20,6 +22,8 @@ const config: Config = {
   moduleNameMapper: {
     // 013: también el Sass del tema (tema.scss y sus parciales).
     '\\.(css|scss)$': '<rootDir>/src/__mocks__/estilo.ts',
+    // 018: las imágenes importadas (escudo y foto) son una URL de prueba.
+    '\\.(webp|png|jpg|svg)$': '<rootDir>/src/__mocks__/imagen.ts',
   },
 };
 

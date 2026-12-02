@@ -4,11 +4,14 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
 import '../../estilos/tema-personal.scss';
 import { useSesion } from '../../sesion/ProveedorSesion';
+import { nombreDelRol } from '../roles';
 import { DesplegableUsuario } from './DesplegableUsuario';
 import { iconoCerrar, iconoMenu } from './iconos';
+import { iniciales } from './iniciales';
+import { MarcaHuanta } from './MarcaHuanta';
 import { migasDe } from './migas';
 import { opcionesDe } from './opcionesMenu';
-import { PIE } from './pie';
+import { PiePortal } from './PiePortal';
 import { SelectorModo } from './SelectorModo';
 import { CONSULTA_CELULAR, usarMedio } from './usarMedio';
 
@@ -63,6 +66,8 @@ export function DisenoPersonal({ children }: Propiedades) {
   }, [celular, abierto]);
 
   const opciones = sesion === null ? [] : opcionesDe(sesion.usuario.roles);
+  const nombre = sesion?.usuario.nombreCompleto ?? '';
+  const rolPrincipal = sesion?.usuario.roles[0];
   const migas = migasDe(pathname);
   const mostrado = celular && abierto;
   // En el celular, el menú cerrado queda fuera de la pantalla y fuera del orden del teclado.
@@ -77,12 +82,14 @@ export function DisenoPersonal({ children }: Propiedades) {
         inert={fuera}
       >
         <CSidebarHeader className="border-bottom">
+          {/* 018 (FR-005, R-15): el escudo y "Huanta"; el nombre accesible es el de la Municipalidad. */}
           <CSidebarBrand
             as={Link}
             to={opciones[0]?.ruta ?? '/perfil'}
-            className="diseno-personal__marca"
+            className="diseno-personal__marca marca-huanta"
+            aria-label="Municipalidad Provincial de Huanta"
           >
-            Municipalidad Provincial de Huanta
+            <MarcaHuanta />
           </CSidebarBrand>
           <button
             ref={cerrarMenu}
@@ -97,6 +104,22 @@ export function DisenoPersonal({ children }: Propiedades) {
             <CIcon icon={iconoCerrar} />
           </button>
         </CSidebarHeader>
+        {/* 018 (FR-018, R-15): iniciales (decorativas: el nombre ya está escrito), rol y nombre. */}
+        {sesion !== null && (
+          <div className="diseno-personal__usuario">
+            <span className="diseno-personal__iniciales" aria-hidden="true">
+              {iniciales(nombre)}
+            </span>
+            <span className="diseno-personal__datos">
+              {rolPrincipal !== undefined && (
+                <span className="diseno-personal__rol">{nombreDelRol(rolPrincipal)}</span>
+              )}
+              <span className="diseno-personal__nombre" title={nombre}>
+                {nombre}
+              </span>
+            </span>
+          </div>
+        )}
         <nav aria-label="Menú del personal" className="diseno-personal__menu">
           {/* Sin "Inicio" ni enlace al portal público (011, FR-020). Sin roles, la lista no se muestra. */}
           {opciones.length > 0 && (
@@ -174,10 +197,7 @@ export function DisenoPersonal({ children }: Propiedades) {
           </div>
         </CHeader>
         <div className="diseno-personal__contenido">{children}</div>
-        {/* <footer> (y no CFooter, que es un <div>) para que sea el punto de referencia del pie. */}
-        <footer className="footer diseno-personal__pie">
-          <p className="mb-0">{PIE}</p>
-        </footer>
+        <PiePortal className="diseno-personal__pie" />
       </div>
     </div>
   );

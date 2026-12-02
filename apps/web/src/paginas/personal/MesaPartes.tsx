@@ -1,3 +1,5 @@
+import { CIcon } from '@coreui/icons-react';
+import { iconoEntradaDocumentos } from '../../componentes/diseno/iconos';
 import { useEffect, useId, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
@@ -207,7 +209,11 @@ export function MesaPartes() {
     <>
       <header className="cabecera">
         <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Registrar solicitud presencial</h1>
+        <h1 className="cabecera__titulo">
+          {/* 018 (FR-021): el ícono del rol, como en la maqueta. */}
+          <CIcon icon={iconoEntradaDocumentos} className="cabecera__icono" aria-hidden="true" />
+          Registrar solicitud presencial
+        </h1>
         <p className="cabecera__descripcion">
           Mesa de partes: la identidad del titular se comprueba sin código al celular.
         </p>

@@ -111,7 +111,7 @@ describe('Página Mi perfil (011, HU2)', () => {
     const llamadas = simularApi({ 'POST /auth/renovar': () => problema(401, 'no-autenticado') });
     montarEn('/perfil');
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     expect(llamadas.some((l) => l.clave === 'GET /perfil')).toBe(false);
   });
 });

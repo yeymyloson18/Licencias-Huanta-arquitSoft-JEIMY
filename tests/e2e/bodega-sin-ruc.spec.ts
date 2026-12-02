@@ -40,15 +40,18 @@ test('bodega sin RUC: se presenta, se observa, se subsana sin RUC y se consulta 
   const { desafioId } = (await (await verificacion).json()) as { desafioId: string };
   pasos.push((await page.locator('.tramite__paso').textContent()) ?? '');
   await page.getByLabel('Código de verificación').fill(await leerOtp(desafioId));
-  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await page.getByRole('button', { name: 'Confirmar código' }).click();
 
-  await expect(page.getByRole('group', { name: 'Documentos' })).toBeVisible();
+  // 018 (R-10): datos y documentos son dos pasos de la misma pantalla (la dirección no cambia).
+  await expect(page.getByRole('group', { name: 'Titular' })).toBeVisible();
   pasos.push((await page.getByRole('heading', { level: 1 }).textContent()) ?? '');
   await page.getByLabel('Nombre completo del titular').fill('Bodeguera de Prueba');
   await page.getByLabel('Giro', { exact: true }).fill('Bodega');
   await page.getByLabel('Dirección').fill('Jr. Ficticio 456, Huanta');
   await page.getByLabel('Zona').fill('Centro');
   await page.getByLabel('Área del local en m²').fill('30');
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('group', { name: 'Documentos' })).toBeVisible();
   const obligatorios = page.locator('li.documento').filter({ hasText: 'Obligatorio' });
   const cantidad = await obligatorios.count();
   for (let i = 0; i < cantidad; i += 1) {
@@ -64,8 +67,9 @@ test('bodega sin RUC: se presenta, se observa, se subsana sin RUC y se consulta 
   expect(numero).toMatch(/^EXP-\d{4}-\d{6}$/);
 
   expect(pasos).toEqual([
-    'Paso 1 de 2: tus datos',
-    'Paso 2 de 2: código de verificación',
+    // 018: los títulos de los 5 pasos de la maqueta.
+    'Paso 1 de 5: Confirma tu identidad',
+    'Paso 2 de 5: Escribe tu código',
     'Solicitud de licencia',
     'Solicitud presentada',
   ]);
@@ -112,7 +116,7 @@ test('bodega sin RUC: se presenta, se observa, se subsana sin RUC y se consulta 
   expect(respuesta.request().postDataJSON()).not.toHaveProperty('ruc');
   const { desafioId: desafioSubsanar } = (await respuesta.json()) as { desafioId: string };
   await vecina.getByLabel('Código de verificación').fill(await leerOtp(desafioSubsanar));
-  await vecina.getByRole('button', { name: 'Confirmar' }).click();
+  await vecina.getByRole('button', { name: 'Confirmar código' }).click();
 
   await expect(vecina).toHaveURL(new RegExp(`/tramite/subsanar/${numero}$`));
   await vecina.locator('input[type=file]').first().setInputFiles(ARCHIVOS.pdf);

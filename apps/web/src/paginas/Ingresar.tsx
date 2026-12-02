@@ -1,6 +1,9 @@
+import { CIcon } from '@coreui/icons-react';
 import { type SyntheticEvent, useState } from 'react';
 import { Navigate, useLocation } from 'react-router';
+import { CampoCodigo } from '../componentes/CampoCodigo';
 import { CampoFormulario } from '../componentes/CampoFormulario';
+import { iconoEscudoCandado, iconoFlechaDerecha } from '../componentes/diseno/iconos';
 import {
   type DesafioOtp,
   iniciarSesion,
@@ -11,6 +14,8 @@ import { destinoDespuesDeIngresar } from '../sesion/inicio';
 import { useSesion } from '../sesion/ProveedorSesion';
 
 const MENSAJE_CREDENCIALES = 'Correo, clave o código incorrectos.';
+// 018: con menos de 6 dígitos no se llama a la API (como en el código del administrado).
+const MENSAJE_CODIGO_INCOMPLETO = 'Escribe los 6 dígitos del código.';
 const MENSAJE_NO_DISPONIBLE =
   'El inicio de sesión no está disponible en este momento. Inténtelo en unos minutos.';
 
@@ -40,6 +45,7 @@ export function Ingresar() {
   const [clave, setClave] = useState('');
   const [codigo, setCodigo] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
 
   if (sesion !== null) {
@@ -81,6 +87,11 @@ export function Ingresar() {
     if (desafio === null) {
       return;
     }
+    if (codigo.length < 6) {
+      setErrorCodigo(MENSAJE_CODIGO_INCOMPLETO);
+      return;
+    }
+    setErrorCodigo(null);
     setEnviando(true);
     setError(null);
     const resultado = await verificarOtp(desafio.desafioId, codigo);
@@ -100,23 +111,21 @@ export function Ingresar() {
     setClave('');
     setCodigo('');
     setError(null);
+    setErrorCodigo(null);
   };
 
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Ingresar al sistema</h1>
-        <p className="cabecera__descripcion">Acceso del personal municipal.</p>
-      </header>
-
-      <main className="contenido">
+      <main className="contenido ingreso">
         {estado === 'cargando' ? (
           <p className="aviso" role="status">
             Cargando…
           </p>
         ) : (
-          <section className="tarjeta formulario">
+          // 018 (historia 5, FR-017): la tarjeta de la maqueta, sin la banda de la 013.
+          <section className="tarjeta formulario ingreso__tarjeta">
+            <h1 className="ingreso__titulo">Ingreso del personal</h1>
+            <p className="ingreso__descripcion">Solo para trabajadores de la Municipalidad</p>
             {error && (
               <p className="aviso aviso--error" role="alert">
                 {error}
@@ -126,7 +135,7 @@ export function Ingresar() {
             {desafio === null ? (
               <form onSubmit={alEnviarCredenciales} noValidate>
                 <CampoFormulario
-                  etiqueta="Correo"
+                  etiqueta="Correo institucional"
                   type="email"
                   autoComplete="username"
                   required
@@ -147,22 +156,27 @@ export function Ingresar() {
                 />
                 <button type="submit" className="boton" disabled={enviando}>
                   Continuar
+                  <CIcon icon={iconoFlechaDerecha} className="boton__icono" aria-hidden="true" />
                 </button>
               </form>
             ) : (
               <form onSubmit={(evento) => void alEnviarCodigo(evento)} noValidate>
-                <p>Enviamos un código al celular {desafio.celularEnmascarado}</p>
-                <CampoFormulario
+                <h2 className="ingreso__subtitulo">
+                  <CIcon icon={iconoEscudoCandado} className="ingreso__icono" aria-hidden="true" />
+                  Doble factor
+                </h2>
+                <p>
+                  Después de la clave, escribe el código de 6 dígitos que enviamos a tu celular{' '}
+                  <strong>{desafio.celularEnmascarado}</strong>.
+                </p>
+                <CampoCodigo
                   etiqueta="Código"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  pattern="[0-9]{6}"
-                  maxLength={6}
-                  required
-                  value={codigo}
-                  onChange={(evento) => {
-                    setCodigo(evento.target.value.replace(/\D/g, ''));
+                  valor={codigo}
+                  alCambiar={(nuevo) => {
+                    setCodigo(nuevo);
+                    setErrorCodigo(null);
                   }}
+                  {...(errorCodigo === null ? {} : { error: errorCodigo })}
                 />
                 <div className="formulario__acciones">
                   <button type="submit" className="boton" disabled={enviando}>

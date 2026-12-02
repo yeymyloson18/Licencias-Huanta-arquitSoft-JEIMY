@@ -1,4 +1,5 @@
-// Portal ligero del ciudadano (013, US2): barra, contenido a todo el ancho y pie. Va en tema.scss
+// Portal ligero del ciudadano (013, US2; cabecera y pie de la maqueta de la 018): barra, contenido a
+// todo el ancho y pie. Va en tema.scss
 // porque lo usan todas las páginas públicas; el área del personal tiene lo suyo en tema-personal.scss.
 
 .diseno-publico {
@@ -20,14 +21,17 @@
 }
 
 .diseno-publico__barra {
-  // En una sola fila: a 360 px el nombre de la Municipalidad se parte en dos líneas y el enlace queda
-  // al lado, en vez de bajar a otra fila.
+  // 018 (FR-005): fondo celeste esmeralda claro con una línea inferior esmeralda. En una sola fila:
+  // a 360 px la marca y el botón caben uno al lado del otro.
+  --cui-header-bg: var(--hu-cabecera-fondo);
+  --cui-header-color: var(--hu-cabecera-entidad);
+
   flex-wrap: nowrap;
   gap: 0.25rem 0.5rem;
-  min-height: 3.5rem;
-  padding: 0.25rem 1rem;
-  border-bottom: 1px solid var(--cui-border-color);
-  background-color: var(--cui-body-bg);
+  min-height: 4.5rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 3px solid var(--hu-cabecera-linea);
+  background-color: var(--hu-cabecera-fondo);
 }
 
 .diseno-publico__marca,
@@ -41,8 +45,45 @@
 .diseno-publico__marca {
   flex: 0 1 auto;
   min-width: 0;
-  color: var(--cui-body-color);
   text-decoration: none;
+}
+
+// ---- Marca: escudo y "Municipalidad Provincial de / Huanta" (018; también en el menú del personal) ----
+.marca-huanta {
+  gap: 0.625rem;
+  color: var(--hu-cabecera-entidad);
+}
+
+.marca-huanta__escudo {
+  flex: 0 0 auto;
+  width: auto;
+  // Se muestra a 64 px (48 px en el celular); el archivo tiene el doble para pantallas densas.
+  height: 4rem;
+}
+
+.marca-huanta__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.05;
+}
+
+.marca-huanta__entidad {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--hu-cabecera-entidad);
+}
+
+// "HUANTA" siempre como texto grande (≥ 24 px en negrita): en claro da 3.75:1, que solo vale para
+// texto grande (contracts/tema-018.md).
+.marca-huanta__huanta {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--hu-cabecera-huanta);
 }
 
 .diseno-publico__acciones {
@@ -55,6 +96,155 @@
 
 .diseno-publico__enlace {
   padding: 0 0.25rem;
+}
+
+// Enlaces "Licencias" y "Consultar" (pedido de la usuaria antes de fusionar el PR #50), a la
+// izquierda del selector de modo: el color del texto de la cabecera (8.14:1 en claro y 10.86:1 en
+// oscuro) y la página actual subrayada, así no depende solo del color.
+.diseno-publico__navegacion {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+
+  + .diseno-publico__acciones {
+    margin-inline-start: 0.25rem;
+  }
+}
+
+.diseno-publico__seccion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; // área táctil de 44 px
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: var(--hu-cabecera-entidad);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hu-cabecera-entidad);
+    text-decoration: underline;
+  }
+
+  &[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+}
+
+// Botón celeste "Acceso del personal" o "Ir a mi trabajo" (018, FR-005; 7.71:1).
+.diseno-publico__acceso {
+  justify-content: center;
+  padding: 0.375rem 0.875rem;
+  border-radius: 0.625rem;
+  color: var(--hu-acceso-texto);
+  background-color: var(--hu-acceso-fondo);
+  text-align: center;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hu-acceso-texto);
+    text-decoration: underline;
+  }
+}
+
+.diseno-publico__barra .selector-modo {
+  --cui-btn-color: var(--hu-cabecera-entidad);
+  --cui-btn-hover-color: var(--hu-cabecera-entidad);
+}
+
+// En el celular la marca y el botón se achican, sin abreviar "Acceso del personal" (análisis I4): si
+// no cabe en una línea, pasa a dos, con letra de 14 px.
+@media (max-width: 575.98px) {
+  // En el celular, "Licencias" y "Consultar" bajan a una segunda fila: a 360 px no caben junto a la
+  // marca, el selector de modo y "Acceso del personal".
+  .diseno-publico__barra {
+    flex-wrap: wrap;
+    min-height: 4rem;
+    padding-inline: 0.75rem;
+  }
+
+  // La marca se encoge (base 0) para compartir la primera fila con el modo y el acceso.
+  .diseno-publico__marca {
+    flex: 1 1 0;
+  }
+
+  .diseno-publico__navegacion {
+    order: 3;
+    width: 100%;
+    margin-inline-start: 0;
+
+    + .diseno-publico__acciones {
+      margin-inline-start: auto;
+    }
+  }
+
+  .diseno-publico__seccion:first-child {
+    padding-inline-start: 0;
+  }
+
+  .marca-huanta {
+    gap: 0.5rem;
+  }
+
+  .marca-huanta__escudo {
+    height: 3rem;
+  }
+
+  .marca-huanta__entidad {
+    font-size: 0.625rem;
+  }
+
+  .marca-huanta__huanta {
+    font-size: 1.5rem;
+  }
+
+  .diseno-publico__acceso {
+    max-width: 6.5rem;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.875rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+}
+
+// ---- Pie esmeralda oscuro (018, FR-007), el mismo en los dos diseños ----
+.pie {
+  --cui-footer-bg: var(--hu-pie-fondo);
+  --cui-footer-color: var(--hu-pie-texto);
+
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  color: var(--hu-pie-texto);
+  background-color: var(--hu-pie-fondo);
+  border-top: 0;
+}
+
+.pie__lugar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.pie__icono {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+}
+
+.pie__proyecto {
+  color: var(--hu-pie-suave);
+}
+
+@media (min-width: 768px) {
+  .pie {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
 }
 
 // El pie deja lugar abajo para el botón fijo "Pregúntanos" (012), así no tapa el texto a 360 px.

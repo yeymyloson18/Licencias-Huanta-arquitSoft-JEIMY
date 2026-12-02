@@ -245,7 +245,7 @@ describe('Menú del personal', () => {
       .setup()
       .click(within(desplegable).getByRole('button', { name: 'Cerrar sesión' }));
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     expect(llamadas.some((l) => l.clave === 'POST /auth/cerrar-sesion')).toBe(true);
     expect(obtenerSesion()).toBeNull();
   });

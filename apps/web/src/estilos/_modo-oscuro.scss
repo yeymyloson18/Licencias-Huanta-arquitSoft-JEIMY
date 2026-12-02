@@ -159,8 +159,8 @@
 }
 
 // ---- Variables propias (global.css y el foco) en los dos casos ----
-// El primario como texto o borde usa su tinte claro (R-07; el #0b5394 da 1.9:1 sobre el fondo
-// oscuro). Donde es fondo con texto blanco (la cabecera) se usa --cui-primary, que no cambia.
+// El primario como texto o borde usa el color de enlace oscuro (018: #6fd8bd, 10.05:1 sobre el
+// fondo). La banda de título usa --hu-banda-fondo, con texto blanco en los dos modos.
 @include en-modo-oscuro {
   --color-primario: var(--#{$prefix}link-color);
   --color-primario-oscuro: var(--#{$prefix}link-color);
@@ -169,7 +169,7 @@
   // El #f2a900 contrasta solo con el fondo oscuro (7.5:1): no hace falta el anillo interior.
   --foco-anillo-interior: transparent;
 
-  // Botón de contorno primario: el texto y el borde en el tinte claro (el #0b5394 da 1.9:1).
+  // Botón de contorno primario: el texto y el borde en el color de enlace oscuro.
   .btn-outline-primary {
     --#{$prefix}btn-color: var(--#{$prefix}link-color);
     --#{$prefix}btn-border-color: var(--#{$prefix}link-color);

@@ -84,6 +84,7 @@ GitHub Actions y dejan sus resultados como archivos descargables (artefactos).
 | 012 Chat de orientación | HU01 y HU03 ampliadas | "Pregúntanos" responde preguntas libres sobre licencias solo con el catálogo y la guía, sin datos personales hacia el proveedor de IA (ADR-011) |
 | 013 Diseño con CoreUI | — (criterio 7) | Área del personal con menú lateral por rol, portal ligero del ciudadano, tableros con indicadores y modo claro u oscuro, sin cambiar rutas, sesión ni API (ADR-012) |
 | 016 Tipo de persona y RUC opcional en la bodega | HU02 y HU05 ampliadas, HU14 | Persona natural o jurídica al presentar; la bodega sin RUC (TUPA pág. 388); el permiso solo sirve para lo que se pidió; subsanar y consultar sin RUC; "exige RUC" en el catálogo; modo de demostración del servicio de identificación |
+| 018 Rediseño visual con la identidad de Huanta | — (criterio 7) | La maqueta aprobada en todo el portal: escudo y paleta esmeralda, portada con la plaza y las licencias, detalle con recuadros, presentar paso a paso con el código en casillas, consulta como línea de tiempo y área del personal con contadores y semáforo, en claro y oscuro (ADR-013) |
 
 ## 5. Pruebas y cobertura
 
@@ -355,4 +356,44 @@ Resultados del cierre (2026-12-01), tal como salieron:
 | Lighthouse de `/tramite/identidad` | Accesibilidad **100** en claro y en oscuro, también con la persona jurídica elegida ([`evidencias/lighthouse-identidad-016.md`](evidencias/lighthouse-identidad-016.md)) |
 | Cobertura de dominio y aplicación | Líneas 99.4 % y 99.6 %; ramas 98.5 % y 95.3 % (umbral 80 %) |
 | Contrato, regla de dependencia, formato, lint y tipos | En verde |
+
+## 12. Mejora posterior al cierre: rediseño visual con la identidad de Huanta (018)
+
+La funcionalidad 018 ([`specs/018-rediseno-portal/`](../../specs/018-rediseno-portal/)) aplica en todo
+el portal la maqueta aprobada por la usuaria (`docs/sdd/018-recursos/maqueta-018.html`), sobre CoreUI
+5 (ADR-012) y sin cambiar la API, el contrato ni la base de datos (ADR-013).
+
+- **Identidad**: cabecera con el escudo y "HUANTA", "Acceso del personal" en celeste y pie esmeralda
+  oscuro, en todas las pantallas.
+- **Portada**: la foto de la plaza con un velo suave y el título en un recuadro (decisión de la
+  usuaria; 6.05:1 en el peor caso), dos accesos y "Elige tu licencia" con las 9 licencias.
+- **Detalle**: ícono, código TUPA, 4 recuadros, requisitos con marca, el aviso de la bodega y "Ver
+  otras licencias".
+- **Presentar paso a paso**: indicador de 5 pasos, tipo de persona en tarjetas, el código en 6
+  casillas (un solo campo, se puede pegar) con su vencimiento, y datos y documentos en dos pasos.
+- **Consulta**: línea de tiempo con lo hecho, lo actual y lo que falta.
+- **Personal**: ingreso con el doble factor en casillas, menú con iniciales, contadores con los
+  totales reales y semáforo del plazo.
+- **Accesibilidad**: tres colores de la maqueta se oscurecieron para AA (aceptado por la usuaria), y
+  la presentación de la bodega y el ingreso del personal se completan solo con el teclado (E2E).
+
+**Capturas antes y después** (celular y escritorio, claro y oscuro; en WebP, 8.5 MB en lugar de
+los 16.6 MB de los PNG que escribe Playwright): portada, chat, detalle de
+licencia, identidad, código, consulta, ingresar, bandeja, tablero y panel, en
+[`evidencias/rediseno-018/antes/`](evidencias/rediseno-018/antes/) y
+[`evidencias/rediseno-018/despues/`](evidencias/rediseno-018/despues/). Por ejemplo, la portada en el
+celular: [antes](evidencias/rediseno-018/antes/claro/celular-portada.webp) y
+[después](evidencias/rediseno-018/despues/claro/celular-portada.webp); la consulta:
+[antes](evidencias/rediseno-018/antes/claro/celular-consulta-resultado.webp) y
+[después](evidencias/rediseno-018/despues/claro/celular-consulta-resultado.webp).
+
+Resultados del cierre (2026-12-02), tal como salieron:
+
+| Prueba | Resultado |
+| --- | --- |
+| Lighthouse (móvil 360×740, mediana de 3) | Accesibilidad **100** en las 7 pantallas (portada, detalle, identidad, consulta, ingresar, bandeja y tablero), en claro y en oscuro. Rendimiento: portada **96**, detalle, identidad, consulta e ingresar 98, bandeja y tablero 96 ([`evidencias/rediseno-018/lighthouse.md`](evidencias/rediseno-018/lighthouse.md)) |
+| Portal | **1,029** pruebas en 77 archivos, en verde (734 antes de la 018) |
+| E2E (Playwright, celular y escritorio) | 73 aprobadas, 45 omitidas a propósito y 2 fallidas: las del chat de orientación, que se corren sin la clave del proveedor de IA y `infra/.env` la tiene. Incluye la prueba nueva `rediseno.spec.ts`: sin desborde a 360 px ni recursos externos en las 25 direcciones del portal, y los recorridos solo con teclado |
+| API (sin cambios) | Unitarias **1,574** y de integración **789** (PostgreSQL y Redis temporales) en verde; `git diff main` vacío en `apps/api`, el contrato y el modelo de datos |
+| Regla de dependencia, contrato, formato, lint y tipos | En verde |
 

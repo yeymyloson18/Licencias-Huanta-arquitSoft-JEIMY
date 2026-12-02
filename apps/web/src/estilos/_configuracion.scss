@@ -1,5 +1,6 @@
-// Configuración de CoreUI con los colores de la Municipalidad (013). La comparten tema.scss y
-// tema-personal.scss: cada entrada se compila por separado y necesita la misma configuración.
+// Configuración de CoreUI con los colores de la Municipalidad (013; paleta esmeralda de la 018,
+// contracts/tema-018.md). La comparten tema.scss y tema-personal.scss: cada entrada se compila por
+// separado y necesita la misma configuración.
 @use 'sass:color';
 @use 'variables-municipalidad' as m;
 
@@ -10,19 +11,31 @@
   $primary-border-subtle: m.$primario-borde-suave,
   $link-color: m.$primario,
   $link-hover-color: m.$primario-oscuro,
+  $body-color: m.$texto,
+  $body-secondary-color: m.$texto-suave,
+  $body-bg: m.$fondo,
+  $body-tertiary-bg: m.$fondo-tarjeta,
+  $border-color: m.$borde-tarjeta,
   $focus-ring-color: color.change(m.$foco, $alpha: 0.75),
   $font-family-sans-serif: m.$tipografia,
   $enable-dark-mode: true,
   $color-mode-type: data,
   $enable-deprecation-messages: false,
-  // FR-006 (análisis I1): el menú lateral pasa a ser desplegable por debajo de 768 px (md), no de
-  // 992 px (lg), que es lo que trae CoreUI.
+  // FR-006 (análisis I1 de la 013): el menú lateral pasa a ser desplegable por debajo de 768 px (md),
+  // no de 992 px (lg), que es lo que trae CoreUI.
   $mobile-breakpoint: md
 );
 @forward '@coreui/coreui/scss/variables-dark' with (
-  // Contrato del tema: el primario sigue siendo #0b5394 en oscuro (botones con texto blanco, 7.8:1).
-  $primary-dark: m.$primario,
-  $primary-text-emphasis-dark: m.$primario-claro-en-oscuro,
-  $link-color-dark: m.$primario-claro-en-oscuro,
-  $link-hover-color-dark: color.mix(#fff, m.$primario, 75%)
+  // 018: en oscuro el primario es un esmeralda claro (CoreUI le pone texto negro, 9.8:1).
+  $primary-dark: m.$primario-en-oscuro,
+  $primary-text-emphasis-dark: m.$enlace-en-oscuro,
+  $link-color-dark: m.$enlace-en-oscuro,
+  $link-hover-color-dark: m.$enlace-al-pasar-en-oscuro,
+  $body-color-dark: m.$texto-en-oscuro,
+  $body-secondary-color-dark: m.$texto-suave-en-oscuro,
+  $body-bg-dark: m.$fondo-en-oscuro,
+  $body-tertiary-bg-dark: m.$fondo-tarjeta-en-oscuro,
+  $border-color-dark: m.$borde-tarjeta-en-oscuro,
+  // CoreUI lo calcula con color-translucent sobre su fondo oscuro, que con el nuestro no tiene solución.
+  $border-color-translucent-dark: m.$borde-tarjeta-en-oscuro
 );

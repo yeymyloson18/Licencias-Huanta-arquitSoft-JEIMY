@@ -1,6 +1,7 @@
+import { CIcon } from '@coreui/icons-react';
 import { type SyntheticEvent, useEffect, useId, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
-import { CampoFormulario } from '../../componentes/CampoFormulario';
+import { CampoCodigo } from '../../componentes/CampoCodigo';
 import {
   aDatosIdentidad,
   aIdentidadSolicitud,
@@ -10,6 +11,9 @@ import {
   type IdentidadEscrita,
   revisarRuc,
 } from '../../componentes/CamposIdentidad';
+import { iconoEnviar, iconoFlechaDerecha } from '../../componentes/diseno/iconos';
+import { IndicadorPasos } from '../../componentes/IndicadorPasos';
+import { VenceCodigo } from '../../componentes/VenceCodigo';
 import {
   type DesafioOtp,
   type ErrorCampo,
@@ -33,6 +37,8 @@ const MENSAJE_SERVICIO_CAIDO =
 const MENSAJE_NO_DISPONIBLE =
   'El servicio no está disponible en este momento. Inténtalo en unos minutos.';
 const MENSAJE_CODIGO = 'El código es incorrecto o ya venció.';
+// 018: con menos de 6 dígitos no se llama a la API.
+const MENSAJE_CODIGO_INCOMPLETO = 'Escribe los 6 dígitos del código.';
 
 const dosDigitos = (numero: number) => String(numero).padStart(2, '0');
 
@@ -68,6 +74,17 @@ const mensajeCodigo = (resultado: Exclude<ResultadoCodigoIdentidad, { tipo: 'ok'
   }
 };
 
+/**
+ * Título de cada paso (018): al presentar, los 5 pasos de la maqueta; al subsanar, los 2 de siempre
+ * (subsanar no es la presentación en línea y no lleva el indicador).
+ */
+const tituloDelPaso = (presentar: boolean, enDatos: boolean): string => {
+  if (presentar) {
+    return enDatos ? 'Paso 1 de 5: Confirma tu identidad' : 'Paso 2 de 5: Escribe tu código';
+  }
+  return enDatos ? 'Paso 1 de 2: tus datos' : 'Paso 2 de 2: código de verificación';
+};
+
 const porCampo = (errores: readonly ErrorCampo[]): Record<string, string> =>
   Object.fromEntries(errores.map((error) => [error.campo, error.mensaje]));
 
@@ -95,6 +112,9 @@ export function Identidad() {
   const [licencia, setLicencia] = useState(parametros.get('licencia') ?? '');
   const [desafio, setDesafio] = useState<DesafioOtp | null>(null);
   const [codigo, setCodigo] = useState('');
+  // 018 (R-08): el código venció según el `venceEn` del desafío; se pide otro.
+  const [vencido, setVencido] = useState(false);
+  const [errorCodigo, setErrorCodigo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [errores, setErrores] = useState<Record<string, string>>({});
@@ -170,6 +190,8 @@ export function Identidad() {
       tramite.recordarIdentidad(identidad);
       setDesafio(resultado.datos);
       setCodigo('');
+      setVencido(false);
+      setErrorCodigo(null);
       setErrores({});
       if (reenvio) {
         setAviso(`Te enviamos otro código al celular ${resultado.datos.celularEnmascarado}.`);
@@ -209,9 +231,14 @@ export function Identidad() {
 
   const alEnviarCodigo = async (evento: SyntheticEvent) => {
     evento.preventDefault();
-    if (desafio === null) {
+    if (desafio === null || vencido) {
       return;
     }
+    if (codigo.length < 6) {
+      setErrorCodigo(MENSAJE_CODIGO_INCOMPLETO);
+      return;
+    }
+    setErrorCodigo(null);
     setEnviando(true);
     setError(null);
     setAviso(null);
@@ -233,26 +260,29 @@ export function Identidad() {
   const volver = () => {
     setDesafio(null);
     setCodigo('');
+    setVencido(false);
+    setErrorCodigo(null);
     setError(null);
     setAviso(null);
   };
 
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">
-          {paraSubsanar === null ? 'Presentar solicitud de licencia' : 'Subsanar la observación'}
-        </h1>
-        <p className="cabecera__descripcion">
-          Primero confirmamos tu identidad con un código que enviamos a tu celular.
-        </p>
-      </header>
-
       <main className="contenido tramite">
+        {/* 018 (historia 3): encabezado claro de la maqueta, sin la banda de la 013. */}
+        <header className="encabezado-tramite">
+          <h1 className="encabezado-tramite__titulo">
+            {paraSubsanar === null ? 'Presentar solicitud de licencia' : 'Subsanar la observación'}
+          </h1>
+          <p className="encabezado-tramite__descripcion">
+            Primero confirmamos tu identidad con un código que enviamos a tu celular.
+          </p>
+        </header>
+        {/* 018 (FR-012, R-09): el indicador de 5 pasos solo al presentar, no al subsanar. */}
+        {paraSubsanar === null && <IndicadorPasos actual={desafio === null ? 1 : 2} />}
         <section className="tarjeta formulario">
           <h2 className="tramite__paso" ref={titulo} tabIndex={-1}>
-            {desafio === null ? 'Paso 1 de 2: tus datos' : 'Paso 2 de 2: código de verificación'}
+            {tituloDelPaso(paraSubsanar === null, desafio === null)}
           </h2>
 
           {error && (
@@ -335,29 +365,50 @@ export function Identidad() {
               <div className="formulario__acciones">
                 <button type="submit" className="boton" disabled={enviando}>
                   {enviando ? 'Verificando…' : 'Enviar código'}
+                  {!enviando && (
+                    <CIcon icon={iconoEnviar} className="boton__icono" aria-hidden="true" />
+                  )}
                 </button>
               </div>
             </form>
           ) : (
             <form onSubmit={(evento) => void alEnviarCodigo(evento)} noValidate>
               <p>
-                Escribe el código de 6 dígitos que enviamos al celular {desafio.celularEnmascarado}.
+                Escribe el código que enviamos a tu celular{' '}
+                <strong>{desafio.celularEnmascarado}</strong>.
               </p>
-              <CampoFormulario
+              <CampoCodigo
                 etiqueta="Código de verificación"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                required
-                value={codigo}
-                onChange={(evento) => {
-                  setCodigo(evento.target.value);
+                valor={codigo}
+                alCambiar={(nuevo) => {
+                  setCodigo(nuevo);
+                  setErrorCodigo(null);
+                }}
+                {...(errorCodigo === null ? {} : { error: errorCodigo })}
+              />
+              {/* 018 (FR-015, R-08): cuánto falta, con los tiempos del desafío de la API. */}
+              <VenceCodigo
+                key={desafio.desafioId}
+                venceEn={desafio.venceEn}
+                alVencer={() => {
+                  setVencido(true);
                 }}
               />
               <div className="formulario__acciones">
-                <button type="submit" className="boton" disabled={enviando}>
-                  {enviando ? 'Verificando…' : 'Confirmar'}
+                <button type="submit" className="boton" disabled={enviando || vencido}>
+                  {enviando ? 'Verificando…' : 'Confirmar código'}
+                  {!enviando && (
+                    <CIcon icon={iconoFlechaDerecha} className="boton__icono" aria-hidden="true" />
+                  )}
                 </button>
+                <button type="button" className="boton boton--claro" onClick={volver}>
+                  Corregir mis datos
+                </button>
+              </div>
+              {/* Siempre disponible: la API no tiene una espera fija entre reenvíos; sus límites
+                  llegan como 429 con la hora para reintentar (R-08). */}
+              <p className="tramite__reenvio">
+                ¿No llegó? Pide otro.{' '}
                 <button
                   type="button"
                   className="boton boton--secundario"
@@ -366,10 +417,7 @@ export function Identidad() {
                 >
                   Enviar otro código
                 </button>
-                <button type="button" className="boton boton--claro" onClick={volver}>
-                  Corregir mis datos
-                </button>
-              </div>
+              </p>
             </form>
           )}
         </section>

@@ -120,7 +120,7 @@ describe('Página CambiarClave', () => {
     simularApi({ 'POST /auth/renovar': () => new Response(null, { status: 401 }) });
     montarEn('/cambiar-clave');
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
   });
 });
 

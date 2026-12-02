@@ -1,22 +1,255 @@
-// Colores de la Municipalidad Provincial de Huanta (013, FR-018; contracts/tema.md). No se usan los
-// de la plantilla de CoreUI. MANTENER IGUALES a src/estilos/paleta.ts (la prueba de contraste
-// compara ambos con el CSS compilado).
-@use 'sass:color';
+// Colores de la Municipalidad Provincial de Huanta: paleta esmeralda de la 018 (contracts/tema-018.md),
+// que reemplaza la azul de la 013. ÚNICA fuente de colores del portal (FR-003): ningún otro .scss,
+// .css ni .tsx escribe un hexadecimal (estilos/sin-colores-sueltos.test.ts). MANTENER IGUALES a
+// src/estilos/paleta.ts: contraste.test.ts mide cada pareja y tema.test.ts compara con el CSS
+// compilado.
 
-$primario: #0b5394;
-$primario-oscuro: #083d6d;
+// ---- Base del tema de CoreUI ----
+// Botón principal: #0b7a83 (blanco encima, 5.09:1). La maqueta usaba #0e8f99 (3.88:1); el ajuste lo
+// aceptó la usuaria (research R-04).
+$primario: #0b7a83;
+// Al pasar el puntero y como texto de énfasis.
+$primario-oscuro: #0b4f55;
 $foco: #f2a900;
+$blanco: #ffffff;
 
-// Variantes del primario para fondos y bordes suaves y para el texto con énfasis.
-$primario-texto-enfasis: color.mix(#000, $primario, 40%);
-$primario-fondo-suave: color.mix(#fff, $primario, 85%);
-$primario-borde-suave: color.mix(#fff, $primario, 60%);
+$primario-texto-enfasis: #0b4f55;
+$primario-fondo-suave: #e6f6f7;
+$primario-borde-suave: #cfe6e9;
 
-// En modo oscuro, el texto y los enlaces con el color primario usan un tinte claro (research R-07):
-// el #0b5394 sobre el fondo oscuro no llega a 4.5:1.
-$primario-claro-en-oscuro: color.mix(#fff, $primario, 60%);
+// Claro.
+$texto: #1f2a2e;
+$texto-suave: #4b6b70;
+$fondo: #ffffff;
+$fondo-tarjeta: #f6fbfc;
+$borde-tarjeta: #cfe6e9;
 
-// Pila tipográfica del sistema: sin fuentes externas (FR-003).
+// Oscuro (propuesto en la 018: la maqueta no lo trae).
+$primario-en-oscuro: #4fc3b4;
+$enlace-en-oscuro: #6fd8bd;
+$enlace-al-pasar-en-oscuro: #a6ebda;
+$texto-en-oscuro: #e6f2f0;
+$texto-suave-en-oscuro: #a9c4c0;
+$fondo-en-oscuro: #0f1d20;
+$fondo-tarjeta-en-oscuro: #16292d;
+$borde-tarjeta-en-oscuro: #24413f;
+
+// ---- Fichas propias (--hu-*): [claro, oscuro] ----
+// Las emite _fichas.scss en :root y en el modo oscuro. Los nombres siguen contracts/tema-018.md.
+$fichas: (
+  'fondo': (
+    $fondo,
+    $fondo-en-oscuro,
+  ),
+  'texto': (
+    $texto,
+    $texto-en-oscuro,
+  ),
+  'texto-suave': (
+    $texto-suave,
+    $texto-suave-en-oscuro,
+  ),
+  'enfasis': (
+    #0b4f55,
+    $enlace-en-oscuro,
+  ),
+  'icono': (
+    #17866f,
+    $enlace-en-oscuro,
+  ),
+  'tarjeta-fondo': (
+    $fondo-tarjeta,
+    $fondo-tarjeta-en-oscuro,
+  ),
+  'tarjeta-borde': (
+    $borde-tarjeta,
+    $borde-tarjeta-en-oscuro,
+  ),
+  'primario': (
+    $primario,
+    $primario-en-oscuro,
+  ),
+  'primario-oscuro': (
+    $primario-oscuro,
+    $enlace-en-oscuro,
+  ),
+  'secundario-texto': (
+    #0b4f55,
+    $texto-en-oscuro,
+  ),
+  'secundario-borde': (
+    #0e8f99,
+    $primario-en-oscuro,
+  ),
+  // Cabecera pública.
+  'cabecera-fondo': (
+    #e2f4ef,
+    #10302b,
+  ),
+  'cabecera-linea': (
+    #2fa58c,
+    #2fa58c,
+  ),
+  'cabecera-entidad': (
+    #0b4f55,
+    #cfe6e2,
+  ),
+  // "HUANTA": solo como texto grande en claro (3.75:1).
+  'cabecera-huanta': (
+    #138a72,
+    $enlace-en-oscuro,
+  ),
+  'acceso-fondo': (
+    #cfeaf7,
+    #173f52,
+  ),
+  'acceso-texto': (
+    #0b4a63,
+    #cfeaf7,
+  ),
+  // Pie.
+  'pie-fondo': (
+    #0b4f55,
+    #0a2a2e,
+  ),
+  'pie-texto': (
+    $blanco,
+    $texto-en-oscuro,
+  ),
+  'pie-suave': (
+    $blanco,
+    $texto-suave-en-oscuro,
+  ),
+  // Banda de título de las pantallas (texto blanco en los dos modos).
+  'banda-fondo': (
+    #0b4f55,
+    #10302b,
+  ),
+  'banda-texto': (
+    $blanco,
+    $blanco,
+  ),
+  // Opción elegida (tipo de persona).
+  'opcion-fondo': (
+    #e6f6f7,
+    #1d3c3a,
+  ),
+  'opcion-texto': (
+    #0b4f55,
+    $texto-en-oscuro,
+  ),
+  'opcion-borde': (
+    #0e8f99,
+    $primario-en-oscuro,
+  ),
+  // Casillas del código. La maqueta usaba #9fd3ea (1.62:1); el ajuste lo aceptó la usuaria.
+  'casilla-borde': (
+    #4a8fac,
+    #6aa3ad,
+  ),
+  'casilla-activa': (
+    $primario,
+    $primario-en-oscuro,
+  ),
+  // Contadores.
+  'contador-fondo': (
+    #eef7f5,
+    #1b3236,
+  ),
+  'contador-numero': (
+    #0b4f55,
+    $texto-en-oscuro,
+  ),
+  'contador-rotulo': (
+    $texto-suave,
+    $texto-suave-en-oscuro,
+  ),
+  // Etiquetas (tasa y semáforo): texto y fondo.
+  'etiqueta-gratis-texto': (
+    #1e6b34,
+    #9be3ae,
+  ),
+  'etiqueta-gratis-fondo': (
+    #e3f6e8,
+    #173322,
+  ),
+  'etiqueta-ambar-texto': (
+    #6b4a00,
+    #f5d27a,
+  ),
+  'etiqueta-ambar-fondo': (
+    #fff2d6,
+    #3a2c08,
+  ),
+  'etiqueta-roja-texto': (
+    #8a1f1f,
+    #f5a3a3,
+  ),
+  'etiqueta-roja-fondo': (
+    #fde3e3,
+    #3d1717,
+  ),
+  // Etiqueta neutra (la de la 013, clara en los dos modos).
+  'etiqueta-texto': (
+    #0b4a63,
+    #0b4a63,
+  ),
+  'etiqueta-fondo': (
+    #e3f2fa,
+    #e3f2fa,
+  ),
+  'exito-texto': (
+    #1e6b34,
+    #5fd08a,
+  ),
+  'error-fondo': (
+    #fdecea,
+    #3d1717,
+  ),
+  'error-borde': (
+    #b3261e,
+    #f5a3a3,
+  ),
+  // Línea de tiempo. El gris de lo pendiente de la maqueta (#8aa3a7, 2.67:1) se oscureció.
+  'linea-hecho-marca': (
+    #2e9e4f,
+    #5fd08a,
+  ),
+  'linea-hecho-texto': (
+    #1e6b34,
+    #5fd08a,
+  ),
+  'linea-actual': (
+    $primario,
+    $primario-en-oscuro,
+  ),
+  'linea-pendiente-marca': (
+    #6b8a8f,
+    #7f9a9e,
+  ),
+  'linea-pendiente-texto': (
+    #5f7a7e,
+    #7f9a9e,
+  ),
+  // Foco: en claro, anillo doble (el #f2a900 solo da 2.0:1 sobre blanco); en oscuro basta el contorno.
+  'foco': (
+    $foco,
+    $foco,
+  ),
+  'foco-anillo-interior': (
+    #0b4f55,
+    transparent,
+  ),
+);
+
+// ---- Portada (research R-03, decisión de la usuaria) ----
+// Velo suave sobre toda la foto y recuadro detrás del título y el subtítulo. El texto blanco sobre el
+// peor caso (foto blanca, velo y recuadro) da 6.05:1. Iguales en los dos modos.
+$portada-color: #0a3e36; // rgb(10, 62, 54)
+$portada-velo-opacidad: 0.35;
+$portada-recuadro-opacidad: 0.65;
+
+// Pila tipográfica del sistema: sin fuentes externas (FR-004).
 $tipografia:
   system-ui,
   -apple-system,

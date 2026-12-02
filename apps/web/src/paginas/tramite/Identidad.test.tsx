@@ -32,6 +32,96 @@ describe('Página Identidad del trámite', () => {
     reiniciarSesion();
   });
 
+  // 018 (T030, FR-012, FR-014 y FR-015): indicador de pasos, código en casillas y su vencimiento.
+  describe('presentar paso a paso (018)', () => {
+    const indicador = () =>
+      within(screen.getByRole('navigation', { name: 'Pasos de la solicitud' })).getAllByRole(
+        'listitem',
+      );
+
+    it('el indicador marca "Identidad" en el paso 1 y "Código" en el paso 2', async () => {
+      await enviarDatos({ 'POST /identidad/verificar': () => json(DESAFIO_PRUEBA) });
+
+      await screen.findByRole('heading', { name: 'Paso 2 de 5: Escribe tu código' });
+      expect(indicador()[1]).toHaveAttribute('aria-current', 'step');
+      expect(indicador()[0]).toHaveTextContent('completado');
+    });
+
+    it('en el paso 1 el indicador está en "Identidad"', async () => {
+      simularApi(baseTramite);
+      montarEn('/tramite/identidad?licencia=LIC-02');
+
+      await screen.findByRole('heading', { name: 'Paso 1 de 5: Confirma tu identidad' });
+      expect(indicador()[0]).toHaveAttribute('aria-current', 'step');
+    });
+
+    it('al subsanar no hay indicador y los títulos son los de 2 pasos', async () => {
+      simularApi(baseTramite);
+      montarEn('/tramite/identidad?subsanar=EXP-2026-000123');
+
+      expect(
+        await screen.findByRole('heading', { name: 'Paso 1 de 2: tus datos' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('navigation', { name: 'Pasos de la solicitud' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('el código va en las casillas, con el celular enmascarado y cuánto falta para que venza', async () => {
+      await enviarDatos({ 'POST /identidad/verificar': () => json(DESAFIO_PRUEBA) });
+
+      const codigo = await screen.findByLabelText('Código de verificación');
+      expect(codigo.closest('.campo-codigo')).not.toBeNull();
+      expect(screen.getByText('9*****001')).toBeInTheDocument();
+      expect(screen.getByText(/^El código vence en \d+:\d{2}\.$/)).toBeInTheDocument();
+      expect(screen.getByText(/¿No llegó\? Pide otro\./)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Enviar otro código' })).toBeEnabled();
+    });
+
+    it('con menos de 6 dígitos "Confirmar código" no llama a la API y dice qué falta', async () => {
+      const { llamadas, usuario } = await enviarDatos({
+        'POST /identidad/verificar': () => json(DESAFIO_PRUEBA),
+      });
+
+      await usuario.type(await screen.findByLabelText('Código de verificación'), '123');
+      await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
+
+      expect(await screen.findByText('Escribe los 6 dígitos del código.')).toBeInTheDocument();
+      expect(llamadas.some((l) => l.clave === 'POST /identidad/verificar-otp')).toBe(false);
+    });
+
+    it('pegar el código con espacios lo deja en 6 dígitos y lo confirma', async () => {
+      const { llamadas, usuario } = await enviarDatos({
+        'POST /identidad/verificar': () => json(DESAFIO_PRUEBA),
+        'POST /identidad/verificar-otp': () => json({ token: 'token-identidad', expiraEn: 900 }),
+      });
+
+      await usuario.click(await screen.findByLabelText('Código de verificación'));
+      await usuario.paste('123 456');
+      await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
+
+      await screen.findByRole('heading', { name: 'Solicitud de licencia' });
+      expect(llamadas.find((l) => l.clave === 'POST /identidad/verificar-otp')?.cuerpo).toEqual({
+        desafioId: DESAFIO_PRUEBA.desafioId,
+        codigo: '123456',
+      });
+    });
+
+    it('con el código vencido, "Confirmar código" queda desactivado e invita a pedir otro', async () => {
+      await enviarDatos({
+        'POST /identidad/verificar': () =>
+          json({ ...DESAFIO_PRUEBA, venceEn: new Date(Date.now() - 1000).toISOString() }),
+      });
+
+      await screen.findByLabelText('Código de verificación');
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: 'Confirmar código' })).toBeDisabled();
+      });
+      expect(screen.getAllByText('El código venció. Pide otro.').length).toBeGreaterThan(0);
+      expect(screen.getByRole('button', { name: 'Enviar otro código' })).toBeEnabled();
+    });
+  });
+
   it('paso 1 → paso 2 → formulario, con el foco en el título de cada paso', async () => {
     const { llamadas, usuario } = await enviarDatos({
       'POST /identidad/verificar': () => json(DESAFIO_PRUEBA),
@@ -39,7 +129,7 @@ describe('Página Identidad del trámite', () => {
     });
 
     const paso2 = await screen.findByRole('heading', {
-      name: 'Paso 2 de 2: código de verificación',
+      name: 'Paso 2 de 5: Escribe tu código',
     });
     await waitFor(() => {
       expect(paso2).toHaveFocus();
@@ -56,7 +146,7 @@ describe('Página Identidad del trámite', () => {
     });
 
     await usuario.type(codigo, '123456');
-    await usuario.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Solicitud de licencia' }),
@@ -72,7 +162,9 @@ describe('Página Identidad del trámite', () => {
     montarEn('/tramite/identidad?licencia=LIC-02');
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Paso 1 de 2: tus datos' })).toHaveFocus();
+      expect(
+        screen.getByRole('heading', { name: 'Paso 1 de 5: Confirma tu identidad' }),
+      ).toHaveFocus();
     });
   });
 
@@ -124,7 +216,7 @@ describe('Página Identidad del trámite', () => {
     });
 
     await usuario.type(await screen.findByLabelText('Código de verificación'), '000000');
-    await usuario.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/incorrecto/);
     expect(screen.getByLabelText('Código de verificación')).toBeInTheDocument();

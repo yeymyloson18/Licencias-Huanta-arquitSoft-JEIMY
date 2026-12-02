@@ -6,11 +6,15 @@ import {
   listarExpedientes,
   type PaginaExpedientes,
 } from '../../servicios/clienteApi';
+import { CIcon } from '@coreui/icons-react';
+import { ContadoresBandeja } from '../../componentes/ContadoresBandeja';
+import { iconoBandeja } from '../../componentes/diseno/iconos';
 import { ESTADOS } from '../../componentes/estados';
 import { InsigniaEstado } from '../../componentes/InsigniaEstado';
 import { TablaAdaptable } from '../../componentes/TablaAdaptable';
 import { lineaRepresentanteLegal, titularMostrado } from '../../componentes/titular';
 import { Paginacion } from '../../componentes/Paginacion';
+import { Semaforo } from '../../componentes/Semaforo';
 
 // Bandeja del personal (historia 4 de la 004, contracts/portal-tramite.md): todos los expedientes,
 // tarjetas en el celular y tabla en pantallas anchas. Los filtros van en la URL (no son datos
@@ -94,13 +98,18 @@ export function Expedientes() {
     <>
       <header className="cabecera">
         <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Expedientes</h1>
+        <h1 className="cabecera__titulo">
+          <CIcon icon={iconoBandeja} className="cabecera__icono" aria-hidden="true" />
+          Expedientes
+        </h1>
         <p className="cabecera__descripcion">
           Todos los expedientes, del más reciente al más antiguo.
         </p>
       </header>
 
       <main className="contenido bandeja">
+        {/* 018 (FR-019, R-13): lo pendiente con los totales reales, una vez al abrir la bandeja. */}
+        <ContadoresBandeja />
         {/* Sin <form>: react-router navega en una transición y React 19 intentaría armar un FormData del
             envío; dos listas desplegables no necesitan "Enter para enviar". */}
         <div className="bandeja__filtros" role="search" aria-label="Filtros de la bandeja">
@@ -187,6 +196,7 @@ export function Expedientes() {
                     {fila.giro ? ` · ${fila.giro}` : ''}
                   </p>
                   {lineaRepresentanteLegal(fila) && <p>{lineaRepresentanteLegal(fila)}</p>}
+                  <Semaforo diasHabilesRestantes={fila.diasHabilesRestantes ?? null} />
                 </li>
               ))}
             </ul>
@@ -203,6 +213,7 @@ export function Expedientes() {
                     <th scope="col">Titular</th>
                     <th scope="col">Giro</th>
                     <th scope="col">Presentado</th>
+                    <th scope="col">Plazo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -229,6 +240,9 @@ export function Expedientes() {
                       </td>
                       <td>{fila.giro}</td>
                       <td>{formatearFecha(fila.presentadoEn)}</td>
+                      <td>
+                        <Semaforo diasHabilesRestantes={fila.diasHabilesRestantes ?? null} />
+                      </td>
                     </tr>
                   ))}
                 </tbody>

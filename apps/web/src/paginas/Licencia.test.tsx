@@ -62,13 +62,23 @@ describe('Ficha pública de una licencia (/licencias/:codigo)', () => {
     });
     expect(within(ficha).getByText('S/ 305.90')).toBeInTheDocument();
     expect(within(ficha).getByText('Previa, hasta 7 días hábiles')).toBeInTheDocument();
-    const requisitos = within(ficha).getAllByRole('listitem');
+    const requisitos = within(within(ficha).getByRole('list', { name: 'Requisitos' })).getAllByRole(
+      'listitem',
+    );
     expect(requisitos.map((requisito) => requisito.textContent)).toEqual([
       'Solicitud con declaración jurada',
       'Croquis de ubicación',
     ]);
     expect(llamadas.map((llamada) => llamada.clave)).toContain('GET /catalogo/recetas/LIC-03');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Detalle de la licencia');
+    // 018: el h1 es el nombre de la licencia (la maqueta no tiene la banda "Detalle de la licencia").
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Licencia de funcionamiento – riesgo alto',
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(within(ficha).getByRole('link', { name: 'Ver otras licencias' })).toHaveAttribute(
+      'href',
+      '/',
+    );
     expect(within(ficha).getByRole('link', { name: 'Presentar solicitud' })).toHaveAttribute(
       'href',
       '/tramite/identidad?licencia=LIC-03',

@@ -1,0 +1,433 @@
+// Presentar la solicitud paso a paso (018, historia 3; FR-012 a FR-015, research R-07 a R-11 y
+// contracts/portal-018.md): encabezado, indicador de pasos, tipo de persona en tarjetas, código en
+// casillas y su vencimiento. Va en tema.scss (portal público); el tipo de persona y las casillas del
+// código los usan también la mesa de partes y el ingreso del personal. Los colores son las fichas
+// --hu-* (contracts/tema-018.md).
+
+// ---- Encabezado claro de las pantallas del trámite (sin la banda de la 013) ----
+// El encabezado y el indicador van centrados con el ancho del formulario (28 rem), así quedan
+// alineados con la tarjeta en escritorio.
+.encabezado-tramite,
+.tramite > .indicador-pasos,
+.comprobante > .indicador-pasos,
+.tramite > .aviso {
+  max-width: 28rem;
+  margin-inline: auto;
+}
+
+.encabezado-tramite {
+  margin-bottom: 1rem;
+}
+
+.encabezado-tramite__titulo {
+  margin: 0;
+  color: var(--hu-enfasis);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.encabezado-tramite__descripcion {
+  margin: 0.375rem 0 0;
+  color: var(--hu-texto-suave);
+}
+
+// ---- Indicador de 5 pasos (R-09) ----
+.indicador-pasos {
+  margin-bottom: 1.25rem;
+}
+
+.indicador-pasos__lista {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indicador-pasos__paso {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  color: var(--hu-texto-suave);
+  font-size: 0.75rem;
+  text-align: center;
+
+  // La línea que une cada paso con el anterior.
+  & + &::before {
+    position: absolute;
+    top: 0.8125rem;
+    right: calc(50% + 1rem);
+    left: calc(-50% + 1rem);
+    height: 2px;
+    background-color: var(--hu-tarjeta-borde);
+    content: '';
+  }
+}
+
+.indicador-pasos__numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  border: 2px solid var(--hu-linea-pendiente-marca);
+  border-radius: 50%;
+  color: var(--hu-linea-pendiente-texto);
+  background-color: var(--hu-fondo);
+  font-weight: 700;
+}
+
+.indicador-pasos__marca {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.indicador-pasos__nombre {
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+// A 360 px cada paso mide unos 64 px: con 11 px de letra "Documentos" cabe sin partirse.
+@media (max-width: 575.98px) {
+  .indicador-pasos__lista {
+    gap: 0.125rem;
+  }
+
+  .indicador-pasos__paso {
+    font-size: 0.6875rem;
+  }
+}
+
+// Completado: la marca en verde sobre el fondo suave.
+.indicador-pasos__paso--completado .indicador-pasos__numero {
+  border-color: var(--hu-linea-hecho-marca);
+  color: var(--hu-linea-hecho-texto);
+  background-color: var(--hu-opcion-fondo);
+}
+
+// Actual: relleno esmeralda (blanco sobre #0b7a83, 5.09:1; en oscuro, el fondo sobre #4fc3b4).
+.indicador-pasos__paso--actual {
+  color: var(--hu-enfasis);
+  font-weight: 700;
+
+  .indicador-pasos__numero {
+    border-color: var(--hu-linea-actual);
+    color: var(--hu-fondo);
+    background-color: var(--hu-linea-actual);
+  }
+}
+
+// ---- Tipo de persona: dos tarjetas grandes con los radios nativos (R-11) ----
+.tipo-persona__opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.75rem;
+}
+
+.tipo-persona__opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid var(--hu-tarjeta-borde);
+  border-radius: 0.625rem;
+  color: var(--hu-texto);
+  background-color: var(--hu-fondo);
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--hu-opcion-borde);
+  }
+
+  // El foco del radio se ve en toda la tarjeta.
+  &:has(:focus-visible) {
+    outline: 3px solid var(--color-foco);
+    outline-offset: 3px;
+    box-shadow: 0 0 0 3px var(--hu-foco-anillo-interior);
+  }
+}
+
+:root .tipo-persona__radio:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+// Elegida: borde y fondo esmeralda (8.34:1 en claro).
+.tipo-persona__opcion--elegida {
+  border-color: var(--hu-opcion-borde);
+  color: var(--hu-opcion-texto);
+  background-color: var(--hu-opcion-fondo);
+  font-weight: 600;
+}
+
+.tipo-persona__radio {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--hu-primario);
+}
+
+.tipo-persona__icono {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--hu-icono);
+}
+
+// ---- Código de 6 dígitos: un solo campo dibujado como 6 casillas (R-07) ----
+.campo-codigo__marco {
+  position: relative;
+  width: max-content;
+  max-width: 100%;
+  margin-top: 0.375rem;
+  border-radius: 0.5rem;
+
+  // El campo es transparente: el foco se ve en el marco de las casillas.
+  &:focus-within {
+    outline: 3px solid var(--color-foco);
+    outline-offset: 4px;
+  }
+}
+
+.campo-codigo__casillas {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.campo-codigo__casilla {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.625rem;
+  height: 3.125rem;
+  border: 1.5px solid var(--hu-casilla-borde);
+  border-radius: 0.5rem;
+  color: var(--hu-texto);
+  background-color: var(--hu-fondo);
+  font-size: 1.375rem;
+  font-weight: 600;
+}
+
+.campo-codigo__casilla--activa {
+  border-color: var(--hu-casilla-activa);
+  box-shadow: 0 0 0 1.5px var(--hu-casilla-activa);
+}
+
+.campo-codigo__casilla--error {
+  border-color: var(--hu-error-borde);
+}
+
+// El campo real cubre las casillas: recibe los toques, el teclado, el pegado y la sugerencia del
+// celular, pero su texto no se ve (lo muestran las casillas).
+.campo-codigo__entrada {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  color: transparent;
+  background: transparent;
+  caret-color: transparent;
+  font-size: 1rem; // 16 px: el celular no hace zoom al enfocarlo
+  letter-spacing: 2.5rem;
+  outline: none;
+
+  &::selection {
+    background: transparent;
+  }
+}
+
+:root .campo-codigo__entrada:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.campo-codigo__aviso {
+  margin-top: 0.375rem;
+}
+
+@media (max-width: 359.98px) {
+  .campo-codigo__casilla {
+    width: 2.25rem;
+  }
+}
+
+// ---- Vencimiento del código y "pide otro" (R-08) ----
+.vence-codigo {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.75rem 0 0;
+  color: var(--hu-texto-suave);
+  font-size: 0.875rem;
+}
+
+.vence-codigo--vencido {
+  color: var(--hu-error-borde);
+  font-weight: 600;
+}
+
+.vence-codigo__icono {
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+}
+
+.tramite__reenvio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  color: var(--hu-texto-suave);
+}
+
+// Ícono dentro de un botón (enviar, confirmar).
+.boton__icono {
+  flex: 0 0 auto;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.boton:has(.boton__icono) {
+  gap: 0.5rem;
+}
+
+// Título de cada paso dentro de la tarjeta.
+.tramite__paso {
+  color: var(--hu-enfasis);
+}
+
+// ---- Consulta: línea de tiempo (018, historia 4; FR-016 y research R-12) ----
+// La consulta va en una columna de 40 rem, con el encabezado a todo su ancho.
+.contenido.consulta {
+  max-width: 40rem;
+}
+
+.consulta > .encabezado-tramite {
+  max-width: none;
+}
+
+.linea-tiempo {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linea-tiempo__etapa {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+
+  // La línea que une cada etapa con la siguiente.
+  &:not(:last-child)::before {
+    position: absolute;
+    top: 1.5rem;
+    bottom: 0.125rem;
+    left: 0.6875rem;
+    width: 2px;
+    background-color: var(--hu-tarjeta-borde);
+    content: '';
+  }
+}
+
+.linea-tiempo__marca {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 2px solid var(--hu-linea-pendiente-marca);
+  border-radius: 50%;
+  background-color: var(--hu-fondo);
+}
+
+.linea-tiempo__icono {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.linea-tiempo__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.0625rem;
+}
+
+.linea-tiempo__fecha {
+  color: var(--hu-texto-suave);
+  font-size: 0.8125rem;
+}
+
+// Hecho: marca verde (3.43:1, gráfico) y texto verde oscuro (6.55:1).
+.linea-tiempo__etapa--hecho {
+  .linea-tiempo__marca {
+    border-color: var(--hu-linea-hecho-marca);
+    color: var(--hu-fondo);
+    background-color: var(--hu-linea-hecho-marca);
+  }
+
+  .linea-tiempo__descripcion {
+    color: var(--hu-linea-hecho-texto);
+  }
+}
+
+// Actual: esmeralda (5.09:1), en negrita y con un anillo.
+.linea-tiempo__etapa--actual {
+  .linea-tiempo__marca {
+    border-color: var(--hu-linea-actual);
+    background-color: var(--hu-linea-actual);
+    box-shadow: 0 0 0 3px var(--hu-opcion-fondo);
+  }
+
+  .linea-tiempo__descripcion {
+    color: var(--hu-linea-actual);
+    font-weight: 700;
+  }
+}
+
+// Pendiente: gris (marca 3.71:1 y texto 4.59:1).
+.linea-tiempo__etapa--pendiente .linea-tiempo__descripcion {
+  color: var(--hu-linea-pendiente-texto);
+}
+
+// ---- Acceso del personal (018, historia 5; FR-017) ----
+.ingreso__titulo {
+  margin: 0;
+  color: var(--hu-enfasis);
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+.ingreso__descripcion {
+  margin: 0.25rem 0 1rem;
+  color: var(--hu-texto-suave);
+}
+
+.ingreso__subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem;
+  color: var(--hu-enfasis);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.ingreso__icono {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--hu-icono);
+}
