@@ -209,8 +209,26 @@ Fusione cualquier cambio en `main`, o en **Actions → CD → Run workflow** eli
 1. espera a que el CI de `main` esté en verde;
 2. construye las imágenes de la API y del portal y las publica en GHCR;
 3. copia `infra/produccion/` al servidor;
-4. ejecuta `./desplegar.sh sha-<commit>`: aplica las migraciones, actualiza una réplica a la vez y
-   prueba `https://<dominio>/api/v1/salud`. Si falla, vuelve a la versión anterior.
+4. ejecuta `./desplegar.sh sha-<commit>`: asegura arriba y sanos `postgres`, `pgbouncer` y `redis`,
+   aplica las migraciones, actualiza una réplica a la vez y prueba `https://<dominio>/api/v1/salud`.
+   Si falla, vuelve a la versión anterior.
+
+**Primer despliegue (020):** en el servidor vacío no hace falta ningún comando a mano. El script
+levanta primero los servicios de base y el registro del CD dice `primer despliegue: no hay versión
+anterior`. Si esa primera versión falla, no hay a qué volver: el script sale con 3 y lo dice.
+
+Si el CD falla, el código de salida de `desplegar.sh` indica qué revisar:
+
+| Código | Qué pasó | Qué revisar |
+| --- | --- | --- |
+| 1 | La versión nueva no pasó la prueba de humo; volvió a la anterior, que quedó sana | `docker compose logs api-a --tail 50` |
+| 2 | Fallaron las migraciones; no se tocó nada | La salida del paso `migrar` en el registro del CD |
+| 3 | También falló la vuelta atrás, o era el primer despliegue | `docker compose ps` y `docker compose logs <servicio> --tail 50` |
+| 4 | Un servicio de base (`postgres`, `pgbouncer` o `redis`) no quedó sano; no se aplicaron migraciones ni se tocó ninguna réplica | `docker compose ps` y `docker compose logs <servicio que nombra el registro> --tail 50` |
+
+Si un primer despliegue termina con 2 o 4, el `.env` queda con `VERSION=` vacía. Los comandos
+`docker compose` a mano fallarán con "Falta VERSION" hasta que la fije: `sed -i
+'s/^VERSION=.*/VERSION=sha-<commit>/' .env`, o vuelva a lanzar el CD.
 
 Compruebe en el navegador que `https://164-90-143-165.sslip.io` abre con candado.
 

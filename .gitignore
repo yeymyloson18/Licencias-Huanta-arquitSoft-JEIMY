@@ -8,6 +8,8 @@ packages/contracts/src/generado/
 infra/.env
 # .env de PRUEBA de verificar-buzon.sh --dejar (019), con valores ficticios.
 .verificacion-buzon.env
+# 020: versión anterior que escribe desplegar.sh en su carpeta (en el servidor o al probarlo).
+infra/produccion/.version-anterior
 *.log
 
 # Informes del escaneo OWASP ZAP (research.md §R-18 de la 002)

@@ -6,6 +6,31 @@ Las mediciones contra la dirección pública se ejecutan cuando el sistema esté
 **[servidor]** T027, T034 y T038). Hasta entonces, cada tabla queda con "pendiente". Copie aquí la
 salida de cada herramienta y un resumen en el README.
 
+## Despliegue real (020)
+
+El informe completo del Sprint 3 está en [`docs/09-sprint-3/README.md`](../09-sprint-3/README.md).
+
+| Dato | Resultado | Fuente |
+| --- | --- | --- |
+| Fecha | 2026-12-02 | Corridas del CD |
+| Versión desplegada | `sha-4b8bcf7` (API `1.0.0`) | Corrida en verde y `/api/v1/salud` |
+| Primera corrida del CD | ❌ Falló: en el servidor vacío `pgbouncer` y `redis` no se encendían (`up -d --no-deps` de las réplicas) y no había versión anterior. Se resolvió a mano ese día; el arreglo definitivo es de la 020 (`desplegar.sh` asegura los servicios de base y sale con 4 si uno no queda sano) | [46944928904](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/46944928904) |
+| Segunda corrida del CD | ✅ `OK: sha-4b8bcf7 desplegada y sana` | [46956857828](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/46956857828) |
+| Salud pública | HTTP 200, certificado válido: `{"estado":"OK","baseDeDatos":"OK","cache":"OK","version":"1.0.0"}` | `curl https://164-90-143-165.sslip.io/api/v1/salud`, 2026-12-02 20:50:30 UTC |
+| Contenedores | Los 7 `healthy`: `api-a`, `api-b`, `caddy`, `mailpit`, `pgbouncer`, `postgres` y `redis` | `docker compose ps` en el servidor, tomado por la usuaria el 2026-12-02 |
+| Memoria en uso | Unos 192 MiB en total, frente a 1,600 MB de límites; el detalle por servicio está en el [informe del Sprint 3](../09-sprint-3/README.md#componentes-desplegados) | `docker stats --no-stream` en el servidor, 2026-12-02 |
+
+### Pendiente de medir en el servidor
+
+Estas mediciones todavía **no se hicieron contra el servidor**. Sus tablas, más abajo, siguen en
+"pendiente" y no llevan cifras estimadas.
+
+| Medición | Cómo se corre |
+| --- | --- |
+| Carga con k6 contra el servidor (EQ-01 y EQ-02) | Flujo `k6.yml` (Actions → k6 → Run workflow), con 1 y 2 réplicas |
+| TLS y cabeceras con testssl | Flujo `calidad-produccion.yml`, job `tls` |
+| Puertos expuestos desde fuera | `sh infra/produccion/verificar-puertos.sh 164.90.143.165`, desde la computadora de la usuaria |
+
 ## Puertos expuestos (SC-006)
 
 Comando, desde la computadora de la usuaria (Git Bash):

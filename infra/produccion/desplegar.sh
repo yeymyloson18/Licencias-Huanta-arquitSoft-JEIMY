@@ -1,14 +1,20 @@
 #!/usr/bin/env sh
 # Despliegue sin cortes con vuelta atrás (007, research §R-06; contracts/produccion.md).
 #   ./desplegar.sh sha-abc1234
-# Pasos: guarda la versión actual, baja las imágenes nuevas, aplica las migraciones con la conexión
-# directa, actualiza api-a y luego api-b esperando a que cada una esté sana (Caddy deja de enviar
-# tráfico a la que se reinicia), actualiza Caddy y hace la prueba de humo. Si la prueba falla, vuelve
-# a la versión anterior.
+# Pasos: guarda la versión actual, baja las imágenes nuevas, asegura arriba y sanos los servicios de
+# base (postgres, pgbouncer y redis), aplica las migraciones con la conexión directa, actualiza api-a
+# y luego api-b esperando a que cada una esté sana (Caddy deja de enviar tráfico a la que se
+# reinicia), actualiza Caddy y hace la prueba de humo. Si la prueba falla, vuelve a la versión
+# anterior.
+# 020 (specs/020-cierre-sprint3/research.md R-01 a R-04): en un servidor vacío las réplicas, que se
+# levantan con --no-deps, no encendían pgbouncer ni redis. Ahora los servicios de base se levantan
+# antes, con sus dependencias (en los despliegues siguientes `up -d` no reinicia lo que ya corre
+# igual). Sin versión anterior (primer despliegue) el registro lo dice y no hay vuelta atrás.
 # 019: si COMPOSE_PROFILES del .env incluye "demostracion", levanta antes el buzón de demostración
 # (mailpit); si no, no lo crea ni lo para.
 # Códigos: 0 versión nueva sana · 1 humo falló y se volvió atrás · 2 fallaron las migraciones (no se
-# tocó nada) · 3 falló también la vuelta atrás (hay que revisar a mano).
+# tocó nada) · 3 falló también la vuelta atrás, o no había versión anterior (hay que revisar a mano)
+# · 4 un servicio de base no quedó sano (no se aplicaron migraciones ni se tocó ninguna réplica).
 # Nunca imprime secretos ni datos personales.
 set -eu
 
@@ -55,6 +61,20 @@ esperar_sana() {
   return 1
 }
 
+# 020 (research R-02): postgres, pgbouncer y redis arriba y sanos antes de migrar y de las réplicas.
+# Va después de fijar_version porque el compose exige VERSION para leerse.
+asegurar_base() {
+  registrar "asegurando los servicios de base (postgres, pgbouncer, redis)"
+  dc up -d postgres pgbouncer redis
+  for servicio in postgres pgbouncer redis; do
+    if ! esperar_sana "$servicio"; then
+      registrar "ERROR: $servicio no quedó sano; no se aplicaron migraciones ni se tocó ninguna réplica"
+      return 1
+    fi
+  done
+  registrar "servicios de base sanos"
+}
+
 actualizar() {
   if perfil_demostracion; then
     registrar "levantando el buzón de demostración"
@@ -87,11 +107,21 @@ humo() {
 
 ANTERIOR="$(leer_variable VERSION)"
 printf '%s\n' "$ANTERIOR" > .version-anterior
-registrar "versión actual: ${ANTERIOR:-ninguna}; nueva: $NUEVA"
+if [ -z "$ANTERIOR" ]; then
+  registrar "primer despliegue: no hay versión anterior; si la versión nueva falla no habrá vuelta atrás"
+  registrar "nueva: $NUEVA"
+else
+  registrar "versión actual: $ANTERIOR; nueva: $NUEVA"
+fi
 
 fijar_version "$NUEVA"
 if [ "${SIN_PULL:-}" != "1" ]; then
   dc pull api-a api-b caddy
+fi
+
+if ! asegurar_base; then
+  fijar_version "$ANTERIOR"
+  exit 4
 fi
 
 registrar "aplicando migraciones"
@@ -106,11 +136,12 @@ if actualizar && humo; then
   exit 0
 fi
 
-registrar "ERROR: la versión $NUEVA no pasó la prueba de humo; volviendo a $ANTERIOR"
 if [ -z "$ANTERIOR" ]; then
-  registrar "ERROR: no hay versión anterior a la cual volver"
+  registrar "ERROR: la versión $NUEVA no pasó la prueba de humo"
+  registrar "ERROR: primer despliegue: no hay versión anterior a la cual volver; revise 'docker compose ps' y los registros"
   exit 3
 fi
+registrar "ERROR: la versión $NUEVA no pasó la prueba de humo; volviendo a $ANTERIOR"
 fijar_version "$ANTERIOR"
 if actualizar && humo; then
   registrar "vuelta atrás completa: $ANTERIOR sana"

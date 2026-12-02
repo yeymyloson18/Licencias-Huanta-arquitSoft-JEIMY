@@ -9,6 +9,13 @@ Municipalidad Provincial de Huanta: le dice qué licencia le corresponde, qué d
 cuánto pagar y cuánto demora; genera la **esquela de pago** para pagar en la caja municipal,
 controla los plazos en días hábiles, registra la inspección ITSE y emite la licencia digital con código QR.
 
+## Sistema en línea
+
+El sistema está desplegado en **https://164-90-143-165.sslip.io** (DigitalOcean, desde el 2 de
+diciembre de 2026). Está en modo de demostración para la defensa: los códigos de un solo uso llegan
+a un buzón protegido y los datos son de prueba. Los entregables del Sprint 3, la plataforma, el
+despliegue y sus evidencias están en [`docs/09-sprint-3/README.md`](docs/09-sprint-3/README.md).
+
 ## Idea central: Un motor, nueve recetas
 
 Las nueve licencias del TUPA 2024 siguen casi los mismos pasos. Lo que cambia (requisitos, tasa,
