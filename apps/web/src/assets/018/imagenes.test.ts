@@ -14,6 +14,7 @@ const SRC = join(__dirname, '..', '..');
 const TOPES: Readonly<Record<string, number>> = {
   'escudo-huanta.webp': 20_000,
   'plaza-huanta-640.webp': 80_000,
+  'plaza-huanta-720.webp': 80_000,
   'plaza-huanta-960.webp': 80_000,
 };
 
@@ -53,9 +54,10 @@ describe('imágenes de la 018', () => {
     expect(bytes).toBeLessThanOrEqual(tope);
   });
 
-  it('el escudo mide 128 px de alto y las fotos 640 y 960 px de ancho', () => {
+  it('el escudo mide 128 px de alto y las fotos 640, 720 y 960 px de ancho', () => {
     expect(medidas('escudo-huanta.webp').alto).toBe(128);
     expect(medidas('plaza-huanta-640.webp').ancho).toBe(640);
+    expect(medidas('plaza-huanta-720.webp').ancho).toBe(720);
     expect(medidas('plaza-huanta-960.webp').ancho).toBe(960);
   });
 

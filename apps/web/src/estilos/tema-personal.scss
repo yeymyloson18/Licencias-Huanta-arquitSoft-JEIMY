@@ -512,3 +512,13 @@
   color: var(--hu-etiqueta-gratis-texto);
   background-color: var(--hu-etiqueta-gratis-fondo);
 }
+
+// ---- Paginación (018): la página activa con las fichas de la paleta ----
+// Lighthouse (cierre de la 018): CoreUI le ponía un texto casi blanco (#dfeeef) sobre el esmeralda,
+// 4.26:1. Con el fondo de la página sobre el primario: 5.09:1 en claro y 8.05:1 en oscuro. CoreUI
+// define estas variables en .pagination, así que se fijan ahí.
+.diseno-personal .pagination {
+  --cui-pagination-active-color: var(--hu-fondo);
+  --cui-pagination-active-bg: var(--hu-primario);
+  --cui-pagination-active-border-color: var(--hu-primario);
+}

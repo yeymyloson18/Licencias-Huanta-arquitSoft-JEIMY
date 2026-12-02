@@ -7,7 +7,9 @@
 #     pantallas de alta densidad). El fondo blanco se vuelve transparente SOLO donde toca los bordes
 #     (relleno desde el borde con poca tolerancia), así no se borran los blancos internos del escudo.
 #     Tope: 20 KB.
-#   - plaza-huanta-640.webp y plaza-huanta-960.webp: 640 y 960 px de ancho. Tope: 80 KB cada una.
+#   - plaza-huanta-640.webp, -720.webp y -960.webp: 640, 720 y 960 px de ancho. Tope: 80 KB cada
+#     una. La de 720 es la que pide un celular de 360 px con pantalla doble (cierre de la 018: con
+#     solo 640 y 960 bajaba la de 960, de 77 KB).
 #
 # Corre en un contenedor temporal (alpine con imagemagick y libwebp-tools): no agrega dependencias
 # al proyecto. Uso, desde la raíz del repositorio:  sh apps/web/scripts/imagenes-018.sh
@@ -30,7 +32,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -v "$RAIZ:/repo" -w /repo alpine:3.20 sh -euc
   cwebp -quiet -q 90 -alpha_q 100 -m 6 "$TMP/escudo.png" -o "$DESTINO/escudo-huanta.webp"
 
   # Calidad por tamaño: la de 960 baja a 58 para quedar bajo 80,000 bytes (con 72 pesaba 89 KB).
-  for PAR in 640:72 960:58; do
+  for PAR in 640:72 720:66 960:58; do
     ANCHO=${PAR%%:*}
     CALIDAD=${PAR##*:}
     magick "$ORIGEN/plaza-huanta.jpg" -resize "${ANCHO}x" -strip "$TMP/plaza-$ANCHO.png"

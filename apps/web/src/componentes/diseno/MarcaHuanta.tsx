@@ -22,7 +22,9 @@ export function MarcaHuanta() {
         decoding="async"
       />
       <span className="marca-huanta__texto">
-        <span className="marca-huanta__entidad">Municipalidad Provincial de</span>
+        <span className="marca-huanta__entidad">Municipalidad Provincial de</span>{' '}
+        {/* 018: con el espacio, el texto visible coincide con el nombre accesible del enlace
+            (Lighthouse, label-content-name-mismatch). */}
         <span className="marca-huanta__huanta">Huanta</span>
       </span>
     </>

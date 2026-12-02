@@ -297,6 +297,8 @@ export const PAREJAS: readonly Pareja[] = [
   ...enLosDosModos('etiqueta roja', 'etiqueta-roja-texto', 'etiqueta-roja-fondo', 4.5),
   ...enLosDosModos('etiqueta neutra', 'etiqueta-texto', 'etiqueta-fondo', 4.5),
   ...enLosDosModos('texto de éxito', 'exito-texto', 'fondo', 4.5),
+  // Cierre de la 018 (Lighthouse en la bandeja): la página activa de la paginación.
+  ...enLosDosModos('paginación: página activa', 'fondo', 'primario', 4.5),
   ...enLosDosModos('error sobre su fondo', 'error-borde', 'error-fondo', 4.5),
   ...enLosDosModos('línea de tiempo: marca hecha', 'linea-hecho-marca', 'fondo', 3),
   ...enLosDosModos('línea de tiempo: texto hecho', 'linea-hecho-texto', 'fondo', 4.5),

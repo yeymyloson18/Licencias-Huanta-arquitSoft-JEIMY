@@ -2,6 +2,7 @@ import { CIcon } from '@coreui/icons-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import plaza640 from '../assets/018/plaza-huanta-640.webp';
+import plaza720 from '../assets/018/plaza-huanta-720.webp';
 import plaza960 from '../assets/018/plaza-huanta-960.webp';
 import { iconoAyuda, iconoLupa } from '../componentes/diseno/iconos';
 import { ordenarLicencias } from '../componentes/licencias-textos';
@@ -44,7 +45,7 @@ export function Inicio() {
         <img
           className="portada__foto"
           src={plaza960}
-          srcSet={`${plaza640} 640w, ${plaza960} 960w`}
+          srcSet={`${plaza640} 640w, ${plaza720} 720w, ${plaza960} 960w`}
           sizes="100vw"
           width={960}
           height={715}
