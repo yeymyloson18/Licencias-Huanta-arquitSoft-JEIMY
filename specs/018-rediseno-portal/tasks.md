@@ -570,7 +570,7 @@ texto.
 
 ### Pruebas de la historia 4
 
-- [ ] T041 [P] [US4] Prueba `apps/web/src/componentes/etapas.test.ts` (data-model "EtapaLinea"):
+- [X] T041 [P] [US4] Prueba `apps/web/src/componentes/etapas.test.ts` (data-model "EtapaLinea"):
   - **Ruta A recién registrada**: 1 actual (REGISTRADO) y 7 pendientes (de EN_EVALUACION a
     FINALIZADO).
   - **Ruta B en PAGADO**: con un historial de 4 registros, 3 hechas con fecha, PAGADO actual y
@@ -585,23 +585,23 @@ texto.
   - **DENEGADO, DERIVADO_A_FISCALIZACION y FINALIZADO**: sin pendientes.
   - **Historial con observar y subsanar**: muestra todos los registros y no repite pendientes.
   - **Descripciones**: las pendientes usan las de `estados.ts`.
-- [ ] T042 [P] [US4] Prueba `apps/web/src/componentes/LineaTiempo.test.tsx`:
+- [X] T042 [P] [US4] Prueba `apps/web/src/componentes/LineaTiempo.test.tsx`:
   - una `ol`;
   - cada etapa con el texto oculto "hecho", "actual" o "pendiente";
   - la actual con `aria-current="step"`;
   - la fecha solo en las hechas y la actual;
   - las clases de color por situación.
-- [ ] T043 [P] [US4] Ampliar `apps/web/src/paginas/Consulta.test.tsx`: el resultado muestra la
+- [X] T043 [P] [US4] Ampliar `apps/web/src/paginas/Consulta.test.tsx`: el resultado muestra la
   `LineaTiempo` en lugar de la lista del historial. Lo demás sigue: el siguiente paso, la esquela,
   las observaciones, el enlace para subsanar y la licencia.
 
 ### Implementación de la historia 4
 
-- [ ] T044 [P] [US4] Implementar `apps/web/src/componentes/etapas.ts`:
+- [X] T044 [P] [US4] Implementar `apps/web/src/componentes/etapas.ts`:
   - `etapasDe(estado, ruta, historial)`;
   - las secuencias por ruta de research R-12, copiadas de
     `apps/api/src/modulos/tramites/dominio/maquina-estados.ts`, con un comentario que lo diga.
-- [ ] T045 [US4] Implementar `apps/web/src/componentes/LineaTiempo.tsx`:
+- [X] T045 [US4] Implementar `apps/web/src/componentes/LineaTiempo.tsx`:
   - las marcas son `#2e9e4f` (hecho), `#0b7a83` (actual) y `#6b8a8f` (pendiente);
   - los textos son `#1e6b34` (hecho) y `#5f7a7e` (pendiente);
   - con sus fichas oscuras.
@@ -610,6 +610,18 @@ texto.
   trámite · EXP-…").
 
 **Punto de control**: commit `feat(018): historia 4, consulta como línea de tiempo`.
+
+**Estado de la historia 4 (2026-12-01)**, con resultados reales:
+
+- **Ruta C real** (T041): con tasa 0, al confirmar el riesgo el expediente pasa de EN_EVALUACION a
+  PAGADO sin PENDIENTE_PAGO (`decisiones-evaluador.ts`, `estadoTrasConfirmarRiesgo`). La secuencia
+  de la ruta C es REGISTRADO → EN_EVALUACION → PAGADO → APROBADO → LICENCIA_PROVISIONAL; ni la de
+  research R-12 ni el diagrama de `docs/03-diseno-de-software` lo reflejaban (se anota en T064).
+- `etapas.ts` (12 pruebas) y `LineaTiempo` (5): hechas con fecha, actual con `aria-current="step"` y
+  pendientes de la ruta, con el estado en texto oculto ("Hecho:", "Actual:", "Pendiente:").
+- La consulta usa el encabezado claro, una columna de 40 rem y la línea de tiempo bajo "Cómo va tu
+  trámite"; lo demás (qué sigue, observaciones, subsanar, esquela y licencia) no cambia.
+- Portal **1001 de 1001**.
 
 ---
 

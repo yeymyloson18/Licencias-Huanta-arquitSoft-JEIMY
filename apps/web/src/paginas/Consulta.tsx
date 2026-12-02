@@ -3,7 +3,9 @@ import { Link } from 'react-router';
 import { CampoFormulario } from '../componentes/CampoFormulario';
 import { DescargarEsquela } from '../componentes/DescargarEsquela';
 import { DescargarLicencia } from '../componentes/DescargarLicencia';
+import { etapasDe } from '../componentes/etapas';
 import { conPuntoFinal, formatearTasaFicha } from '../componentes/formato';
+import { LineaTiempo } from '../componentes/LineaTiempo';
 import { consultarEstado, type EstadoPublico } from '../servicios/clienteApi';
 
 // Consulta pública del estado (CU05 de la 004, contracts/portal-tramite.md). El número y el documento
@@ -83,15 +85,14 @@ export function Consulta() {
 
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Consultar mi trámite</h1>
-        <p className="cabecera__descripcion">
-          Escribe el número de expediente y el DNI, carné de extranjería o RUC del titular.
-        </p>
-      </header>
-
       <main className="contenido consulta">
+        {/* 018 (historia 4): encabezado claro, como en el trámite. */}
+        <header className="encabezado-tramite">
+          <h1 className="encabezado-tramite__titulo">Consultar mi trámite</h1>
+          <p className="encabezado-tramite__descripcion">
+            Escribe el número de expediente y el DNI, carné de extranjería o RUC del titular.
+          </p>
+        </header>
         <section className="tarjeta">
           <form
             className="formulario"
@@ -217,14 +218,9 @@ export function Consulta() {
                 )}
               </>
             )}
-            <h3 className="ficha__subtitulo">Historial</h3>
-            <ol className="consulta__historial">
-              {estado.historial.map((registro) => (
-                <li key={`${registro.estado}-${registro.ocurridoEn}`}>
-                  {registro.descripcion} ({formatearFecha(registro.ocurridoEn)})
-                </li>
-              ))}
-            </ol>
+            {/* 018 (FR-016, R-12): lo hecho, lo actual y lo que falta de su ruta. */}
+            <h3 className="ficha__subtitulo">Cómo va tu trámite</h3>
+            <LineaTiempo etapas={etapasDe(estado.estado, estado.ruta, estado.historial)} />
           </section>
         )}
       </main>

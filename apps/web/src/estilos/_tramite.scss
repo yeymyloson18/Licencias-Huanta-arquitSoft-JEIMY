@@ -305,3 +305,99 @@
 .tramite__paso {
   color: var(--hu-enfasis);
 }
+
+// ---- Consulta: línea de tiempo (018, historia 4; FR-016 y research R-12) ----
+// La consulta va en una columna de 40 rem, con el encabezado a todo su ancho.
+.contenido.consulta {
+  max-width: 40rem;
+}
+
+.consulta > .encabezado-tramite {
+  max-width: none;
+}
+
+.linea-tiempo {
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linea-tiempo__etapa {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+
+  // La línea que une cada etapa con la siguiente.
+  &:not(:last-child)::before {
+    position: absolute;
+    top: 1.5rem;
+    bottom: 0.125rem;
+    left: 0.6875rem;
+    width: 2px;
+    background-color: var(--hu-tarjeta-borde);
+    content: '';
+  }
+}
+
+.linea-tiempo__marca {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 2px solid var(--hu-linea-pendiente-marca);
+  border-radius: 50%;
+  background-color: var(--hu-fondo);
+}
+
+.linea-tiempo__icono {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.linea-tiempo__texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding-top: 0.0625rem;
+}
+
+.linea-tiempo__fecha {
+  color: var(--hu-texto-suave);
+  font-size: 0.8125rem;
+}
+
+// Hecho: marca verde (3.43:1, gráfico) y texto verde oscuro (6.55:1).
+.linea-tiempo__etapa--hecho {
+  .linea-tiempo__marca {
+    border-color: var(--hu-linea-hecho-marca);
+    color: var(--hu-fondo);
+    background-color: var(--hu-linea-hecho-marca);
+  }
+
+  .linea-tiempo__descripcion {
+    color: var(--hu-linea-hecho-texto);
+  }
+}
+
+// Actual: esmeralda (5.09:1), en negrita y con un anillo.
+.linea-tiempo__etapa--actual {
+  .linea-tiempo__marca {
+    border-color: var(--hu-linea-actual);
+    background-color: var(--hu-linea-actual);
+    box-shadow: 0 0 0 3px var(--hu-opcion-fondo);
+  }
+
+  .linea-tiempo__descripcion {
+    color: var(--hu-linea-actual);
+    font-weight: 700;
+  }
+}
+
+// Pendiente: gris (marca 3.71:1 y texto 4.59:1).
+.linea-tiempo__etapa--pendiente .linea-tiempo__descripcion {
+  color: var(--hu-linea-pendiente-texto);
+}

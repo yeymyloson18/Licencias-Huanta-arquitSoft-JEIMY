@@ -184,12 +184,21 @@ describe('Página Consulta', () => {
     ).toBeInTheDocument();
     // El texto de la API no trae punto final: la página lo agrega.
     expect(screen.getByText('La municipalidad está revisando tus documentos.')).toBeInTheDocument();
-    const historial = within(screen.getByRole('list')).getAllByRole('listitem');
-    expect(historial.map((item) => item.textContent)).toEqual([
-      expect.stringMatching(/^Tu solicitud fue registrada y espera evaluación/),
-      expect.stringMatching(/^Tu solicitud está en evaluación/),
+    // 018 (T043, FR-016): el historial es la línea de tiempo, con lo que falta de la ruta A.
+    const linea = screen.getByRole('list', { name: 'Línea de tiempo del trámite' });
+    const etapas = within(linea).getAllByRole('listitem');
+    expect(etapas.map((item) => item.textContent)).toEqual([
+      expect.stringMatching(/^Hecho: Tu solicitud fue registrada y espera evaluación/),
+      expect.stringMatching(/^Actual: Tu solicitud está en evaluación/),
+      'Pendiente: Pendiente de pago',
+      'Pendiente: Pagado',
+      'Pendiente: Aprobado',
+      'Pendiente: Licencia emitida',
+      'Pendiente: ITSE posterior pendiente',
+      'Pendiente: Finalizado',
     ]);
-    expect(screen.getByRole('list').tagName).toBe('OL');
+    expect(linea.tagName).toBe('OL');
+    expect(etapas[1]).toHaveAttribute('aria-current', 'step');
     expect(llamadas.find((l) => l.clave === 'POST /expedientes/consultar')?.cuerpo).toEqual({
       numeroExpediente: 'exp-2026-000123',
       documento: '40000001',
