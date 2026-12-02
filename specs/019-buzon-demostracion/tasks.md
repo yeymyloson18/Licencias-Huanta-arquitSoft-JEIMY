@@ -67,7 +67,7 @@ con la tabla de reglas de data-model.md.
 
 ### Pruebas primero
 
-- [ ] T004 [US1] En `apps/api/test/unit/compartido/configuracion.spec.ts`, agregar los casos nuevos
+- [X] T004 [US1] En `apps/api/test/unit/compartido/configuracion.spec.ts`, agregar los casos nuevos
   (deben fallar antes de T006 a T008):
   - `BUZON_DEMOSTRACION` sin valor devuelve `buzonDemostracion: false` (por defecto `no`);
   - `BUZON_DEMOSTRACION: 'quizas'` impide el arranque y el mensaje contiene `BUZON_DEMOSTRACION`
@@ -90,7 +90,7 @@ con la tabla de reglas de data-model.md.
     `true`, y `null` cuando es `false`. El texto no contiene dígitos, `@` ni valores de las variables
     (FR-005);
   - el `toEqual` de la configuración completa que ya existe incluye `buzonDemostracion: false`.
-- [ ] T005 [P] [US1] Crear `apps/api/test/unit/compartido/crear-configuracion.spec.ts` para la
+- [X] T005 [P] [US1] Crear `apps/api/test/unit/compartido/crear-configuracion.spec.ts` para la
   función nueva `crearConfiguracion(env)` de `configuracion.ts`, que es la fábrica de `CONFIGURACION`,
   extraída para probarla sin Nest. Con `jest.spyOn(Logger.prototype, 'warn')`, comprobar que:
   - escribe el aviso una sola vez, con el contexto `Configuracion`, cuando `buzonDemostracion` es
@@ -100,15 +100,15 @@ con la tabla de reglas de data-model.md.
 
 ### Implementación
 
-- [ ] T006 [US1] En `apps/api/src/compartido/infraestructura/configuracion.ts`, agregar al esquema
+- [X] T006 [US1] En `apps/api/src/compartido/infraestructura/configuracion.ts`, agregar al esquema
   zod `BUZON_DEMOSTRACION: z.enum(['si', 'no']).default('no')`, con un comentario de la 019
   (research R-02).
-- [ ] T007 [US1] En el mismo archivo, cambiar las reglas de producción. Las dos condiciones de
+- [X] T007 [US1] En el mismo archivo, cambiar las reglas de producción. Las dos condiciones de
   `buzon`, para `ENVIO_OTP` y para `ENVIO_AVISOS`, solo rechazan si `datos.BUZON_DEMOSTRACION !== 'si'`,
   con los mismos mensajes de hoy. La de `simulado` no cambia. Agregar `buzonDemostracion: boolean` a
   `Configuracion`, con su JSDoc, y devolverlo según data-model.md: `NODE_ENV === 'production'`,
   `BUZON_DEMOSTRACION === 'si'`, y `ENVIO_OTP === 'buzon'` o `ENVIO_AVISOS === 'buzon'`.
-- [ ] T008 [US1] En el mismo archivo, exportar:
+- [X] T008 [US1] En el mismo archivo, exportar:
   - `MENSAJE_BUZON_DEMOSTRACION`;
   - `avisoBuzonDemostracion(configuracion: Pick<Configuracion, 'buzonDemostracion'>): string | null`;
   - `crearConfiguracion(env)`, que llama a `cargarConfiguracion` y, si hay aviso, escribe
@@ -116,14 +116,14 @@ con la tabla de reglas de data-model.md.
 
   En `apps/api/src/compartido/compartido.module.ts`, cambiar la fábrica de `CONFIGURACION` a
   `() => crearConfiguracion(process.env)`.
-- [ ] T009 [US1] Revisar con grep si otros archivos crean `Configuracion` a mano y necesitan el
+- [X] T009 [US1] Revisar con grep si otros archivos crean `Configuracion` a mano y necesitan el
   campo nuevo (`apps/api/test/apoyo/`, por ejemplo), y agregarlo. Correr
   `npm run typecheck`, `npm run lint`, `cd apps/api && npx jest --selectProjects unit` y
   `npm run regla-dependencia`. Todo en verde.
-- [ ] T010 [US1] Correr la integración de la API contra PostgreSQL temporal en 5433 y Redis temporal
+- [X] T010 [US1] Correr la integración de la API contra PostgreSQL temporal en 5433 y Redis temporal
   en 6380 (`prisma migrate deploy` y luego `npx jest --selectProjects integracion --runInBand`).
   Debe seguir en verde, y al final se quitan los contenedores temporales.
-- [ ] T011 [US1] Marcar las tareas y hacer el commit
+- [X] T011 [US1] Marcar las tareas y hacer el commit
   `feat(019): activación explícita del buzón de demostración en producción`.
 
 **Punto de control**: la regla y el aviso de la API están probados. La API ya podría arrancar en

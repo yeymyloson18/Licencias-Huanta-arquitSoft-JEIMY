@@ -1,8 +1,10 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  avisoBuzonDemostracion,
   cargarConfiguracion,
   ErrorConfiguracion,
+  MENSAJE_BUZON_DEMOSTRACION,
   resolverDocsApi,
 } from '../../../src/compartido/infraestructura/configuracion';
 
@@ -253,6 +255,102 @@ describe('cargarConfiguracion', () => {
 
       expect(mensaje).toContain(variable);
       expect(mensaje).not.toContain(valorEjemplo);
+    });
+  });
+
+  describe('buzón de demostración en producción (019, research R-02)', () => {
+    const produccion = { ...base, NODE_ENV: 'production' };
+    const conBuzon = { ...produccion, ENVIO_OTP: 'buzon', ENVIO_AVISOS: 'buzon' };
+
+    it('vale "no" por defecto: buzonDemostracion es falso', () => {
+      expect(cargarConfiguracion(base).buzonDemostracion).toBe(false);
+    });
+
+    it('rechaza un valor distinto de "si" o "no" nombrando la variable (FR-001)', () => {
+      expect(
+        mensajeDe(() => cargarConfiguracion({ ...base, BUZON_DEMOSTRACION: 'quizas' })),
+      ).toContain('BUZON_DEMOSTRACION');
+    });
+
+    it.each([
+      ['sin la variable', {}],
+      ['con "no"', { BUZON_DEMOSTRACION: 'no' }],
+    ])('rechaza el buzón para los códigos y los avisos %s (FR-002)', (_caso, activacion) => {
+      const mensaje = mensajeDe(() => cargarConfiguracion({ ...conBuzon, ...activacion }));
+
+      expect(mensaje).toContain('ENVIO_OTP');
+      expect(mensaje).toContain('ENVIO_AVISOS');
+      expect(mensaje).toContain('El buzón de pruebas no se permite en producción');
+    });
+
+    it('acepta el buzón para los códigos y los avisos con "si"', () => {
+      const configuracion = cargarConfiguracion({ ...conBuzon, BUZON_DEMOSTRACION: 'si' });
+
+      expect(configuracion).toMatchObject({
+        entorno: 'production',
+        envioOtp: 'buzon',
+        envioAvisos: 'buzon',
+        buzonDemostracion: true,
+      });
+    });
+
+    it('acepta el buzón solo para los códigos, con los avisos simulados', () => {
+      expect(
+        cargarConfiguracion({ ...produccion, ENVIO_OTP: 'buzon', BUZON_DEMOSTRACION: 'si' }),
+      ).toMatchObject({ envioOtp: 'buzon', envioAvisos: 'simulado', buzonDemostracion: true });
+    });
+
+    it('acepta el buzón solo para los avisos; los códigos siguen sin proveedor de SMS', () => {
+      // Sin un modo válido para los códigos en producción, ENVIO_OTP se rechaza igual que hoy.
+      const mensaje = mensajeDe(() =>
+        cargarConfiguracion({
+          ...produccion,
+          ENVIO_OTP: 'sms',
+          ENVIO_AVISOS: 'buzon',
+          BUZON_DEMOSTRACION: 'si',
+        }),
+      );
+
+      expect(mensaje).toContain('ENVIO_OTP');
+      expect(mensaje).toContain('No hay proveedor de SMS configurado');
+      expect(mensaje).not.toContain('ENVIO_AVISOS');
+    });
+
+    it('sigue rechazando el envío simulado del código aunque valga "si" (FR-003)', () => {
+      const mensaje = mensajeDe(() =>
+        cargarConfiguracion({ ...produccion, ENVIO_OTP: 'simulado', BUZON_DEMOSTRACION: 'si' }),
+      );
+
+      expect(mensaje).toContain('ENVIO_OTP');
+      expect(mensaje).toContain('El envío simulado del código no se permite en producción');
+    });
+
+    it.each([['development'], ['test']])(
+      'en %s no cambia nada y no activa el aviso (FR-004)',
+      (entorno) => {
+        for (const envio of ['buzon', 'simulado']) {
+          for (const activacion of ['si', 'no']) {
+            expect(
+              cargarConfiguracion({
+                ...base,
+                NODE_ENV: entorno,
+                ENVIO_OTP: envio,
+                ENVIO_AVISOS: envio,
+                BUZON_DEMOSTRACION: activacion,
+              }),
+            ).toMatchObject({ envioOtp: envio, envioAvisos: envio, buzonDemostracion: false });
+          }
+        }
+      },
+    );
+
+    it('el aviso es un texto fijo sin datos personales ni valores de las variables (FR-005)', () => {
+      expect(MENSAJE_BUZON_DEMOSTRACION).toBe(
+        'buzón de demostración activo: los códigos no se envían por SMS',
+      );
+      expect(avisoBuzonDemostracion({ buzonDemostracion: true })).toBe(MENSAJE_BUZON_DEMOSTRACION);
+      expect(avisoBuzonDemostracion({ buzonDemostracion: false })).toBeNull();
+      expect(MENSAJE_BUZON_DEMOSTRACION).not.toMatch(/\d|@|smtp|mailpit/i);
     });
   });
 
