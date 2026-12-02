@@ -39,7 +39,11 @@ const montar = (ruta: string, bandeja: Manejador, roles = ['EVALUADOR']) => {
   simularApi({
     'POST /auth/renovar': () => json(sesionDePrueba({ roles })),
     'GET /expedientes': (peticion) => {
-      consultas.push(new URL(peticion.url).searchParams);
+      const consulta = new URL(peticion.url).searchParams;
+      // 018: solo las consultas del listado (20 por página); los contadores leen aparte (1 y 50).
+      if (!['1', '50'].includes(consulta.get('porPagina') ?? '')) {
+        consultas.push(consulta);
+      }
       return bandeja(peticion);
     },
   });
@@ -51,6 +55,54 @@ describe('Página Expedientes (bandeja del personal)', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     reiniciarSesion();
+  });
+
+  // 018 (T051, FR-019 y FR-020): contadores arriba y el semáforo del plazo en cada expediente.
+  describe('contadores y semáforo (018)', () => {
+    const CON_PLAZOS = {
+      ...PAGINA,
+      total: 3,
+      datos: [
+        { ...fila('EXP-2026-000010', 'EN_EVALUACION', 'A', 10), diasHabilesRestantes: -1 },
+        { ...fila('EXP-2026-000011', 'EN_EVALUACION', 'C', 11), diasHabilesRestantes: 1 },
+        { ...fila('EXP-2026-000012', 'REGISTRADO', 'B', 12), diasHabilesRestantes: 5 },
+      ],
+    };
+
+    it('muestra los contadores de la bandeja arriba', async () => {
+      montar('/personal/expedientes', () => json(CON_PLAZOS));
+
+      const resumen = await screen.findByRole('list', { name: 'Resumen de la bandeja' });
+      expect(await within(resumen).findByText('Por evaluar')).toBeInTheDocument();
+      expect(within(resumen).getByText('Por vencer')).toBeInTheDocument();
+      expect(within(resumen).getByText('Vencidos')).toBeInTheDocument();
+    });
+
+    it('cada expediente lleva su semáforo, en la tarjeta y en la tabla', async () => {
+      montar('/personal/expedientes', () => json(CON_PLAZOS));
+
+      const tabla = await screen.findByRole('table');
+      const filas = within(tabla).getAllByRole('row').slice(1);
+      expect(within(filas[0] as HTMLElement).getByText('Vencido hace 1 día')).toBeInTheDocument();
+      expect(within(filas[1] as HTMLElement).getByText('Vence mañana')).toBeInTheDocument();
+      expect(within(filas[2] as HTMLElement).getByText('5 días hábiles')).toBeInTheDocument();
+      const tarjetas = within(screen.getByRole('list', { name: 'Expedientes' })).getAllByRole(
+        'listitem',
+      );
+      expect(
+        within(tarjetas[1] as HTMLElement)
+          .getByText('Vence mañana')
+          .closest('.semaforo'),
+      ).toHaveClass('semaforo--ambar');
+    });
+
+    it('un expediente sin plazo no lleva semáforo', async () => {
+      const { container } = { container: document.body };
+      montar('/personal/expedientes', () => json(PAGINA));
+
+      await screen.findByRole('table');
+      expect(container.querySelector('.semaforo')).toBeNull();
+    });
   });
 
   it('muestra los expedientes en tarjetas y en tabla, con enlace al detalle', async () => {
@@ -165,7 +217,11 @@ describe('Página Expedientes (bandeja del personal)', () => {
 
   it('si falla, avisa y permite reintentar', async () => {
     let llamadas = 0;
-    montar('/personal/expedientes', () => {
+    montar('/personal/expedientes', (peticion) => {
+      // 018: falla la primera lectura del listado (los contadores leen con 1 y 50 por página).
+      if (new URL(peticion.url).searchParams.get('porPagina') !== '20') {
+        return json(PAGINA);
+      }
       llamadas += 1;
       return llamadas === 1 ? problema(503, 'servicio-no-disponible') : json(PAGINA);
     });

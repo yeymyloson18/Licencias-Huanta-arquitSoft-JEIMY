@@ -404,3 +404,111 @@
     font-weight: 600;
   }
 }
+
+// ---- 018 (historia 6; FR-021): el estilo de la maqueta en las pantallas del personal ----
+// Encabezado claro en lugar de la banda oscura de la 013: título esmeralda con el ícono del rol. El
+// nombre de la Municipalidad ya está en la marca del menú, así que no se repite en cada pantalla.
+.diseno-personal .cabecera {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1.25rem var(--espacio) 0.25rem;
+  color: var(--hu-texto);
+  background-color: transparent;
+}
+
+.diseno-personal .cabecera__entidad {
+  display: none;
+}
+
+.diseno-personal .cabecera__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--hu-enfasis);
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.cabecera__icono {
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  color: var(--hu-icono);
+}
+
+.diseno-personal .cabecera__descripcion {
+  color: var(--hu-texto-suave);
+}
+
+// Tarjetas con el borde esmeralda claro y las esquinas de la maqueta. CoreUI define estas variables
+// en la propia tarjeta, así que se fijan ahí (las del puente extienden .card en el CSS público).
+.diseno-personal .card,
+.diseno-personal .tarjeta {
+  --cui-card-border-color: var(--hu-tarjeta-borde);
+  --cui-card-border-radius: 0.75rem;
+  --cui-card-inner-border-radius: calc(0.75rem - 1px);
+}
+
+// ---- Contadores de la bandeja (018, FR-019; research R-13) ----
+.contadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.125rem), 1fr));
+  gap: 0.625rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+// 8.51:1 el número y 5.30:1 el rótulo, en claro.
+.contador {
+  display: flex;
+  flex-direction: column;
+  min-height: 4rem;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  background-color: var(--hu-contador-fondo);
+}
+
+.contador__rotulo {
+  color: var(--hu-contador-rotulo);
+  font-size: 0.75rem;
+}
+
+.contador__numero {
+  color: var(--hu-contador-numero);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+// ---- Semáforo del plazo (018, FR-020; research R-14): color, ícono y texto ----
+.semaforo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.semaforo__icono {
+  flex: 0 0 auto;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.semaforo--rojo {
+  color: var(--hu-etiqueta-roja-texto);
+  background-color: var(--hu-etiqueta-roja-fondo);
+}
+
+.semaforo--ambar {
+  color: var(--hu-etiqueta-ambar-texto);
+  background-color: var(--hu-etiqueta-ambar-fondo);
+}
+
+.semaforo--verde {
+  color: var(--hu-etiqueta-gratis-texto);
+  background-color: var(--hu-etiqueta-gratis-fondo);
+}

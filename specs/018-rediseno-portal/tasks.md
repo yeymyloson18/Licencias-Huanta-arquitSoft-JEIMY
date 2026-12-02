@@ -683,7 +683,7 @@ texto.
 
 ### Pruebas de la historia 6
 
-- [ ] T048 [P] [US6] Prueba `apps/web/src/componentes/semaforo.test.ts` (data-model "Semaforo"):
+- [X] T048 [P] [US6] Prueba `apps/web/src/componentes/semaforo.test.ts` (data-model "Semaforo"):
 
   | Entrada | Resultado |
   | --- | --- |
@@ -694,9 +694,9 @@ texto.
   | 1 | "Vence mañana" |
   | 2 | "Vence en 2 días hábiles" |
   | 3 | verde, "3 días hábiles" |
-- [ ] T049 [P] [US6] Prueba `apps/web/src/componentes/Semaforo.test.tsx`: con `null` no dibuja nada;
+- [X] T049 [P] [US6] Prueba `apps/web/src/componentes/Semaforo.test.tsx`: con `null` no dibuja nada;
   con un valor, una insignia con ícono `aria-hidden`, el texto y la clase de color.
-- [ ] T050 [P] [US6] Prueba `apps/web/src/componentes/ContadoresBandeja.test.tsx`, con
+- [X] T050 [P] [US6] Prueba `apps/web/src/componentes/ContadoresBandeja.test.tsx`, con
   `listarExpedientes` simulado:
   - **"Por evaluar"**: es la suma de los `total` de REGISTRADO y EN_EVALUACION, pedidos con
     `porPagina: 1`.
@@ -706,23 +706,23 @@ texto.
     de 22 lecturas en total.
   - **Fallo**: si falla un estado, ese contador no se muestra.
   - **Mientras carga**: reserva el espacio.
-- [ ] T051 [P] [US6] Ampliar `apps/web/src/paginas/personal/Expedientes.test.tsx`: los contadores
+- [X] T051 [P] [US6] Ampliar `apps/web/src/paginas/personal/Expedientes.test.tsx`: los contadores
   arriba y el `Semaforo` en cada fila y tarjeta, según su `diasHabilesRestantes`.
 
 ### Implementación de la historia 6
 
-- [ ] T052 [P] [US6] Implementar `apps/web/src/componentes/semaforo.ts` y
+- [X] T052 [P] [US6] Implementar `apps/web/src/componentes/semaforo.ts` y
   `apps/web/src/componentes/Semaforo.tsx` (research R-14). Los colores salen de las etiquetas de
   contracts/tema-018.md. Los estilos van en `apps/web/src/estilos/tema-personal.scss`: solo los usa el
   área del personal, así el CSS público no crece.
-- [ ] T053 [P] [US6] Implementar `apps/web/src/componentes/ContadoresBandeja.tsx` (research R-13):
+- [X] T053 [P] [US6] Implementar `apps/web/src/componentes/ContadoresBandeja.tsx` (research R-13):
   - las peticiones en paralelo y una sola vez al montar;
   - el estilo de los contadores de la maqueta (fondo `#eef7f5`), en
     `apps/web/src/estilos/tema-personal.scss`.
-- [ ] T054 [US6] Usar `ContadoresBandeja` y `Semaforo` en
+- [X] T054 [US6] Usar `ContadoresBandeja` y `Semaforo` en
   `apps/web/src/paginas/personal/Expedientes.tsx`, con el estilo de tarjeta de la bandeja. Los
   contadores los ven todos los roles que abren la bandeja (mesa de partes, evaluador y jefatura).
-- [ ] T055 [US6] Aplicar el estilo de tarjetas de la maqueta (FR-021), sin cambiar el comportamiento,
+- [X] T055 [US6] Aplicar el estilo de tarjetas de la maqueta (FR-021), sin cambiar el comportamiento,
   en:
   - `apps/web/src/paginas/personal/MesaPartes.tsx` (`iconoEntradaDocumentos`);
   - `Caja.tsx` (`iconoCaja`);
@@ -733,13 +733,34 @@ texto.
 
   Los estilos van en `apps/web/src/estilos/tema-personal.scss`. Ajustar las pruebas de esas pantallas
   solo donde cambie un texto o un rol.
-- [ ] T056 [US6] Pasar el estilo de tarjetas y la paleta al resto de las pantallas del personal y
+- [X] T056 [US6] Pasar el estilo de tarjetas y la paleta al resto de las pantallas del personal y
   del administrador (alertas, auditoría, detalle del expediente, resultado de la inspección,
   usuarios, catálogo, feriados y mi perfil), en `apps/web/src/estilos/tema-personal.scss`. Las prueban
   automáticamente T006 (sin colores sueltos) y T016 (sin desborde a 360 px, en claro y oscuro, en
   todas las direcciones); además se revisan a mano con cada rol.
 
 **Punto de control**: commit `feat(018): historia 6, área del personal con contadores y semáforo`.
+
+**Estado de la historia 6 (2026-12-02)**, con resultados reales:
+
+- `semaforo-plazo.ts` (10 pruebas; se llama así y no `semaforo.ts` porque en Windows choca con
+  `Semaforo.tsx` al resolver los módulos) y `Semaforo` (4). `ContadoresBandeja` (5): "Por evaluar"
+  con los totales de REGISTRADO y EN_EVALUACION (`porPagina=1`); "Por vencer" y "Vencidos" con todas
+  las páginas de los 5 estados en trámite, tope de 4 páginas de 50 ("200+") y como mucho 22 lecturas.
+- La bandeja muestra los contadores arriba y el semáforo en cada tarjeta y en la columna nueva
+  "Plazo" (3 pruebas nuevas). La prueba de la bandeja ignora las lecturas de los contadores (1 y 50
+  por página) al revisar las del listado.
+- **T055 y T056 con CSS**: en `tema-personal.scss`, la banda oscura de título de las pantallas del
+  personal pasa a un encabezado claro (título esmeralda; el nombre de la Municipalidad ya está en la
+  marca del menú) y las tarjetas toman el borde esmeralda claro y las esquinas de la maqueta. Mesa
+  de partes, caja, inspecciones, tablero y panel llevan el ícono de su rol en el título. La E2E de
+  desborde (25 direcciones, claro y oscuro) cubre el resto de las pantallas.
+- Visto en pantalla: el borde de las tarjetas seguía gris porque CoreUI define sus variables en la
+  propia tarjeta; se fijaron en `.diseno-personal .card` y `.tarjeta`.
+- **Puertas**: portal **1026 de 1026**, tipos, lint y formato. **E2E completas** (modo `tabla`,
+  regla de `infra/.env`, restaurado idéntico): **73 aprobadas**, 45 omitidas a propósito y solo las
+  2 del chat de orientación fallidas (la clave del proveedor). Pasaron el ingreso del evaluador y la
+  presentación de la bodega solo con el teclado (SC-008) y el desborde de todas las direcciones.
 
 ---
 
