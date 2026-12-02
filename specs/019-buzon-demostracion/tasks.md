@@ -235,13 +235,13 @@ encendido, el apagado y Swagger.
 **Prueba independiente**: seguir la guía con el compose de producción en local. `desplegar.sh`
 levanta `mailpit` solo con el perfil.
 
-- [ ] T020 [US3] En `infra/produccion/desplegar.sh`, agregar la función `perfil_demostracion()`, que
+- [X] T020 [US3] En `infra/produccion/desplegar.sh`, agregar la función `perfil_demostracion()`, que
   lee `COMPOSE_PROFILES` con `leer_variable` y responde verdadero si contiene `demostracion`. En
   `actualizar()`, antes del bucle de las réplicas, si el perfil está, correr
   `dc --profile demostracion up -d --no-deps mailpit` y `esperar_sana mailpit`, con `registrar`. Sin
   el perfil, no se toca `mailpit`. No cambian los códigos de salida, el humo ni la vuelta atrás.
   Actualizar el comentario de cabecera.
-- [ ] T021 [US3] Probar `desplegar.sh` en local contra el proyecto de prueba de
+- [X] T021 [US3] Probar `desplegar.sh` en local contra el proyecto de prueba de
   `verificar-buzon.sh` (`--levantar --dejar`):
   - con `SIN_PULL=1`, `CURL_INSEGURO=1`, `URL_SALUD=https://localhost:<puerto>/api/v1/salud`,
     `ENV_ARCHIVO` apuntando al `.env` de prueba y `COMPOSE_PROJECT_NAME=licencias-verificacion`;
@@ -250,14 +250,14 @@ levanta `mailpit` solo con el perfil.
 
   Si conviene, agregar este caso como opción `--desplegar` de `verificar-buzon.sh`. Bajar todo al
   terminar.
-- [ ] T022 [P] [US3] En `infra/produccion/.env.ejemplo`, agregar los nombres sin valores, con
+- [X] T022 [P] [US3] En `infra/produccion/.env.ejemplo`, agregar los nombres sin valores, con
   comentarios:
   - una sección "Demostración (019)" con `COMPOSE_PROFILES`, `ENVIO_AVISOS`, `BUZON_DEMOSTRACION`,
     `BUZON_USUARIO` y `BUZON_CLAVE_HASH` (con la nota de las comillas simples), `DOCS_API` y
     `IDENTIFICACION_MODO`;
   - las tres `ORIENTACION_*`, si faltan;
   - `ENVIO_OTP`, que ya está, se mueve a esa sección.
-- [ ] T023 [US3] En `docs/07-despliegue/guia-vps.md`, en el paso 7, agregar un bloque "Demostración
+- [X] T023 [US3] En `docs/07-despliegue/guia-vps.md`, en el paso 7, agregar un bloque "Demostración
   para la defensa (019)" con las líneas del `.env`:
   - `COMPOSE_PROFILES=demostracion`, `ENVIO_OTP=buzon`, `ENVIO_AVISOS=buzon`,
     `BUZON_DEMOSTRACION=si`, `BUZON_USUARIO=...`, `BUZON_CLAVE_HASH='...'` (entre comillas simples),
@@ -266,7 +266,7 @@ levanta `mailpit` solo con el perfil.
     clave sin dejarla en el historial;
   - una advertencia: encender los dos juntos, el perfil y `ENVIO_OTP=buzon`;
   - cómo entrar a `https://<DOMINIO>/buzon/`.
-- [ ] T024 [US3] En la misma guía, agregar dos secciones:
+- [X] T024 [US3] En la misma guía, agregar dos secciones:
   - **"Documentación interactiva de la API para la demostración"**: `DOCS_API=true` en `.env`,
     `docker compose up -d api-a api-b`, abrir `/api/docs`, y para apagarla borrar la línea y repetir;
   - **"Apagar el buzón después de la defensa"**: los pasos de research R-09, con
@@ -276,7 +276,7 @@ levanta `mailpit` solo con el perfil.
     del buzón.
 
   Actualizar el índice de la guía si lo tiene.
-- [ ] T025 [US3] Marcar las tareas y hacer el commit
+- [X] T025 [US3] Marcar las tareas y hacer el commit
   `feat(019): despliegue y guía del buzón de demostración`.
 
 ---
