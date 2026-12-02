@@ -78,14 +78,17 @@ export const presentarSolicitud = async (
   await pagina.getByRole('button', { name: 'Enviar código' }).click();
   const { desafioId } = (await (await respuesta).json()) as { desafioId: string };
   await pagina.getByLabel('Código de verificación').fill(await leerOtp(desafioId));
-  await pagina.getByRole('button', { name: 'Confirmar' }).click();
+  await pagina.getByRole('button', { name: 'Confirmar código' }).click();
 
-  await expect(pagina.getByRole('group', { name: 'Documentos' })).toBeVisible();
+  // 018 (R-10): primero los datos (paso 3) y, con "Continuar", los documentos (paso 4).
+  await expect(pagina.getByRole('group', { name: 'Titular' })).toBeVisible();
   await pagina.getByLabel('Nombre completo del titular').fill(TITULAR.nombre);
   await pagina.getByLabel('Giro', { exact: true }).fill('Bodega');
   await pagina.getByLabel('Dirección').fill('Jr. Ficticio 123, Huanta');
   await pagina.getByLabel('Zona').fill('Centro');
   await pagina.getByLabel('Área del local en m²').fill('40');
+  await pagina.getByRole('button', { name: 'Continuar' }).click();
+  await expect(pagina.getByRole('group', { name: 'Documentos' })).toBeVisible();
   const obligatorios = pagina.locator('li.documento').filter({ hasText: 'Obligatorio' });
   const cantidad = await obligatorios.count();
   for (let i = 0; i < cantidad; i += 1) {

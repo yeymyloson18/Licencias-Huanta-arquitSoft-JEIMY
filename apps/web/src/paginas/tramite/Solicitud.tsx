@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
-import { FormularioSolicitud, revisarFormulario } from '../../componentes/FormularioSolicitud';
+import {
+  FormularioSolicitud,
+  type PasoSolicitud,
+  revisarFormulario,
+} from '../../componentes/FormularioSolicitud';
+import { IndicadorPasos } from '../../componentes/IndicadorPasos';
 import { formatearPlazoConTipo, formatearTasaFicha } from '../../componentes/formato';
 import {
   type NuevaSolicitud,
@@ -66,6 +71,8 @@ export function Solicitud() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  // 018 (P2: A, R-10): datos y documentos son dos pasos de esta misma pantalla.
+  const [paso, setPaso] = useState<PasoSolicitud>('datos');
   // La página misma navega al salir (comprobante o identidad con aviso): sin esta marca, al borrarse
   // el permiso redirigiría a la identidad sin el aviso antes de que la navegación termine.
   const saliendo = useRef(false);
@@ -165,19 +172,23 @@ export function Solicitud() {
 
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Solicitud de licencia</h1>
-        {estado.tipo === 'lista' && (
-          <p className="cabecera__descripcion">
-            {estado.receta.nombre}. Tasa: {formatearTasaFicha(estado.receta.tasa)}. Plazo:{' '}
-            {formatearPlazoConTipo(estado.receta.plazoDias, estado.receta.tipoPlazo) ?? 'no aplica'}
-            .
-          </p>
-        )}
-      </header>
-
       <main className="contenido tramite">
+        {/* 018 (historia 3): encabezado claro de la maqueta e indicador de pasos (3 y 4). */}
+        <header className="encabezado-tramite">
+          <h1 className="encabezado-tramite__titulo">Solicitud de licencia</h1>
+          {estado.tipo === 'lista' && (
+            <p className="encabezado-tramite__descripcion">
+              {/* 018: "Gratis", como en la portada y en el detalle de la licencia. */}
+              {estado.receta.nombre}. Tasa:{' '}
+              {Number(estado.receta.tasa) === 0 ? 'Gratis' : formatearTasaFicha(estado.receta.tasa)}
+              . Plazo:{' '}
+              {formatearPlazoConTipo(estado.receta.plazoDias, estado.receta.tipoPlazo) ??
+                'no aplica'}
+              .
+            </p>
+          )}
+        </header>
+        <IndicadorPasos actual={paso === 'datos' ? 3 : 4} />
         <TiempoRestante venceEn={permiso.venceEn} />
         {estado.tipo === 'cargando' && (
           <p className="aviso" role="status">
@@ -216,6 +227,8 @@ export function Solicitud() {
               volverAIdentidad(AVISO_PERMISO_VENCIDO);
             }}
             alPresentar={() => void presentar(estado.receta)}
+            paso={paso}
+            alCambiarPaso={setPaso}
           />
         )}
       </main>

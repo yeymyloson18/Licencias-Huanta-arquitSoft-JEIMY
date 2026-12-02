@@ -54,7 +54,7 @@ const llegarASubsanar = async (manejadores: Record<string, Manejador> = {}) => {
   await usuario.type(screen.getByLabelText('Celular', { exact: false }), '987000001');
   await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
   await usuario.type(await screen.findByLabelText('Código de verificación'), '123456');
-  await usuario.click(screen.getByRole('button', { name: 'Confirmar' }));
+  await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
   await screen.findByText('Falta el croquis de ubicación');
   return { llamadas, usuario };
 };

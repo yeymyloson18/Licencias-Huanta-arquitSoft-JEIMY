@@ -63,12 +63,25 @@ const llegarAlFormulario = async (
   }
   await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
   await usuario.type(await screen.findByLabelText('Código de verificación'), '123456');
-  await usuario.click(screen.getByRole('button', { name: 'Confirmar' }));
+  await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
   await screen.findByRole('heading', { name: 'Solicitud de licencia' });
   if (esperarFormulario) {
-    await screen.findByRole('group', { name: 'Documentos' });
+    // 018 (R-10): se llega al paso 3 (datos); los documentos son el paso 4.
+    await screen.findByRole('group', { name: 'Titular' });
   }
   return { llamadas, usuario };
+};
+
+/** 018: "Continuar" lleva del paso de datos al de documentos. */
+const continuar = async (usuario: Usuario) => {
+  await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
+  await screen.findByRole('group', { name: 'Documentos' });
+};
+
+/** Llena los datos y pasa a los documentos. */
+const irADocumentos = async (usuario: Usuario) => {
+  await llenarDatos(usuario);
+  await continuar(usuario);
 };
 
 const pdf = (nombre = 'solicitud.pdf') =>
@@ -105,12 +118,13 @@ describe('Página Solicitud del trámite', () => {
     montarEn('/tramite/solicitud?licencia=LIC-02');
 
     expect(
-      await screen.findByRole('heading', { name: 'Paso 1 de 2: tus datos' }),
+      await screen.findByRole('heading', { name: 'Paso 1 de 5: Confirma tu identidad' }),
     ).toBeInTheDocument();
   });
 
   it('muestra la licencia y los requisitos en orden; sin representante no pide la carta poder', async () => {
-    await llegarAlFormulario();
+    const { usuario } = await llegarAlFormulario();
+    await irADocumentos(usuario);
 
     expect(
       screen.getByText(/Licencia de funcionamiento – riesgo medio\. Tasa: S\/ 177\.10/),
@@ -132,7 +146,8 @@ describe('Página Solicitud del trámite', () => {
   });
 
   it('con representante la carta poder es obligatoria', async () => {
-    await llegarAlFormulario({}, { representante: true });
+    const { usuario } = await llegarAlFormulario({}, { representante: true });
+    await irADocumentos(usuario);
 
     expect(
       screen.getByText('Carta poder', { selector: '.documento__nombre', exact: false }),
@@ -169,6 +184,7 @@ describe('Página Solicitud del trámite', () => {
 
   it('sube un documento con el token de identidad y permite reemplazarlo', async () => {
     const { llamadas, usuario } = await llegarAlFormulario();
+    await irADocumentos(usuario);
 
     await subirSolicitud(usuario);
 
@@ -188,6 +204,7 @@ describe('Página Solicitud del trámite', () => {
       const { usuario } = await llegarAlFormulario({
         'POST /documentos': () => problema(estado, tipo),
       });
+      await irADocumentos(usuario);
 
       await usuario.upload(
         screen.getByLabelText('Subir archivo: Solicitud con declaración jurada'),
@@ -198,10 +215,10 @@ describe('Página Solicitud del trámite', () => {
     },
   );
 
-  it('sin los datos obligatorios marca cada campo, enfoca el resumen y no envía', async () => {
+  it('sin los datos obligatorios "Continuar" marca cada campo, enfoca el resumen y no avanza', async () => {
     const { llamadas, usuario } = await llegarAlFormulario();
 
-    await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+    await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
 
     const resumen = await screen.findByText('Revisa estos datos antes de presentar:');
     await waitFor(() => {
@@ -209,7 +226,19 @@ describe('Página Solicitud del trámite', () => {
     });
     expect(screen.getByLabelText('Giro')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByText('Escribe el giro del negocio')).toBeInTheDocument();
-    expect(screen.getAllByText('Adjunta este documento').length).toBeGreaterThan(0);
+    // Los documentos se revisan en su paso, no al continuar.
+    expect(screen.queryByText('Adjunta este documento')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Documentos' })).not.toBeInTheDocument();
+    expect(llamadas.some((l) => l.clave === 'POST /expedientes')).toBe(false);
+  });
+
+  it('en el paso de documentos, sin el obligatorio lo marca y no envía', async () => {
+    const { llamadas, usuario } = await llegarAlFormulario();
+    await irADocumentos(usuario);
+
+    await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+    expect((await screen.findAllByText('Adjunta este documento')).length).toBeGreaterThan(0);
     expect(llamadas.some((l) => l.clave === 'POST /expedientes')).toBe(false);
   });
 
@@ -220,7 +249,7 @@ describe('Página Solicitud del trámite', () => {
     await usuario.clear(area);
     await usuario.type(area, '60');
 
-    await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+    await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findAllByText(/hasta 50 m²/)).not.toHaveLength(0);
     expect(area).toHaveAttribute('aria-invalid', 'true');
@@ -234,7 +263,7 @@ describe('Página Solicitud del trámite', () => {
         return json(EXPEDIENTE, 201);
       },
     });
-    await llenarDatos(usuario);
+    await irADocumentos(usuario);
     await subirSolicitud(usuario);
 
     await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
@@ -268,7 +297,7 @@ describe('Página Solicitud del trámite', () => {
           : json(EXPEDIENTE, 200);
       },
     });
-    await llenarDatos(usuario);
+    await irADocumentos(usuario);
     await subirSolicitud(usuario);
 
     await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
@@ -294,7 +323,7 @@ describe('Página Solicitud del trámite', () => {
           422,
         ),
     });
-    await llenarDatos(usuario);
+    await irADocumentos(usuario);
     await subirSolicitud(usuario);
 
     await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
@@ -313,7 +342,7 @@ describe('Página Solicitud del trámite', () => {
         return intentos === 1 ? problema(estado, tipo) : json(EXPEDIENTE, 201);
       },
     });
-    await llenarDatos(usuario);
+    await irADocumentos(usuario);
     await subirSolicitud(usuario);
 
     await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
@@ -322,7 +351,7 @@ describe('Página Solicitud del trámite', () => {
     expect(screen.getByLabelText('Número de documento')).toHaveValue('40000001');
     await usuario.click(screen.getByRole('button', { name: 'Enviar código' }));
     await usuario.type(await screen.findByLabelText('Código de verificación'), '123456');
-    await usuario.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await usuario.click(screen.getByRole('button', { name: 'Confirmar código' }));
     expect(await screen.findByLabelText('Giro')).toHaveValue('Bodega');
     expect(screen.queryByText(/Listo:/)).not.toBeInTheDocument();
   });
@@ -346,7 +375,7 @@ describe('Página Solicitud del trámite', () => {
         'Representante Legal de Prueba',
       );
 
-      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+      await usuario.click(screen.getByRole('button', { name: 'Continuar' }));
 
       await screen.findByText('Revisa estos datos antes de presentar:');
       expect(screen.getByLabelText('Razón social de la empresa')).toHaveAttribute(
@@ -375,6 +404,7 @@ describe('Página Solicitud del trámite', () => {
       await usuario.type(screen.getByLabelText('Giro'), 'Oficina');
       await usuario.type(screen.getByLabelText('Dirección'), 'Av. Ficticia 789');
       await usuario.type(screen.getByLabelText('Zona'), 'Centro');
+      await continuar(usuario);
       await subirSolicitud(usuario);
 
       await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
@@ -385,6 +415,82 @@ describe('Página Solicitud del trámite', () => {
         razonSocial: 'Empresa Ficticia S.A.C.',
         nombreTitular: 'Representante Legal de Prueba',
       });
+    });
+  });
+
+  // 018 (T031, FR-012, P2: A y research R-10): datos y documentos en dos pasos de la misma pantalla.
+  describe('datos y documentos en dos pasos (018)', () => {
+    const indicador = () =>
+      within(screen.getByRole('navigation', { name: 'Pasos de la solicitud' })).getAllByRole(
+        'listitem',
+      );
+
+    it('empieza en el paso 3 (datos): titular y establecimiento, sin documentos', async () => {
+      await llegarAlFormulario();
+
+      expect(screen.getByRole('heading', { name: 'Paso 3 de 5: Datos' })).toBeInTheDocument();
+      expect(indicador()[2]).toHaveAttribute('aria-current', 'step');
+      expect(screen.getByRole('group', { name: 'Establecimiento' })).toBeInTheDocument();
+      expect(screen.queryByRole('group', { name: 'Documentos' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Presentar solicitud' })).not.toBeInTheDocument();
+    });
+
+    it('"Continuar" con los datos lleva a los documentos (paso 4) y enfoca su título', async () => {
+      const { usuario } = await llegarAlFormulario();
+
+      await irADocumentos(usuario);
+
+      const titulo = screen.getByRole('heading', { name: 'Paso 4 de 5: Documentos' });
+      await waitFor(() => {
+        expect(titulo).toHaveFocus();
+      });
+      expect(indicador()[3]).toHaveAttribute('aria-current', 'step');
+      expect(indicador()[2]).toHaveTextContent('completado');
+      expect(screen.queryByRole('group', { name: 'Titular' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Presentar solicitud' })).toBeInTheDocument();
+    });
+
+    it('"Volver a los datos" conserva lo escrito', async () => {
+      const { usuario } = await llegarAlFormulario();
+      await irADocumentos(usuario);
+
+      await usuario.click(screen.getByRole('button', { name: 'Volver a los datos' }));
+
+      expect(await screen.findByLabelText('Giro')).toHaveValue('Bodega');
+      expect(screen.getByLabelText('Nombre completo del titular')).toHaveValue('Titular Uno');
+      expect(indicador()[2]).toHaveAttribute('aria-current', 'step');
+    });
+
+    it('si al presentar el servidor marca un dato, vuelve al paso de datos con el error', async () => {
+      const { usuario } = await llegarAlFormulario({
+        'POST /expedientes': () =>
+          json({ status: 422, errores: [{ campo: 'giro', mensaje: 'Giro no válido' }] }, 422),
+      });
+      await irADocumentos(usuario);
+      await subirSolicitud(usuario);
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      expect(
+        await screen.findByRole('heading', { name: 'Paso 3 de 5: Datos' }),
+      ).toBeInTheDocument();
+      expect(screen.getByLabelText('Giro')).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getAllByText(/Giro no válido/).length).toBeGreaterThan(0);
+    });
+
+    it('envía una sola vez, al final, con los datos y los documentos', async () => {
+      const { llamadas, usuario } = await llegarAlFormulario({
+        'POST /expedientes': () => json(EXPEDIENTE, 201),
+      });
+      await irADocumentos(usuario);
+      await subirSolicitud(usuario);
+      expect(llamadas.filter((l) => l.clave === 'POST /expedientes')).toHaveLength(0);
+
+      await usuario.click(screen.getByRole('button', { name: 'Presentar solicitud' }));
+
+      expect(await screen.findByText('EXP-2026-000123')).toBeInTheDocument();
+      expect(llamadas.filter((l) => l.clave === 'POST /expedientes')).toHaveLength(1);
     });
   });
 

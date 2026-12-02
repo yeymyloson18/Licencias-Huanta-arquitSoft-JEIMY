@@ -15,7 +15,9 @@ export const IDENTIDAD_PRUEBA = {
 
 export const DESAFIO_PRUEBA = {
   desafioId: '00000000-0000-4000-8000-0000000000d1',
-  venceEn: '2026-11-19T10:05:00.000Z',
+  // 018: 5 minutos después de cargar las pruebas; la pantalla del código muestra cuánto falta y
+  // desactiva "Confirmar código" cuando vence (research R-08).
+  venceEn: new Date(Date.now() + 5 * 60_000).toISOString(),
   celularEnmascarado: '9*****001',
 };
 

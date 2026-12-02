@@ -3,6 +3,7 @@ import { Link, useLocation, useParams } from 'react-router';
 import type { ExpedienteRegistrado } from '../../servicios/clienteApi';
 import { conPuntoFinal } from '../../componentes/formato';
 import { useTramite } from '../../tramite/ContextoTramite';
+import { IndicadorPasos } from '../../componentes/IndicadorPasos';
 import { InsigniaEstado } from '../../componentes/InsigniaEstado';
 
 // Comprobante de la presentación (CU04 de la 004, contracts/portal-tramite.md). Los datos llegan en
@@ -30,15 +31,15 @@ export function Comprobante() {
 
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Solicitud presentada</h1>
-        <p className="cabecera__descripcion">
-          Guarda o imprime este comprobante: con el número puedes consultar tu trámite.
-        </p>
-      </header>
-
       <main className="contenido comprobante">
+        {/* 018 (historia 3): encabezado claro e indicador en el paso 5 (Listo). */}
+        <header className="encabezado-tramite">
+          <h1 className="encabezado-tramite__titulo">Solicitud presentada</h1>
+          <p className="encabezado-tramite__descripcion">
+            Guarda o imprime este comprobante: con el número puedes consultar tu trámite.
+          </p>
+        </header>
+        <IndicadorPasos actual={5} />
         <section className="tarjeta">
           <p className="comprobante__etiqueta">Número de expediente</p>
           <p className="comprobante__numero">{numero}</p>

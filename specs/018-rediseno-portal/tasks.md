@@ -414,7 +414,7 @@ lector de pantalla.
 
 ### Pruebas de la historia 3
 
-- [ ] T026 [P] [US3] Prueba `apps/web/src/componentes/IndicadorPasos.test.tsx`:
+- [X] T026 [P] [US3] Prueba `apps/web/src/componentes/IndicadorPasos.test.tsx`:
   - **Estructura**: un `nav` "Pasos de la solicitud" con una `ol` de 5 elementos: Identidad, Código,
     Datos, Documentos y Listo.
   - **Con `actual=3`**:
@@ -422,7 +422,7 @@ lector de pantalla.
     - el primero y el segundo, el texto oculto "completado" y la marca;
     - el cuarto y el quinto, "pendiente".
   - **Con `actual=1`**: ninguno está completado.
-- [ ] T027 [P] [US3] Prueba `apps/web/src/componentes/CampoCodigo.test.tsx`:
+- [X] T027 [P] [US3] Prueba `apps/web/src/componentes/CampoCodigo.test.tsx`:
   - **Campo**: hay un solo `input` con la etiqueta dada, `inputmode="numeric"`,
     `autocomplete="one-time-code"` y `maxlength=6`.
   - **Al escribir**: "12a3" deja "123".
@@ -432,18 +432,18 @@ lector de pantalla.
   - **Casillas**: hay 6 decorativas `aria-hidden` que muestran los dígitos; la del cursor tiene la
     clase activa.
   - **Error**: va en `aria-describedby`.
-- [ ] T028 [P] [US3] Prueba `apps/web/src/componentes/VenceCodigo.test.tsx`, con temporizadores
+- [X] T028 [P] [US3] Prueba `apps/web/src/componentes/VenceCodigo.test.tsx`, con temporizadores
   falsos:
   - muestra "El código vence en 4:32" y avanza cada segundo;
   - el `aria-live` solo cambia al quedar 1:00 y al llegar a 0;
   - a 0 llama a `alVencer`.
-- [ ] T029 [P] [US3] Ampliar `apps/web/src/componentes/CamposIdentidad.test.tsx`:
+- [X] T029 [P] [US3] Ampliar `apps/web/src/componentes/CamposIdentidad.test.tsx`:
   - **Grupo**: el `fieldset` "Tipo de persona" conserva los 2 radios con las etiquetas "Persona
     natural" y "Persona jurídica (empresa)".
   - **Elección**: cada etiqueta tiene la clase de tarjeta y la elegida, la clase seleccionada; se
     elige con las flechas.
   - **Reglas de la 016**: el resto de las pruebas no cambia.
-- [ ] T030 [P] [US3] Ampliar `apps/web/src/paginas/tramite/Identidad.test.tsx`:
+- [X] T030 [P] [US3] Ampliar `apps/web/src/paginas/tramite/Identidad.test.tsx`:
   - **Indicador**:
     - sin desafío está en el paso 1, con el título "Paso 1 de 5: Identidad" (antes "Paso 1 de 2: tus
       datos");
@@ -457,7 +457,7 @@ lector de pantalla.
     - al vencer, "Confirmar código" queda desactivado;
     - con menos de 6 dígitos, "Confirmar código" **no** llama a la API y muestra qué falta (el
       mensaje de hoy).
-- [ ] T031 [P] [US3] Ampliar `apps/web/src/paginas/tramite/Solicitud.test.tsx`. Para eso,
+- [X] T031 [P] [US3] Ampliar `apps/web/src/paginas/tramite/Solicitud.test.tsx`. Para eso,
   `FormularioSolicitud` recibe `enPasos`.
   - **Paso de datos**: al empezar se ven "Titular" y "Establecimiento", el indicador en el paso 3,
     "Continuar" y ninguna sección "Documentos".
@@ -468,29 +468,29 @@ lector de pantalla.
   - **"Volver a los datos"**: conserva lo escrito.
   - **Envío**: "Presentar solicitud" envía una sola vez con todos los datos.
   - **Mesa de partes**: sin `enPasos`, en `MesaPartes.test.tsx`, todo sigue en una pantalla.
-- [ ] T032 [P] [US3] Ampliar `apps/web/src/paginas/tramite/Comprobante.test.tsx`: el indicador en el
+- [X] T032 [P] [US3] Ampliar `apps/web/src/paginas/tramite/Comprobante.test.tsx`: el indicador en el
   paso 5, con los 4 anteriores completados.
 
 ### Implementación de la historia 3
 
-- [ ] T033 [P] [US3] Implementar `apps/web/src/componentes/IndicadorPasos.tsx` según
+- [X] T033 [P] [US3] Implementar `apps/web/src/componentes/IndicadorPasos.tsx` según
   contracts/portal-018.md (research R-09). Los estilos van en un parcial nuevo
   `apps/web/src/estilos/_tramite.scss` importado desde `tema.scss` (también los de `CampoCodigo`,
   `VenceCodigo` y el tipo de persona), con el
   actual en `#0b7a83`, los completados con la marca y los pendientes en `#6b8a8f`, más sus fichas
   oscuras. En 360 px caben sin desborde.
-- [ ] T034 [P] [US3] Implementar `apps/web/src/componentes/CampoCodigo.tsx` (research R-07):
+- [X] T034 [P] [US3] Implementar `apps/web/src/componentes/CampoCodigo.tsx` (research R-07):
   - un solo `input` transparente sobre 6 casillas `aria-hidden`;
   - los bordes de las casillas en `#4a8fac` y la activa en `#0b7a83`, con sus fichas oscuras;
   - en el foco, el anillo de la 013.
-- [ ] T035 [P] [US3] Implementar `apps/web/src/componentes/VenceCodigo.tsx` (research R-08): calcula
+- [X] T035 [P] [US3] Implementar `apps/web/src/componentes/VenceCodigo.tsx` (research R-08): calcula
   con `venceEn` y actualiza cada segundo; el `aria-live` es aparte y solo cambia en 1:00 y en 0.
-- [ ] T036 [US3] Dibujar el tipo de persona como tarjetas en
+- [X] T036 [US3] Dibujar el tipo de persona como tarjetas en
   `apps/web/src/componentes/CamposIdentidad.tsx` (research R-11):
   - los mismos radios, con etiquetas de tarjeta y los íconos `iconoPersona` e `iconoEdificio`;
   - la elegida con borde `#0e8f99`, fondo `#e6f6f7` y texto `#0b4f55`;
   - el foco con `:has(:focus-visible)`.
-- [ ] T037 [US3] Rediseñar `apps/web/src/paginas/tramite/Identidad.tsx`:
+- [X] T037 [US3] Rediseñar `apps/web/src/paginas/tramite/Identidad.tsx`:
   - el `IndicadorPasos` en el paso 1 o 2 (no al subsanar), con los títulos "Paso n de 5: …";
   - `CampoCodigo` en lugar de `CampoFormulario` para el código;
   - `VenceCodigo` con el `venceEn` del desafío;
@@ -498,7 +498,7 @@ lector de pantalla.
   - el botón "Confirmar código", con `iconoFlechaDerecha` y desactivado al vencer;
   - "Enviar código" con `iconoEnviar`;
   - "Corregir mis datos" queda.
-- [ ] T038 [US3] Agregar `enPasos` a `apps/web/src/componentes/FormularioSolicitud.tsx` (research
+- [X] T038 [US3] Agregar `enPasos` a `apps/web/src/componentes/FormularioSolicitud.tsx` (research
   R-10):
   - un estado interno `paso: 'datos' | 'documentos'`;
   - una función que valida solo los campos de datos (la misma validación de hoy, separada);
@@ -507,10 +507,10 @@ lector de pantalla.
   - sin desmontar el estado.
 
   Avisa a la página del paso actual con una función opcional `alCambiarPaso`.
-- [ ] T039 [US3] Rediseñar `apps/web/src/paginas/tramite/Solicitud.tsx` y
+- [X] T039 [US3] Rediseñar `apps/web/src/paginas/tramite/Solicitud.tsx` y
   `apps/web/src/paginas/tramite/Comprobante.tsx`: el `IndicadorPasos` (3, 4 o 5), `enPasos` en la
   solicitud y el estilo de tarjeta. El `TiempoRestante` del permiso de 30 minutos queda igual.
-- [ ] T040 [US3] Actualizar las E2E. En `tests/e2e/apoyo/recorridos.ts`, `presentarSolicitud` pulsa
+- [X] T040 [US3] Actualizar las E2E. En `tests/e2e/apoyo/recorridos.ts`, `presentarSolicitud` pulsa
   "Continuar" después de llenar los datos y antes de adjuntar.
   - **Lo que no cambia**: la etiqueta "Código de verificación" se conserva.
   - **Botón del código**: "Confirmar" pasa a buscarse como `{ name: 'Confirmar código' }`.
@@ -533,6 +533,31 @@ lector de pantalla.
 
 **Punto de control**: las historias 1, 2 y 3 se pueden demostrar, y las rutas A y B y la bodega en
 E2E están en verde. Commit `feat(018): historia 3, presentar paso a paso con código en casillas`.
+
+**Estado de la historia 3 (2026-12-01)**, con resultados reales:
+
+- **Componentes nuevos**: `IndicadorPasos` (4 pruebas), `CampoCodigo` (9: un solo campo con 6
+  casillas decorativas, pegado con espacios o guiones, aviso "Faltan N dígitos" y la casilla activa)
+  y `VenceCodigo` (4: m:ss cada segundo; el anuncio para el lector solo al quedar 1 minuto y al
+  vencer). El tipo de persona son tarjetas con los radios nativos (también en mesa de partes).
+- **Identidad**: encabezado claro sin la banda, indicador en el paso 1 o 2 (no al subsanar),
+  títulos de la maqueta ("Paso 1 de 5: Confirma tu identidad" y "Paso 2 de 5: Escribe tu código";
+  al subsanar siguen los de 2 pasos), "Confirmar código" (desactivado al vencer; con menos de 6
+  dígitos no llama a la API) y "¿No llegó? Pide otro." con "Enviar otro código" siempre disponible.
+- **Solicitud**: `FormularioSolicitud` recibe `paso` y `alCambiarPaso` (la página guarda el paso
+  para el indicador, en lugar de que el formulario avise con `alCambiarPaso` opcional);
+  "Continuar" revisa solo los datos; si el servidor marca un dato al presentar, vuelve al paso de
+  datos. Mesa de partes sigue en una pantalla. El comprobante muestra el paso 5.
+- **Ajustes vistos en pantalla**: "Documentos" se partía en el indicador a 360 px (letra de 11 px y
+  sin cortes), el encabezado, el indicador y el aviso del permiso se alinean con el formulario en
+  escritorio, y la solicitud dice "Tasa: Gratis".
+- **Pruebas**: portal **984 de 984**. `DESAFIO_PRUEBA` vence 5 minutos después de cargar las
+  pruebas (antes, una fecha pasada).
+- **E2E completas** (modo `tabla`, regla de `infra/.env`, restaurado idéntico): **71 aprobadas**, 44
+  omitidas a propósito y 3 fallidas: las 2 del chat de orientación (la clave del proveedor) y 1 de
+  `rediseno.spec.ts` por `net::ERR_NETWORK_IO_SUSPENDED` (la PC se suspendió: la corrida duró 1.2
+  horas). Al repetir `rediseno.spec.ts` completo: **21 de 21**, con el recorrido solo con teclado de
+  la bodega (SC-008). Rutas A y B y la bodega, en verde.
 
 ---
 

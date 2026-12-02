@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, type Page, test } from '@playwright/test';
-import { ingresar, type Rol } from './apoyo/sistema';
+import { expect, type Locator, type Page, test } from '@playwright/test';
+import { celularNuevo } from './apoyo/recorridos';
+import { aislarLimitesDePrueba, ARCHIVOS, ingresar, leerOtp, type Rol } from './apoyo/sistema';
 
 // Rediseño visual con la identidad de Huanta (018, T016; FR-004, FR-005, FR-023, SC-004 y SC-005),
 // en celular (360×740) y escritorio y en claro y oscuro:
@@ -167,4 +168,113 @@ test.describe('(c) cabecera pública de la maqueta (FR-005)', () => {
       expect(await sinDesplazamientoHorizontal(page)).toBe(true);
     });
   }
+});
+
+// 018 (T040, SC-008): presentar la bodega SOLO con el teclado (sin el ratón): Tab y las flechas para
+// moverse, escribir los campos, Enter para enviar, y el código pegado con Control+V. El diálogo de
+// archivos no se maneja con el teclado en Playwright: los documentos se adjuntan con setInputFiles.
+// En escritorio: es donde se usa el teclado sin pantalla táctil.
+test.describe('(d) presentar la bodega solo con el teclado (SC-008)', () => {
+  /** Tab hasta que el foco llegue al elemento (como mucho 40 veces). */
+  const tabularHasta = async (pagina: Page, destino: Locator, nombre: string): Promise<void> => {
+    for (let veces = 0; veces < 40; veces += 1) {
+      if (await destino.evaluate((elemento) => elemento === document.activeElement)) {
+        return;
+      }
+      await pagina.keyboard.press('Tab');
+    }
+    throw new Error(`Con Tab no se llegó a ${nombre}`);
+  };
+
+  test('de la identidad al comprobante, con el foco en el título de cada paso', async ({
+    page,
+    context,
+  }, info) => {
+    test.skip(info.project.name !== 'escritorio', 'Solo en escritorio');
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    aislarLimitesDePrueba();
+    await page.goto('/tramite/identidad?licencia=LIC-09');
+    await expect(
+      page.getByRole('heading', { name: 'Paso 1 de 5: Confirma tu identidad' }),
+    ).toBeFocused();
+
+    // Paso 1: tipo de persona con el teclado (Tab llega al grupo; Espacio elige la primera opción).
+    await tabularHasta(
+      page,
+      page.getByRole('radio', { name: 'Persona natural' }),
+      'el tipo de persona',
+    );
+    await page.keyboard.press('Space');
+    await expect(page.getByRole('radio', { name: 'Persona natural' })).toBeChecked();
+    await tabularHasta(page, page.getByLabel('Número de documento'), 'el documento');
+    await page.keyboard.type('40000003');
+    await tabularHasta(page, page.locator('input[type=date]'), 'la fecha de emisión');
+    await page.keyboard.type('20032021');
+    await tabularHasta(page, page.getByLabel('Celular'), 'el celular');
+    await page.keyboard.type(celularNuevo());
+    await tabularHasta(page, page.getByRole('button', { name: 'Enviar código' }), 'Enviar código');
+    const verificacion = page.waitForResponse((r) => r.url().endsWith('/identidad/verificar'));
+    await page.keyboard.press('Enter');
+    const { desafioId } = (await (await verificacion).json()) as { desafioId: string };
+
+    // Paso 2: el código se pega con Control+V, con un espacio en el medio.
+    await expect(
+      page.getByRole('heading', { name: 'Paso 2 de 5: Escribe tu código' }),
+    ).toBeFocused();
+    const codigo = await leerOtp(desafioId);
+    await page.evaluate(
+      (texto) => navigator.clipboard.writeText(texto),
+      `${codigo.slice(0, 3)} ${codigo.slice(3)}`,
+    );
+    await tabularHasta(page, page.getByLabel('Código de verificación'), 'el código');
+    await page.keyboard.press('Control+V');
+    await expect(page.getByLabel('Código de verificación')).toHaveValue(codigo);
+    await tabularHasta(
+      page,
+      page.getByRole('button', { name: 'Confirmar código' }),
+      'Confirmar código',
+    );
+    await page.keyboard.press('Enter');
+
+    // Paso 3: los datos; Enter en el último campo es "Continuar".
+    await expect(page.getByRole('heading', { name: 'Paso 3 de 5: Datos' })).toBeVisible();
+    for (const [etiqueta, texto] of [
+      ['Nombre completo del titular', 'Bodeguera de Teclado'],
+      ['Giro', 'Bodega'],
+      ['Dirección', 'Jr. Ficticio 789, Huanta'],
+      ['Zona', 'Centro'],
+      ['Área del local en m²', '25'],
+    ] as const) {
+      await tabularHasta(page, page.getByLabel(etiqueta, { exact: true }), etiqueta);
+      await page.keyboard.type(texto);
+    }
+    await page.keyboard.press('Enter');
+
+    // Paso 4: los documentos.
+    await expect(page.getByRole('heading', { name: 'Paso 4 de 5: Documentos' })).toBeFocused();
+    const obligatorios = page.locator('li.documento').filter({ hasText: 'Obligatorio' });
+    const cantidad = await obligatorios.count();
+    for (let i = 0; i < cantidad; i += 1) {
+      await obligatorios.nth(i).locator('input[type=file]').setInputFiles(ARCHIVOS.pdf);
+      await expect(page.locator('.documento__estado').filter({ hasText: /^Listo/ })).toHaveCount(
+        i + 1,
+      );
+    }
+    await tabularHasta(
+      page,
+      page.getByRole('button', { name: 'Presentar solicitud' }),
+      'Presentar solicitud',
+    );
+    await page.keyboard.press('Enter');
+
+    // Paso 5: el comprobante.
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Solicitud presentada' }),
+    ).toBeVisible();
+    await expect(
+      page
+        .getByRole('navigation', { name: 'Pasos de la solicitud' })
+        .locator('[aria-current="step"]'),
+    ).toContainText('Listo');
+  });
 });
