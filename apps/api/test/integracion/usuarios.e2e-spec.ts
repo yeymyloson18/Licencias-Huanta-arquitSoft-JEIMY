@@ -27,6 +27,13 @@ interface UsuarioJson {
   activo: boolean;
 }
 
+/** Correo, nombre o celular (9 dígitos que empiezan con 9) en una URL: lo que no debe aparecer. */
+const DATOS_PERSONALES_EN_URL = /@|ejemplo|9\d{8}|Persona/;
+
+/** La URL sin los UUID de sus rutas (cada uno queda como `<id>`). */
+const sinUuid = (url: string): string =>
+  url.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>');
+
 describe('Gestión de usuarios (historia 5)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaServicio;
@@ -50,9 +57,26 @@ describe('Gestión de usuarios (historia 5)', () => {
     await limpiarSeguridad(prisma);
     await limpiarClavesSeguridad(redis);
     await app.close();
-    // Ninguna URL usada en esta suite lleva correo, nombre ni celular (principio VII).
+    // Ninguna URL usada en esta suite lleva correo, nombre ni celular (principio VII). Los UUID de
+    // las rutas (/usuarios/:id) se quitan antes: un UUID puede tener 9 dígitos seguidos que empiezan
+    // con 9 ("102dbc39-…-299784215847") y parecer un celular (falso positivo del CI del PR #50).
     for (const url of urls) {
-      expect(url).not.toMatch(/@|ejemplo|9\d{8}|Persona/);
+      expect(sinUuid(url)).not.toMatch(DATOS_PERSONALES_EN_URL);
+    }
+  });
+
+  it('la revisión de las URL quita solo los UUID: un celular, un correo o un nombre se siguen viendo', () => {
+    const conUuid = '/api/v1/usuarios/102dbc39-74cb-4a4a-b733-299784215847';
+
+    expect(conUuid).toMatch(DATOS_PERSONALES_EN_URL);
+    expect(sinUuid(conUuid)).not.toMatch(DATOS_PERSONALES_EN_URL);
+    for (const url of [
+      '/api/v1/usuarios?texto=987654321',
+      '/api/v1/usuarios/102dbc39-74cb-4a4a-b733-299784215847?celular=987654321',
+      '/api/v1/usuarios?texto=nueva@ejemplo.pe',
+      '/api/v1/usuarios?texto=Persona%20Nueva',
+    ]) {
+      expect(sinUuid(url)).toMatch(DATOS_PERSONALES_EN_URL);
     }
   });
 
