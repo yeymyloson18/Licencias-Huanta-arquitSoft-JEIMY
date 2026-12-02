@@ -23,6 +23,7 @@ sh infra/produccion/verificar-puertos.sh 164.90.143.165
 | 5432 (PostgreSQL) | cerrado | pendiente |
 | 6379 (Redis) | cerrado | pendiente |
 | 6432 (PgBouncer) | cerrado | pendiente |
+| 1025 y 8025 (buzón de demostración, 019) | cerrado | pendiente |
 
 ## TLS y cabeceras (SC-010, flujo `calidad-produccion.yml`, job `tls`)
 
@@ -84,3 +85,23 @@ Salida de `./restaurar.sh ~/respaldos/<último>.dump` en el servidor: pendiente.
 | Matriz de permisos y privacidad de la 007 | Job `pruebas` del CI | Escritas; se ejecutan en el CI (la base local estaba detenida para liberar memoria) |
 | E2E de las rutas A y B (celular y escritorio) | Flujo `e2e.yml` | Escritos; se ejecutan en el CI |
 | `revisar-migraciones.sh` | Local | ✅ Probado con una migración de ejemplo |
+
+## Buzón de demostración (019)
+
+Mediciones del 2026-12-02 con la producción levantada **en local** (`DOMINIO=localhost`, imágenes
+construidas desde la rama, `.env` de prueba con valores ficticios). En el servidor quedan pendientes
+hasta el despliegue del Sprint 3.
+
+| Comprobación | Herramienta | Resultado |
+| --- | --- | --- |
+| Compose válido con y sin el perfil `demostracion`; mailpit solo con el perfil; solo Caddy publica puertos; el hash del `.env` llega intacto; `caddy validate` con y sin credenciales | `sh infra/produccion/verificar-buzon.sh` (también el job `infra-produccion` del CI) | ✅ 10 de 10 |
+| `/buzon/` 401 sin credenciales y con credenciales equivocadas, 200 con las correctas; cabeceras propias (CSP, `SAMEORIGIN`, `noindex`, `no-store`, sin COEP); el portal y la API con las 9 cabeceras de siempre; `/api/docs/` con su CSP; solo Caddy publica puertos; aviso una vez por réplica; un código llega al buzón; con el buzón apagado, 401/502 sin cuerpo y el código falla (503) sin datos internos ni personales | `sh infra/produccion/verificar-buzon.sh --levantar` | ✅ 56 de 56 |
+| CSP de la interfaz del buzón y del portal, WebSocket del buzón, mensaje abierto con el código | Playwright (Chromium headless) sobre `--levantar --dejar` | ✅ Sin violaciones de CSP ni errores en la consola |
+| Verificación de identidad del administrado con el código leído del buzón | Playwright | ✅ 0.2 s (automatizado) |
+| Ingreso del personal con clave y el código leído del buzón | Playwright | ✅ 1.0 s (automatizado; luego pide cambiar la clave, como todo administrador nuevo) |
+| `desplegar.sh` con el perfil (levanta mailpit) y sin él (no lo crea) | `desplegar.sh` contra el proyecto de prueba | ✅ Los dos casos, desplegada y sana |
+| Tiempo de una persona en la defensa (SC-005, menos de 2 minutos por flujo) | A mano, en el servidor | pendiente |
+
+Antes de la 019, el bloque global de cabeceras de Caddy pisaba la CSP propia de `/api/docs`
+(research R-05 de la 019). Desde la 019, Swagger recibe la suya.
+

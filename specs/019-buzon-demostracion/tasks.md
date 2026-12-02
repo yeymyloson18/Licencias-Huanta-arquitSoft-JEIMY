@@ -283,11 +283,11 @@ levanta `mailpit` solo con el perfil.
 
 ## Fase 5: Cierre
 
-- [ ] T026 [P] En `.github/workflows/ci.yml`, agregar el job `infra-produccion`:
+- [X] T026 [P] En `.github/workflows/ci.yml`, agregar el job `infra-produccion`:
   - `ubuntu-latest`, `timeout-minutes: 10`;
   - checkout y `sh infra/produccion/verificar-buzon.sh`, solo el nivel estático;
   - sin secretos.
-- [ ] T027 [P] En `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`, agregar la fila y
+- [X] T027 [P] En `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`, agregar la fila y
   la sección **ADR-014: Buzón de demostración protegido en producción**:
   - contexto;
   - las alternativas de research R-01;
@@ -299,17 +299,17 @@ levanta `mailpit` solo con el perfil.
     - ⚠️ sin SMS la API no arranca al apagarlo.
 
   Agregar también una línea en ADR-007 que remita al ADR-014.
-- [ ] T028 [P] En `docs/07-despliegue/resultados.md`, agregar la sección "Buzón de demostración
+- [X] T028 [P] En `docs/07-despliegue/resultados.md`, agregar la sección "Buzón de demostración
   (019)" con lo que salió de `verificar-buzon.sh` (estático y `--levantar`), de la prueba manual y
   de los tiempos de SC-005, tal como salieron.
-- [ ] T029 Comprobar los límites (FR-017):
+- [X] T029 Comprobar los límites (FR-017):
   - `git diff main --stat -- docs/06-contrato-api docs/05-modelo-de-datos packages/contracts apps/api/prisma apps/api/src/modulos`
     vacío;
   - `npm run formato`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run regla-dependencia`
     y `npm run contrato` en verde;
   - si se tocó algo que use `infra/docker-compose.yml` de desarrollo, que no debería, correr las E2E
     con la regla de `infra/.env`.
-- [ ] T030 Revisar que spec.md, plan.md, research.md, el contrato y quickstart.md coincidan con lo
+- [X] T030 Revisar que spec.md, plan.md, research.md, el contrato y quickstart.md coincidan con lo
   implementado, y anotar los cambios. Marcar las tareas y hacer el commit
   `docs(019): ADR-014, resultados y cierre del buzón de demostración`.
 
@@ -343,3 +343,41 @@ levanta `mailpit` solo con el perfil.
 4. **Fase 5**: el CI vigila la infraestructura y la decisión queda registrada.
 
 Hay un commit por fase (T003, T011, T019, T025 y T030), sin push hasta que la usuaria lo apruebe.
+
+## Resultado de la implementación (2026-12-02)
+
+**Pruebas**:
+- API: unitarias **1,589** (antes 1,574) e integración **790**, en verde.
+- Portal: **1,032**, sin cambios.
+- `verificar-buzon.sh`: el nivel estático da **10 de 10** y `--levantar` da **56 de 56**.
+- Prueba en el navegador: sin violaciones de CSP.
+- `desplegar.sh`: probado con y sin el perfil.
+- Formato, lint, tipos, regla de dependencia y contrato: en verde. El contrato tiene las mismas 6
+  advertencias de antes.
+- Límites: `git diff main` está vacío en el contrato, el modelo de datos, `packages/contracts`,
+  Prisma, `apps/api/src/modulos`, `apps/web` e `infra/docker-compose.yml` de desarrollo.
+
+**Diferencias con lo planeado**:
+- **Cabeceras de Caddy (research R-05)**:
+  - El bloque global borraba `Server`, y por eso Caddy lo aplicaba al final, pisando las cabeceras
+    de `/buzon` y también la CSP de `/api/docs`, que estaba rota desde la 008.
+  - Se dividió en dos bloques, comunes y estrictas, todos con `defer`.
+  - El portal y la API conservan exactamente sus cabeceras. `/api/docs` recibe por fin su CSP.
+  - Se actualizó la prueba de la 008 que lee el Caddyfile (`cabeceras-config.spec.ts`).
+- **T018**: en lugar de Chrome a mano, se usó Playwright con Chromium headless sobre la producción
+  levantada en local. El tiempo de una persona en la defensa (SC-005) queda pendiente para el
+  servidor (`docs/07-despliegue/resultados.md`).
+- **Mensajes de solo texto**: los códigos de la API lo son, y Mailpit los muestra sin iframe.
+  `frame-src` y `frame-ancestors 'self'` quedan para los mensajes HTML.
+- **Hallazgos del análisis incorporados**:
+  - C1: con el buzón apagado, el código falla con 503 sin datos internos ni personales;
+  - U1: el portal conserva sus 9 cabeceras, comprobadas en vivo;
+  - U2: `/api/docs/` con `DOCS_API=true`;
+  - I1: el aviso es por réplica;
+  - I2: el plan tiene las 5 fases;
+  - A1: FR-011 remite a R-06.
+- **Corrección en spec.md**: los avisos al buzón con el código simulado no se aceptan, porque el
+  código no tiene otro modo válido en producción.
+- **Agregado**: `verificar-puertos.sh` también comprueba que 1025 y 8025 estén cerrados, y
+  `.gitignore` ignora `.verificacion-buzon.env`.
+

@@ -162,3 +162,18 @@ jobs:
       - run: npm ci
       - name: Lint del contrato OpenAPI
         run: npm run contrato
+
+  # 019: el compose y el Caddyfile de producción siguen válidos con y sin el buzón de demostración,
+  # y solo Caddy publica puertos (infra/produccion/verificar-buzon.sh, nivel estático). Sin secretos:
+  # el script usa un .env de prueba con valores ficticios aleatorios.
+  infra-produccion:
+    name: infra-produccion
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Compose y Caddyfile de producción (con y sin el buzón de demostración)
+        run: sh infra/produccion/verificar-buzon.sh
