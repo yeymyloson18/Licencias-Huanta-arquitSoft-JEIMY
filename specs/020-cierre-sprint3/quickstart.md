@@ -31,7 +31,7 @@ sh infra/produccion/verificar-desplegar.sh    # 020
 **Esperado**: los dos salen con 0. El job `infra-produccion` de `.github/workflows/ci.yml` corre los
 dos.
 
-## 3. (Opcional) Primer despliegue real en local
+## 3. Primer despliegue real en local (obligatorio, SC-001)
 
 Con Docker Desktop y las imágenes locales de la 019:
 

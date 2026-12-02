@@ -40,7 +40,7 @@ No cambian la API, el portal, el contrato ni la base de datos.
 
 **Dependencias principales**:
 
-- Docker Compose v2, solo en el servidor y en la comprobación opcional.
+- Docker Compose v2, en el servidor y en la prueba real del primer despliegue en local.
 - `sh`, `sed`, `grep` y `mktemp` en la comprobación.
 - No hay dependencias npm nuevas.
 
@@ -50,7 +50,8 @@ No cambian la API, el portal, el contrato ni la base de datos.
 
 - `infra/produccion/verificar-desplegar.sh`: 6 casos, con dobles de prueba y sin Docker ni red.
 - `infra/produccion/verificar-buzon.sh` (019): sin cambios.
-- Comprobación manual opcional del primer despliegue real en local (quickstart §3).
+- Prueba real del primer despliegue en local, obligatoria (quickstart §3 y T008): confirma SC-001
+  con contenedores de verdad, no solo con dobles.
 - Revisión de enlaces y de secretos en la documentación.
 
 **Plataforma**:
@@ -157,4 +158,11 @@ Sin push hasta que la usuaria lo apruebe.
 
 ## Seguimiento de complejidad
 
-Sin violaciones de la constitución que justificar.
+La 020 **no agrega** excepciones nuevas. Documenta en el ADR-015 una excepción que ya existe:
+
+| Excepción | Dónde se justificó y aprobó | Qué hace la 020 |
+| --- | --- | --- |
+| Sin la réplica síncrona con conmutación (Patroni) que piden las restricciones tecnológicas de la constitución | Plan de la 007, sección de complejidad: un solo droplet de 2 GB por decisión de la usuaria. Patroni necesita al menos 2 nodos de base y 3 de etcd. EQ-03 se cubre con 2 réplicas de la API, reinicio automático y respaldos diarios con restauración probada. | La cita en el ADR-015 y en el diagrama de contenedores como "no desplegado". El ADR-008 sigue siendo el siguiente paso. |
+| Sin workers ni cola con outbox | Implementación de las funcionalidades 005 y 006: los avisos los envía la propia API con su intervalo (`AVISOS_INTERVALO_MS`), sin un contenedor aparte. | La anota en el ADR-015 y en las diferencias del diagrama. El ADR-005 se mantiene como diseño objetivo. |
+
+La 020 no cambia ni amplía ninguna de las dos.

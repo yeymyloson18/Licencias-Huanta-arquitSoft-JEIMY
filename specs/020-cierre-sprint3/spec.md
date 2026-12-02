@@ -350,7 +350,9 @@ su fuente y que lo pendiente está marcado.
   - la corrida fallida del despliegue, con su causa y el arreglo de esta funcionalidad;
   - la corrida en verde;
   - la respuesta real de salud;
-  - la lista de los contenedores sanos.
+  - la lista de los contenedores sanos, tomada del servidor por la usuaria con el comando que da la
+    documentación. Mientras no se tome, va la lista esperada marcada "por confirmar en el
+    servidor", junto con el comando.
 
   Cada evidencia DEBE tener su fuente: un enlace o la fecha en que se tomó.
 

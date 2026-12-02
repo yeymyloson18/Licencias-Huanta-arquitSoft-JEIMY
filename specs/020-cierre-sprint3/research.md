@@ -144,13 +144,14 @@ Casos que comprueba:
   minutos y no prueba nada más del orden.
 - **Agregar los casos a `verificar-buzon.sh`**: mezclaría dos funcionalidades.
 
-**Comprobación manual opcional** (en local): `verificar-desplegar.sh --real`.
+**Prueba real obligatoria en local** (análisis G1: SC-001 pide un despliegue de verdad):
 
-- No pertenece al CI.
+- No pertenece al CI y no es una opción de `verificar-desplegar.sh`: son los pasos del quickstart §3.
 - Corre el primer despliegue con las imágenes locales de `verificar-buzon.sh --levantar` en un
   proyecto vacío, sin contenedores.
 - Requiere que el humo apunte a `https://localhost:18443` (`URL_SALUD`, `CURL_INSEGURO=1`).
-- Queda como paso del quickstart para el implementador.
+- Es la tarea T008. Si la memoria de la computadora no alcanza, se cierran otros programas y se
+  reintenta. No se da por hecha sin correrla.
 
 ## R-06. `.version-anterior` en el repositorio
 

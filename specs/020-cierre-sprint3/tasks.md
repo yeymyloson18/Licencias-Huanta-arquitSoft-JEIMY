@@ -133,12 +133,13 @@ sale con 0.
   - Comprobar que `git status` no muestra `.version-anterior`.
   - Comprobar con `git diff` que los códigos 0 a 3 y los pasos 5 a 9 de contracts/desplegar.md no
     cambiaron.
-- [ ] T008 [US1] (Opcional, si Docker Desktop tiene memoria libre) Hacer el primer despliegue real
-  en local según el §3 de quickstart.md, con el proyecto `licencias-verificacion` vacío.
+- [ ] T008 [US1] Hacer el primer despliegue real en local según el §3 de quickstart.md, con el
+  proyecto `licencias-verificacion` vacío. Es obligatorio porque confirma SC-001.
   - Comprobar el mensaje de primer despliegue, que `postgres`, `pgbouncer` y `redis` estén sanos
     antes de `migrar`, y la salida 0.
   - Bajarlo todo con `down -v` y borrar las imágenes y el `.env` de prueba.
-  - Si no se puede correr, anotarlo como no ejecutado en el resumen.
+  - Si falla por memoria, cerrar otros programas y reintentar. La fase no se cierra sin esta
+    prueba en verde.
 - [ ] T009 [US1] Commit de la fase: `fix(020): el primer despliegue levanta los servicios de base`.
 
 **Punto de control**: el arreglo funciona y está probado de forma independiente.
@@ -163,7 +164,8 @@ README del Sprint 3 enlaza estos documentos.
     - PgBouncer, PostgreSQL 16 y Redis 7;
     - Mailpit, opcional, con borde y flecha punteados y el perfil `demostracion`;
     - el volumen de archivos de trámites;
-    - el proveedor de IA y la validación DNI/RUC como sistemas externos.
+    - el proveedor de IA como sistema externo;
+    - la validación DNI/RUC, punteada, con la nota "no se usa en el servidor: `IDENTIFICACION_MODO=demostracion`" (FR-013: no aparece como activo nada que no corra).
   - **Tabla de contenedores**: con los valores de la tabla de contracts/docs-sprint3.md.
   - **Diferencias con el diseño**: los workers y la cola, la réplica con Patroni, el almacén de
     objetos (hoy es un volumen) y el SMS (hoy va al buzón de demostración), con sus ADR (005, 008 y
@@ -190,6 +192,9 @@ README del Sprint 3 enlaza estos documentos.
   - una sección con Contexto, Decisión, Alternativas descartadas (PaaS como Render o Railway,
     Kubernetes administrado y el centro de datos municipal), Consecuencias (un solo servidor, sin
     Patroni ni workers por ahora, costo) y Enlaces (la 007, la guía y el diagrama de despliegue).
+  - En Consecuencias, citar que la falta de Patroni es la excepción ya justificada y aprobada en la
+    sección de complejidad del plan de la 007, y que los workers no existen como contenedor aparte
+    (plan de la 020, "Seguimiento de complejidad").
 - [ ] T013 [US3] Consultar el precio público del plan Basic de 2 GB / 1 CPU / 50 GB en
   `https://www.digitalocean.com/pricing/droplets` y anotarlo en el ADR-015 con la fecha de
   consulta. Si no se puede consultar, dejar el enlace sin cifra (research R-07).
@@ -213,7 +218,12 @@ sistema enlazado desde el README (FR-007 a FR-012, FR-015, FR-016 y FR-018).
 **Prueba independiente**: todos los enlaces relativos del README del Sprint 3 existen; están las 5
 secciones del contrato; la revisión de secretos da 0.
 
-- [ ] T016 [US2] Consultar la salud pública con `curl -s https://164-90-143-165.sslip.io/api/v1/salud`
+- [ ] T016 [US2] Pedir a la usuaria, al empezar la fase, la salida de
+  `docker compose -p licencias ps --format 'table {{.Service}}	{{.Status}}'` en el servidor (FR-012).
+  - Si la entrega, usarla en T017.
+  - Si no, seguir sin esperar: T017 usa la lista esperada, marcada "por confirmar en el servidor".
+
+  Además, consultar la salud pública con `curl -s https://164-90-143-165.sslip.io/api/v1/salud`
   y anotar el JSON y la fecha y hora UTC en el scratchpad.
   - Si no responde, usar la respuesta de la entrada con fecha 2026-12-02 y decirlo en el documento.
   - No se consulta ninguna otra ruta del servidor.
