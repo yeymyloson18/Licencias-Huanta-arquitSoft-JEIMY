@@ -33,7 +33,7 @@ documentación se comprueba con la revisión de enlaces, de servicios y de secre
 
 **Propósito**: guardar cómo está hoy, para comparar al final.
 
-- [ ] T001 Guardar la línea base en el scratchpad, sin tocar el repositorio:
+- [X] T001 Guardar la línea base en el scratchpad, sin tocar el repositorio:
   - la salida de `sh infra/produccion/verificar-buzon.sh`, que debe salir con 0;
   - la lista de servicios de `docker compose -f infra/produccion/docker-compose.yml --env-file <env de prueba ficticio> --profile demostracion config --services`;
   - una copia de `infra/produccion/desplegar.sh` para comparar los códigos 0 a 3 al final.
@@ -50,7 +50,7 @@ sale con 0.
 
 ### Prueba (se escribe primero y debe fallar)
 
-- [ ] T002 [US1] Crear `infra/produccion/verificar-desplegar.sh`, en POSIX `sh` con `set -eu` y
+- [X] T002 [US1] Crear `infra/produccion/verificar-desplegar.sh`, en POSIX `sh` con `set -eu` y
   comentarios en español, con el formato de salida de `verificar-buzon.sh` (`OK …` / `FALLA …`):
   - **Directorio temporal**: `mktemp -d`, que se borra con `trap`. Dentro:
     - un `bin/` antepuesto al `PATH`;
@@ -101,12 +101,12 @@ sale con 0.
 
   Debe **fallar** con el script de hoy en los casos 1 (no hay `up` de la base ni mensaje), 3 (no
   sale con 4) y 4 (no hay mensaje).
-- [ ] T003 [US1] Ejecutar `sh infra/produccion/verificar-desplegar.sh` y anotar en el scratchpad qué
+- [X] T003 [US1] Ejecutar `sh infra/produccion/verificar-desplegar.sh` y anotar en el scratchpad qué
   casos fallan antes del arreglo. Deben ser los esperados en T002, y los casos 2, 5 y 6 deben pasar.
 
 ### Arreglo
 
-- [ ] T004 [US1] En `infra/produccion/desplegar.sh`, según contracts/desplegar.md y research R-02 a
+- [X] T004 [US1] En `infra/produccion/desplegar.sh`, según contracts/desplegar.md y research R-02 a
   R-04:
   - agregar `asegurar_base()`:
     - registra `asegurando los servicios de base (postgres, pgbouncer, redis)`;
@@ -122,25 +122,25 @@ sale con 0.
     despliegue: no hay versión anterior a la cual volver; revise 'docker compose ps' y los
     registros` y `exit 3`. El resto de la vuelta atrás queda igual;
   - actualizar el comentario de cabecera con el paso nuevo y el código 4.
-- [ ] T005 [P] [US1] Agregar `infra/produccion/.version-anterior` a `.gitignore`, con un comentario
+- [X] T005 [P] [US1] Agregar `infra/produccion/.version-anterior` a `.gitignore`, con un comentario
   `# 020`.
-- [ ] T006 [US1] En `.github/workflows/ci.yml`, job `infra-produccion`:
+- [X] T006 [US1] En `.github/workflows/ci.yml`, job `infra-produccion`:
   - agregar el paso `Primer despliegue y despliegues siguientes (desplegar.sh)` con
     `run: sh infra/produccion/verificar-desplegar.sh`, después del paso de la 019;
   - actualizar el comentario del job.
-- [ ] T007 [US1] Volver a ejecutar `sh infra/produccion/verificar-desplegar.sh`, que debe dar 6 de 6
+- [X] T007 [US1] Volver a ejecutar `sh infra/produccion/verificar-desplegar.sh`, que debe dar 6 de 6
   `OK` y salida 0, y `sh infra/produccion/verificar-buzon.sh`, que debe salir con 0.
   - Comprobar que `git status` no muestra `.version-anterior`.
   - Comprobar con `git diff` que los códigos 0 a 3 y los pasos 5 a 9 de contracts/desplegar.md no
     cambiaron.
-- [ ] T008 [US1] Hacer el primer despliegue real en local según el §3 de quickstart.md, con el
+- [X] T008 [US1] Hacer el primer despliegue real en local según el §3 de quickstart.md, con el
   proyecto `licencias-verificacion` vacío. Es obligatorio porque confirma SC-001.
   - Comprobar el mensaje de primer despliegue, que `postgres`, `pgbouncer` y `redis` estén sanos
     antes de `migrar`, y la salida 0.
   - Bajarlo todo con `down -v` y borrar las imágenes y el `.env` de prueba.
   - Si falla por memoria, cerrar otros programas y reintentar. La fase no se cierra sin esta
     prueba en verde.
-- [ ] T009 [US1] Commit de la fase: `fix(020): el primer despliegue levanta los servicios de base`.
+- [X] T009 [US1] Commit de la fase: `fix(020): el primer despliegue levanta los servicios de base`.
 
 **Punto de control**: el arreglo funciona y está probado de forma independiente.
 

@@ -166,6 +166,8 @@ jobs:
   # 019: el compose y el Caddyfile de producción siguen válidos con y sin el buzón de demostración,
   # y solo Caddy publica puertos (infra/produccion/verificar-buzon.sh, nivel estático). Sin secretos:
   # el script usa un .env de prueba con valores ficticios aleatorios.
+  # 020: además, desplegar.sh en el primer despliegue y en los siguientes (verificar-desplegar.sh, con
+  # dobles de docker y curl, sin Docker ni red).
   infra-produccion:
     name: infra-produccion
     runs-on: ubuntu-latest
@@ -177,3 +179,5 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
       - name: Compose y Caddyfile de producción (con y sin el buzón de demostración)
         run: sh infra/produccion/verificar-buzon.sh
+      - name: Primer despliegue y despliegues siguientes (desplegar.sh)
+        run: sh infra/produccion/verificar-desplegar.sh
