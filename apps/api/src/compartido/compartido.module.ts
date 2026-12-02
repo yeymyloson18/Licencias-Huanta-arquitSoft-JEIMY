@@ -4,7 +4,7 @@ import type { ProtectorDatos } from './dominio/protector-datos';
 import { ALMACEN_ARCHIVOS, AlmacenArchivosDisco } from './infraestructura/almacen-archivos-disco';
 import {
   CONFIGURACION,
-  cargarConfiguracion,
+  crearConfiguracion,
   type Configuracion,
 } from './infraestructura/configuracion';
 import { DespachadorEventos } from './infraestructura/despachador-eventos';
@@ -15,7 +15,8 @@ import { CierreRedis, proveedorRedis, REDIS_CLIENTE } from './infraestructura/re
 @Global()
 @Module({
   providers: [
-    { provide: CONFIGURACION, useFactory: () => cargarConfiguracion(process.env) },
+    // 019: la fábrica avisa una vez si el buzón de demostración está activo (research R-03).
+    { provide: CONFIGURACION, useFactory: () => crearConfiguracion(process.env) },
     PrismaServicio,
     proveedorRedis,
     CierreRedis,

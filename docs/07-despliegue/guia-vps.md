@@ -128,6 +128,62 @@ chmod 600 .env
 - Los secretos se generan **en el servidor** y nadie más los ve. Guarde una copia de `.env` en un lugar
   seguro: si se pierden las claves de datos, los datos cifrados no se pueden leer.
 
+### Demostración para la defensa: buzón de demostración (019)
+
+No hay proveedor de SMS. En producción la API **no arranca** si el código de un solo uso no tiene a
+dónde ir: el envío simulado está prohibido y el SMS no tiene proveedor. Para la defensa, el doble
+factor se mantiene completo y el código (y los avisos al administrado) llegan a un **buzón de
+demostración** dentro del servidor, que solo se ve en `https://<DOMINIO>/buzon/` con usuario y clave.
+No abre puertos nuevos y guarda los mensajes solo en memoria (máximo 200).
+
+1. Genere el hash de la clave del buzón. El comando pide la clave dos veces y no la deja en el
+   historial; elija una clave larga y guárdela junto a las demás:
+
+   ```bash
+   docker run --rm -it caddy:2.8-alpine caddy hash-password
+   ```
+
+   Copie la línea que imprime (empieza con `$2a$14$`).
+
+2. Agregue estas líneas al `.env` (con `nano .env`). El hash va **entre comillas simples**, porque
+   lleva `$`:
+
+   ```bash
+   COMPOSE_PROFILES=demostracion
+   ENVIO_OTP=buzon
+   ENVIO_AVISOS=buzon
+   BUZON_DEMOSTRACION=si
+   BUZON_USUARIO=equipo
+   BUZON_CLAVE_HASH='$2a$14$...el hash del paso 1...'
+   IDENTIFICACION_MODO=demostracion
+   ORIENTACION_API_URL=https://...
+   ORIENTACION_MODELO=...
+   ORIENTACION_API_KEY=...
+   ```
+
+   - `COMPOSE_PROFILES=demostracion` enciende el buzón; `ENVIO_OTP=buzon` y `ENVIO_AVISOS=buzon`
+     mandan ahí los códigos y los avisos; `BUZON_DEMOSTRACION=si` es la activación explícita, sin la
+     cual la API rechaza el buzón en producción. **Encienda los cuatro juntos.**
+   - `BUZON_USUARIO` y `BUZON_CLAVE_HASH` son el usuario y la clave de `/buzon/`. Sin ellos, `/buzon/`
+     responde siempre "no autorizado".
+   - `IDENTIFICACION_MODO=demostracion` acepta cualquier documento con formato válido (paso 10).
+   - Las tres `ORIENTACION_*` encienden el chat de orientación; sin la clave queda desactivado. La
+     clave del proveedor solo va aquí.
+
+3. Después del despliegue (paso 9), compruebe el aviso y entre al buzón:
+
+   ```bash
+   docker compose logs api-a | grep "buzón de demostración"
+   ```
+
+   El registro debe mostrar "buzón de demostración activo: los códigos no se envían por SMS". Abra
+   `https://164-90-143-165.sslip.io/buzon/`, escriba el usuario y la clave, pida un código en el
+   portal y léalo en el buzón.
+
+- No busque por celular ni por correo dentro del buzón (la búsqueda queda en la dirección del
+  navegador) y use solo datos de prueba.
+- Para apagarlo después de la defensa, vea "Apagar el buzón de demostración" más abajo.
+
 ## 8. Secretos en GitHub
 
 En el repositorio → **Settings → Secrets and variables → Actions → New repository secret**:
@@ -200,6 +256,43 @@ docker compose logs api-a | grep "modo de demostración"
   quite la línea de `.env` (o ponga `IDENTIFICACION_MODO=tabla`) y repita `docker compose up -d
   api-a api-b`.
 
+### Documentación interactiva de la API para la demostración (008)
+
+Swagger (`/api/docs`) está apagado en producción. Para mostrarlo durante la defensa:
+
+```bash
+cd ~/licencias
+echo 'DOCS_API=true' >> .env
+docker compose up -d api-a api-b
+```
+
+Abra `https://164-90-143-165.sslip.io/api/docs`. Para apagarlo al terminar, borre la línea
+`DOCS_API=true` del `.env` y repita `docker compose up -d api-a api-b`: `/api/docs` vuelve a
+responder 404.
+
+### Apagar el buzón de demostración (019)
+
+**Atención:** sin proveedor de SMS, apagar el buzón deja a la API sin un modo válido para enviar el
+código, y **la API de producción no arranca** (falla a propósito, para no enviar códigos a ninguna
+parte). Elija uno de estos dos caminos:
+
+- **Dejar el sistema apagado** después de la defensa (los datos se conservan):
+
+  ```bash
+  cd ~/licencias
+  docker compose --profile demostracion down
+  ```
+
+  No use `down -v`: borraría la base de datos y los archivos.
+
+- **Mantener la demostración** pero cambiar la clave del buzón: genere un hash nuevo (paso 7),
+  reemplace `BUZON_CLAVE_HASH` en el `.env` y ejecute `docker compose up -d caddy`.
+
+Si más adelante hay un proveedor de SMS, quite del `.env` las líneas `COMPOSE_PROFILES`,
+`ENVIO_AVISOS`, `BUZON_DEMOSTRACION`, `BUZON_USUARIO` y `BUZON_CLAVE_HASH`, cambie `ENVIO_OTP`, y
+borre el buzón con `docker compose --profile demostracion rm -sf mailpit`. Los mensajes del buzón se
+pierden al apagarlo, porque solo estaban en memoria.
+
 ## 11. Respaldo diario (servidor)
 
 ```bash
@@ -219,7 +312,8 @@ Desde su computadora (Git Bash):
 sh infra/produccion/verificar-puertos.sh 164.90.143.165
 ```
 
-Deben responder 22, 80 y 443. Los puertos 3000, 5432, 6379 y 6432 deben salir "cerrado". Copie la
+Deben responder 22, 80 y 443. Los puertos 3000, 5432, 6379 y 6432, y los del buzón de demostración
+(1025 y 8025), deben salir "cerrado". Copie la
 salida en [resultados.md](resultados.md).
 
 ## 13. Vigilar la memoria (servidor)
@@ -230,7 +324,7 @@ free -h
 ```
 
 Cada contenedor tiene un límite (Caddy 128 MB, cada API 384 MB, PgBouncer 32 MB, PostgreSQL 512 MB,
-Redis 96 MB). Si `free -h` muestra menos de 100 MB libres de forma sostenida, conviene pasar a un
+Redis 96 MB y, con el perfil de demostración, el buzón 64 MB). Si `free -h` muestra menos de 100 MB libres de forma sostenida, conviene pasar a un
 droplet de 4 GB. Basta con cambiar el tamaño en DigitalOcean; la configuración no cambia.
 
 ## Regla para los cambios en la base de datos: agregar antes de quitar

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
+import { Logger } from '@nestjs/common';
 import { z } from 'zod';
 
 // Configuración validada al arrancar (research.md §R-15 de la 001 y §R-16 de la 002). Los errores
@@ -68,6 +69,9 @@ const esquemaConfiguracion = z.object({
     .url()
     .refine((url) => url.startsWith('smtp://'))
     .default('smtp://localhost:1025'),
+  // 019 (research R-02): en producción, el buzón solo se permite con esta activación explícita,
+  // para la demostración (sin proveedor de SMS). Fuera de producción no cambia nada.
+  BUZON_DEMOSTRACION: z.enum(['si', 'no']).default('no'),
   TRUST_PROXY_SALTOS: z.coerce.number().int().min(0).default(1),
   ALMACEN_ARCHIVOS_RUTA: z
     .string()
@@ -148,8 +152,13 @@ export interface Configuracion {
   readonly envioOtp: ModoEnvioOtp;
   /** Avisos al administrado (009): `buzon` también los deja en Redis como el simulado. */
   readonly envioAvisos: ModoEnvioAvisos;
-  /** Servidor SMTP del buzón de pruebas (solo desarrollo). */
+  /** Servidor SMTP del buzón de pruebas (desarrollo, o el buzón de demostración en producción). */
   readonly smtpBuzonUrl: string;
+  /**
+   * Buzón de demostración activo (019): solo en producción, con `BUZON_DEMOSTRACION=si` y el
+   * código o los avisos enviados al buzón. La API lo avisa al arrancar.
+   */
+  readonly buzonDemostracion: boolean;
   readonly trustProxySaltos: number;
   readonly almacenArchivosRuta: string;
   /** 0 = sin temporizador (los eventos se procesan a mano, en las pruebas). */
@@ -224,12 +233,14 @@ export const cargarConfiguracion = (
       variables.push('ENVIO_OTP');
       avisos.push('El envío simulado del código no se permite en producción');
     }
-    // 009: el buzón de pruebas guarda códigos y avisos en claro; es solo para desarrollo.
-    if (datos.ENVIO_OTP === 'buzon') {
+    // 009: el buzón de pruebas guarda códigos y avisos en claro; es para desarrollo. 019: en
+    // producción solo con la activación explícita del buzón de demostración (research R-02).
+    const buzonPermitido = datos.BUZON_DEMOSTRACION === 'si';
+    if (datos.ENVIO_OTP === 'buzon' && !buzonPermitido) {
       variables.push('ENVIO_OTP');
       avisos.push('El buzón de pruebas no se permite en producción');
     }
-    if (datos.ENVIO_AVISOS === 'buzon') {
+    if (datos.ENVIO_AVISOS === 'buzon' && !buzonPermitido) {
       variables.push('ENVIO_AVISOS');
       avisos.push('El buzón de pruebas no se permite en producción');
     }
@@ -267,6 +278,10 @@ export const cargarConfiguracion = (
     envioOtp: datos.ENVIO_OTP,
     envioAvisos: datos.ENVIO_AVISOS,
     smtpBuzonUrl: datos.SMTP_BUZON_URL,
+    buzonDemostracion:
+      datos.NODE_ENV === 'production' &&
+      datos.BUZON_DEMOSTRACION === 'si' &&
+      (datos.ENVIO_OTP === 'buzon' || datos.ENVIO_AVISOS === 'buzon'),
     trustProxySaltos: datos.TRUST_PROXY_SALTOS,
     almacenArchivosRuta: datos.ALMACEN_ARCHIVOS_RUTA,
     despachadorIntervaloMs: datos.DESPACHADOR_INTERVALO_MS,
@@ -285,4 +300,27 @@ export const cargarConfiguracion = (
     }),
     identificacionModo: datos.IDENTIFICACION_MODO,
   };
+};
+
+/** Aviso fijo del buzón de demostración (019, FR-005): sin datos personales, códigos ni secretos. */
+export const MENSAJE_BUZON_DEMOSTRACION =
+  'buzón de demostración activo: los códigos no se envían por SMS';
+
+export const avisoBuzonDemostracion = (
+  configuracion: Pick<Configuracion, 'buzonDemostracion'>,
+): string | null => (configuracion.buzonDemostracion ? MENSAJE_BUZON_DEMOSTRACION : null);
+
+/**
+ * Fábrica del proveedor `CONFIGURACION` (019, research R-03): valida el entorno y, con el buzón de
+ * demostración activo, lo escribe en el registro una sola vez por proceso.
+ */
+export const crearConfiguracion = (
+  env: Readonly<Record<string, string | undefined>>,
+): Configuracion => {
+  const configuracion = cargarConfiguracion(env);
+  const aviso = avisoBuzonDemostracion(configuracion);
+  if (aviso !== null) {
+    new Logger('Configuracion').warn(aviso);
+  }
+  return configuracion;
 };

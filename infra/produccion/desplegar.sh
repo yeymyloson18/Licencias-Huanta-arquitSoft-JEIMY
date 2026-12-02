@@ -5,6 +5,8 @@
 # directa, actualiza api-a y luego api-b esperando a que cada una esté sana (Caddy deja de enviar
 # tráfico a la que se reinicia), actualiza Caddy y hace la prueba de humo. Si la prueba falla, vuelve
 # a la versión anterior.
+# 019: si COMPOSE_PROFILES del .env incluye "demostracion", levanta antes el buzón de demostración
+# (mailpit); si no, no lo crea ni lo para.
 # Códigos: 0 versión nueva sana · 1 humo falló y se volvió atrás · 2 fallaron las migraciones (no se
 # tocó nada) · 3 falló también la vuelta atrás (hay que revisar a mano).
 # Nunca imprime secretos ni datos personales.
@@ -23,6 +25,14 @@ registrar() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*"; }
 dc() { docker compose -p "$PROYECTO" --env-file "$ENV_ARCHIVO" "$@"; }
 
 leer_variable() { sed -n "s/^$1=//p" "$ENV_ARCHIVO" | tail -n 1; }
+
+# 019 (research R-07): el buzón de demostración vive en el perfil "demostracion".
+perfil_demostracion() {
+  case ",$(leer_variable COMPOSE_PROFILES | tr -d "\"' ")," in
+    *,demostracion,*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
 
 fijar_version() {
   if grep -q '^VERSION=' "$ENV_ARCHIVO"; then
@@ -46,6 +56,11 @@ esperar_sana() {
 }
 
 actualizar() {
+  if perfil_demostracion; then
+    registrar "levantando el buzón de demostración"
+    dc --profile demostracion up -d --no-deps mailpit
+    esperar_sana mailpit || return 1
+  fi
   for servicio in api-a api-b; do
     registrar "actualizando $servicio"
     dc up -d --no-deps "$servicio"
