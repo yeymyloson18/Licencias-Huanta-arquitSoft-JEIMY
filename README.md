@@ -297,8 +297,8 @@ Especificación, plan y tareas: [`specs/012-chatbot-orientacion/`](specs/012-cha
 
 El portal usa **CoreUI 5** (ADR-012): `@coreui/react` 5.13.1, `@coreui/coreui` 5.9.1 y
 `@coreui/icons-react` 2.3.0, con versiones fijas. Se importa solo lo que se usa, con los colores de
-la Municipalidad (primario `#0b5394`, foco `#f2a900`). Las rutas, la sesión, los roles, la API y el
-backend no cambian.
+la Municipalidad (desde la 018, la paleta esmeralda de Huanta; ver abajo). Las rutas, la sesión, los
+roles, la API y el backend no cambian.
 
 - **Personal** (`/admin`, `/personal/*`, `/perfil`): área de administración con menú lateral por
   rol (en el celular se abre con "Mostrar menú" y se cierra con "Cerrar menú" o Escape), barra con
@@ -320,6 +320,23 @@ backend no cambian.
 medidas antes y después: [`docs/08-sprint-2/evidencias/diseno-013/`](docs/08-sprint-2/evidencias/diseno-013/).
 
 Especificación, plan y tareas: [`specs/013-diseno-coreui/`](specs/013-diseno-coreui/).
+
+### Identidad visual de Huanta (funcionalidad 018)
+
+El portal aplica la maqueta aprobada por la usuaria (ADR-013): cabecera con el escudo y "HUANTA",
+portada con la foto de la plaza y "Elige tu licencia", detalle con recuadros, presentar paso a paso
+(indicador de 5 pasos, tipo de persona en tarjetas y el código en 6 casillas), consulta como línea de
+tiempo, ingreso del personal y área del personal con contadores y semáforo del plazo.
+
+- **Colores**: una sola fuente, `apps/web/src/estilos/_variables-municipalidad.scss` (primario
+  `#0b7a83`, foco `#f2a900` y 48 fichas `--hu-*` en claro y oscuro), con el contraste AA comprobado
+  en las pruebas (`contracts/tema-018.md` de la 018).
+- **Imágenes**: escudo y foto en WebP, regenerables con `sh apps/web/scripts/imagenes-018.sh`.
+- **Sin cambios** en la API, el contrato, la base de datos ni la CSP.
+
+Medidas: Lighthouse móvil con accesibilidad 100 en 7 pantallas y en los 2 modos y rendimiento de la
+portada 96 ([`docs/08-sprint-2/evidencias/rediseno-018/lighthouse.md`](docs/08-sprint-2/evidencias/rediseno-018/lighthouse.md)).
+Especificación, plan y tareas: [`specs/018-rediseno-portal/`](specs/018-rediseno-portal/).
 
 ### Rendimiento del portal (funcionalidad 015)
 
@@ -708,24 +725,24 @@ Hasta entonces figuran como pendientes.
 Estos son los 16 criterios del plan de trabajo del proyecto, con su estado al cierre del Sprint 2.
 Lo que depende del servidor queda para el Sprint 3.
 
-| Criterio | Qué pide                                     | Estado                                       | Evidencia                                                                                                                    |
-| -------- | -------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1        | Problema y requerimientos                    | ✅ Hecho                                     | `docs/01-analisis-de-sistema/` (necesidad, actores, historias, requisitos, atributos, restricciones)                         |
-| 2        | Análisis y diseño                            | ✅ Hecho                                     | `docs/03-diseno-de-software/` (casos de uso, secuencia, diseño interno) y `docs/05-modelo-de-datos/`                         |
-| 3        | Arquitectura de alto y bajo nivel            | ✅ Hecho                                     | `docs/02-arquitectura-software/`, modelo C4 en `docs/04-modelo-c4/`, ADR-001 a ADR-012                                       |
-| 4        | Desarrollo guiado por especificaciones (SDD) | ✅ Hecho                                     | `specs/` (13 funcionalidades con especificación, plan y tareas), `.specify/memory/constitution.md`                           |
-| 5        | Pruebas unitarias y de integración           | ✅ Hecho                                     | Jest y Supertest en `apps/api/test/` y `apps/web/src/`; cobertura 99.4 % en dominio y aplicación                             |
-| 6        | Pruebas de extremo a extremo                 | ✅ Hecho (corre en el CI)                    | `tests/e2e/` (Playwright, celular y escritorio), `.github/workflows/e2e.yml`                                                 |
-| 7        | Diseño de interfaz (UI/UX)                   | ✅ Hecho                                     | CoreUI con modo claro y oscuro (013, ADR-012); accesibilidad 100 en Lighthouse; `docs/08-sprint-2/evidencias/diseno-013/`    |
-| 8        | Escalabilidad del portal y del backend       | ✅ Hecho en el CI (falta en el servidor)     | Dos réplicas con balanceo y portal estático; 2,000 usuarios con 0 % de errores (`docs/08-sprint-2/atributos-de-calidad.md`)  |
-| 9        | Escalabilidad de la base de datos            | 🟡 Parcial                                   | Índices medidos con 10,000 expedientes, PgBouncer y respaldos con restauración; Patroni queda como siguiente paso (ADR-008)  |
-| 10       | Dominio, DNS y CDN                           | 🟡 Parcial                                   | HTTPS con sslip.io y Let's Encrypt preparado; Cloudflare espera un dominio propio (ADR-010)                                  |
-| 11       | Caché                                        | ✅ Hecho                                     | Redis (catálogo y reportes), caché del navegador por ruta, compresión (`docs/08-sprint-2/cache.md`)                          |
-| 12       | Integración y despliegue continuos (CI/CD)   | ✅ CI hecho; CD preparado                    | `ci.yml` (5 checks obligatorios); `cd.yml` publica las imágenes y despliega cuando el servidor tenga sus secretos (Sprint 3) |
-| 13       | Pruebas de carga con k6                      | ✅ Hecho en el CI (falta contra el servidor) | `tests/carga/`, `carga-sprint2.yml` (hasta 2,000 usuarios), `k6.yml` para el servidor                                        |
-| 14       | Código y base de datos en GitHub             | ✅ Hecho                                     | Este repositorio: código, migraciones `apps/api/prisma/migrations/`, esquema y semillas en `docs/05-modelo-de-datos/`        |
-| 15       | Informe final                                | Pendiente (issue #27)                        | Base: `docs/08-sprint-2/README.md`                                                                                           |
-| 16       | Presentación                                 | Pendiente (issue #28)                        | —                                                                                                                            |
+| Criterio | Qué pide                                     | Estado                                       | Evidencia                                                                                                                                                               |
+| -------- | -------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1        | Problema y requerimientos                    | ✅ Hecho                                     | `docs/01-analisis-de-sistema/` (necesidad, actores, historias, requisitos, atributos, restricciones)                                                                    |
+| 2        | Análisis y diseño                            | ✅ Hecho                                     | `docs/03-diseno-de-software/` (casos de uso, secuencia, diseño interno) y `docs/05-modelo-de-datos/`                                                                    |
+| 3        | Arquitectura de alto y bajo nivel            | ✅ Hecho                                     | `docs/02-arquitectura-software/`, modelo C4 en `docs/04-modelo-c4/`, ADR-001 a ADR-013                                                                                  |
+| 4        | Desarrollo guiado por especificaciones (SDD) | ✅ Hecho                                     | `specs/` (13 funcionalidades con especificación, plan y tareas), `.specify/memory/constitution.md`                                                                      |
+| 5        | Pruebas unitarias y de integración           | ✅ Hecho                                     | Jest y Supertest en `apps/api/test/` y `apps/web/src/`; cobertura 99.4 % en dominio y aplicación                                                                        |
+| 6        | Pruebas de extremo a extremo                 | ✅ Hecho (corre en el CI)                    | `tests/e2e/` (Playwright, celular y escritorio), `.github/workflows/e2e.yml`                                                                                            |
+| 7        | Diseño de interfaz (UI/UX)                   | ✅ Hecho                                     | CoreUI con modo claro y oscuro (013, ADR-012) e identidad visual de Huanta (018, ADR-013); accesibilidad 100 en Lighthouse; `docs/08-sprint-2/evidencias/rediseno-018/` |
+| 8        | Escalabilidad del portal y del backend       | ✅ Hecho en el CI (falta en el servidor)     | Dos réplicas con balanceo y portal estático; 2,000 usuarios con 0 % de errores (`docs/08-sprint-2/atributos-de-calidad.md`)                                             |
+| 9        | Escalabilidad de la base de datos            | 🟡 Parcial                                   | Índices medidos con 10,000 expedientes, PgBouncer y respaldos con restauración; Patroni queda como siguiente paso (ADR-008)                                             |
+| 10       | Dominio, DNS y CDN                           | 🟡 Parcial                                   | HTTPS con sslip.io y Let's Encrypt preparado; Cloudflare espera un dominio propio (ADR-010)                                                                             |
+| 11       | Caché                                        | ✅ Hecho                                     | Redis (catálogo y reportes), caché del navegador por ruta, compresión (`docs/08-sprint-2/cache.md`)                                                                     |
+| 12       | Integración y despliegue continuos (CI/CD)   | ✅ CI hecho; CD preparado                    | `ci.yml` (5 checks obligatorios); `cd.yml` publica las imágenes y despliega cuando el servidor tenga sus secretos (Sprint 3)                                            |
+| 13       | Pruebas de carga con k6                      | ✅ Hecho en el CI (falta contra el servidor) | `tests/carga/`, `carga-sprint2.yml` (hasta 2,000 usuarios), `k6.yml` para el servidor                                                                                   |
+| 14       | Código y base de datos en GitHub             | ✅ Hecho                                     | Este repositorio: código, migraciones `apps/api/prisma/migrations/`, esquema y semillas en `docs/05-modelo-de-datos/`                                                   |
+| 15       | Informe final                                | Pendiente (issue #27)                        | Base: `docs/08-sprint-2/README.md`                                                                                                                                      |
+| 16       | Presentación                                 | Pendiente (issue #28)                        | —                                                                                                                                                                       |
 
 ## Cierre del Sprint 2 (funcionalidad 008)
 

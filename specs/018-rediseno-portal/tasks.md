@@ -768,7 +768,7 @@ texto.
 
 **Objetivo**: el ADR-013, la evidencia y la sección del informe del Sprint 2.
 
-- [ ] T057 [P] [US7] Escribir el **ADR-013: Identidad visual del portal** en
+- [X] T057 [P] [US7] Escribir el **ADR-013: Identidad visual del portal** en
   `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`, con:
   - la paleta esmeralda, con un enlace a contracts/tema-018.md;
   - los 3 ajustes aceptados para AA;
@@ -780,7 +780,7 @@ texto.
   - los contadores, y su reemplazo cuando la API habilite `vencenAntesDe`.
 
   Agregar una línea en la tabla de ADR si la hay.
-- [ ] T058 [US7] Agregar la sección "12. Rediseño visual del portal (018)" en
+- [X] T058 [US7] Agregar la sección "12. Rediseño visual del portal (018)" en
   `docs/08-sprint-2/README.md`:
   - las capturas **antes y después**, en celular y escritorio, enlazando a
     `evidencias/rediseno-018/antes/` y `despues/`;
@@ -797,7 +797,7 @@ números todavía no están.
 
 ## Fase 10: Cierre y transversales
 
-- [ ] T059 Lighthouse 12.8.2 con `tests/e2e/apoyo/lighthouse-medida.mjs --pantallas
+- [X] T059 Lighthouse 12.8.2 con `tests/e2e/apoyo/lighthouse-medida.mjs --pantallas
   portada,licencia,identidad,consulta,ingresar,bandeja,tablero`, una pantalla a la vez, contra el
   compose en modo `tabla` (con la regla de `infra/.env`).
   - **Metas**: accesibilidad **100** en las 7 pantallas, en claro y oscuro (SC-001), y rendimiento de
@@ -812,15 +812,15 @@ números todavía no están.
   `docs/08-sprint-2/evidencias/rediseno-018/despues/`, con las mismas pantallas, tamaños y modos de
   T001. Mostrar las capturas a la usuaria, antes y después, y anotar su conformidad o sus pedidos
   (SC-009).
-- [ ] T061 Correr todas las E2E (`npm run e2e`) en celular y escritorio, en modo `tabla` y con la regla
+- [X] T061 Correr todas las E2E (`npm run e2e`) en celular y escritorio, en modo `tabla` y con la regla
   de `infra/.env`. Deben pasar las rutas A y B, la bodega, `diseno.spec.ts`, `perfil.spec.ts` y
   `rediseno.spec.ts`. Lo que falle por una causa ajena a la 018 (por ejemplo, el chat con la clave del
   proveedor) se anota, sin tocar la clave.
-- [ ] T062 [P] Puertas del portal:
+- [X] T062 [P] Puertas del portal:
   - `npm run formato`, `npm run lint` y `npm run typecheck -w @licencias/web`;
   - `npm run test -w @licencias/web` con todas en verde;
   - anotar el número de pruebas, antes 734.
-- [ ] T063 [P] Comprobar que la API no cambió:
+- [X] T063 [P] Comprobar que la API no cambió:
   - `git diff main --stat -- apps/api docs/06-contrato-api docs/05-modelo-de-datos` vacío (SC-007);
   - las unitarias de la API en verde;
   - la integración contra los temporales `pg-pruebas-ci` (5433) y `redis-pruebas-ci` (6380), con
@@ -835,6 +835,41 @@ números todavía no están.
   - **En `README.md`**: actualizarlo si describe el aspecto del portal.
 
 **Punto de control**: commit `docs(018): cierre, Lighthouse, capturas y evidencia`. Sin push.
+
+**Estado del cierre (2026-12-02)**, con resultados reales:
+
+- **`infra/.env`**: para Lighthouse, las capturas y las E2E se comentó solo la línea
+  `IDENTIFICACION_MODO=demostracion` y se reconstruyeron la API y el portal en modo `tabla`; al
+  terminar se restauró idéntico (`cmp`), la API volvió a `demostracion` con su aviso y se borró el
+  respaldo.
+- **T057 y T058**: ADR-013 en `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md` (y en la
+  tabla de ADR); sección 12 y fila de la 018 en `docs/08-sprint-2/README.md`; el README describe la
+  identidad visual y deja de decir que el primario es `#0b5394`.
+- **T059 (Lighthouse 12.8.2, mediana de 3, móvil)**: la primera medición dio **94** en la portada en
+  claro (bajaba la foto de 960 px), **96 de accesibilidad en la bandeja** (página activa de la
+  paginación a 4.26:1) y `label-content-name-mismatch` en las públicas (faltaba un espacio en la
+  marca). Corregidos con una foto de 720 px, la página activa con las fichas de la paleta (y su
+  pareja en `contraste.test.ts`) y el espacio. Medición final: **accesibilidad 100 en las 7
+  pantallas y en los 2 modos, sin auditorías fallidas**; rendimiento: portada **96** (claro y
+  oscuro), detalle, identidad, consulta e ingresar 98, bandeja y tablero 96. CSS público de 19.7 KB
+  transferidos (menos de 25.4 KB). Evidencia: `docs/08-sprint-2/evidencias/rediseno-018/lighthouse.md`.
+- **T060**: 40 capturas de **después** en `docs/08-sprint-2/evidencias/rediseno-018/despues/`
+  (10 MB; las de antes, 6.6 MB). **Pendiente**: la conformidad de la usuaria (SC-009).
+- **T061 (E2E)**: **73 aprobadas**, 45 omitidas a propósito y 2 fallidas: las del chat de
+  orientación (la clave del proveedor en `infra/.env`, no se tocó).
+- **T062**: portal **1029 de 1029** en 77 archivos (734 antes de la 018); formato, lint y tipos en
+  verde; `vite build` en verde.
+- **T063**: `git diff main` vacío en `apps/api`, `docs/06-contrato-api`, `docs/05-modelo-de-datos` y
+  `packages/contracts` (SC-007). API: unitarias **1574 de 1574**, integración **789 de 789** contra
+  PostgreSQL (5433) y Redis (6380) temporales, ya borrados; regla de dependencia sin violaciones
+  (388 módulos); contrato válido (los 6 avisos de siempre).
+- **T064 (quickstart)**: los escenarios 1 a 6 los recorren las E2E (`rediseno.spec.ts`, la bodega y
+  las rutas A y B) y las pruebas del portal, y el 7 son estas puertas. Diferencia anotada: el diagrama
+  de estados de `docs/03-diseno-de-software/diseno-interno/diseno-interno-de-modulos.md` no refleja
+  que, con tasa 0, la evaluación pasa a PAGADO sin pendiente de pago, ni que la ruta C pasa por la
+  evaluación (la línea de tiempo usa el camino real de la API). **Pendiente**: el recorrido con un
+  lector de pantalla (NVDA y Chrome), que no se puede hacer desde esta sesión; los recorridos solo
+  con teclado sí pasan en las E2E.
 
 ---
 
