@@ -377,14 +377,15 @@ el portal la maqueta aprobada por la usuaria (`docs/sdd/018-recursos/maqueta-018
 - **Accesibilidad**: tres colores de la maqueta se oscurecieron para AA (aceptado por la usuaria), y
   la presentación de la bodega y el ingreso del personal se completan solo con el teclado (E2E).
 
-**Capturas antes y después** (celular y escritorio, claro y oscuro): portada, chat, detalle de
+**Capturas antes y después** (celular y escritorio, claro y oscuro; en WebP, 8.5 MB en lugar de
+los 16.6 MB de los PNG que escribe Playwright): portada, chat, detalle de
 licencia, identidad, código, consulta, ingresar, bandeja, tablero y panel, en
 [`evidencias/rediseno-018/antes/`](evidencias/rediseno-018/antes/) y
 [`evidencias/rediseno-018/despues/`](evidencias/rediseno-018/despues/). Por ejemplo, la portada en el
-celular: [antes](evidencias/rediseno-018/antes/claro/celular-portada.png) y
-[después](evidencias/rediseno-018/despues/claro/celular-portada.png); la consulta:
-[antes](evidencias/rediseno-018/antes/claro/celular-consulta-resultado.png) y
-[después](evidencias/rediseno-018/despues/claro/celular-consulta-resultado.png).
+celular: [antes](evidencias/rediseno-018/antes/claro/celular-portada.webp) y
+[después](evidencias/rediseno-018/despues/claro/celular-portada.webp); la consulta:
+[antes](evidencias/rediseno-018/antes/claro/celular-consulta-resultado.webp) y
+[después](evidencias/rediseno-018/despues/claro/celular-consulta-resultado.webp).
 
 Resultados del cierre (2026-12-02), tal como salieron:
 

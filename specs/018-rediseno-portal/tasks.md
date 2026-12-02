@@ -808,7 +808,7 @@ números todavía no están.
   - **Si la portada no llega a 95**: probar la precarga solo en la portada (research R-02) y anotar el
     resultado.
   - **Evidencia**: `docs/08-sprint-2/evidencias/rediseno-018/lighthouse.md`.
-- [ ] T060 Tomar las capturas de **después** con `CAPTURAS=despues`, en
+- [X] T060 Tomar las capturas de **después** con `CAPTURAS=despues`, en
   `docs/08-sprint-2/evidencias/rediseno-018/despues/`, con las mismas pantallas, tamaños y modos de
   T001. Mostrar las capturas a la usuaria, antes y después, y anotar su conformidad o sus pedidos
   (SC-009).
@@ -853,8 +853,12 @@ números todavía no están.
   pantallas y en los 2 modos, sin auditorías fallidas**; rendimiento: portada **96** (claro y
   oscuro), detalle, identidad, consulta e ingresar 98, bandeja y tablero 96. CSS público de 19.7 KB
   transferidos (menos de 25.4 KB). Evidencia: `docs/08-sprint-2/evidencias/rediseno-018/lighthouse.md`.
-- **T060**: 40 capturas de **después** en `docs/08-sprint-2/evidencias/rediseno-018/despues/`
-  (10 MB; las de antes, 6.6 MB). **Pendiente**: la conformidad de la usuaria (SC-009).
+- **T060**: 40 capturas de **después** en `docs/08-sprint-2/evidencias/rediseno-018/despues/`.
+  **La usuaria revisó las capturas y está conforme (SC-009, 2026-12-02).** A su pedido, las 80
+  capturas (antes y después) se pasaron de PNG a WebP (calidad 82, en un contenedor temporal con
+  `cwebp`): de 16.6 MB a 8.5 MB, con los enlaces del informe actualizados. `capturas.spec.ts` sigue
+  escribiendo PNG (Playwright solo guarda PNG o JPEG): una corrida nueva con `CAPTURAS_CARPETA=
+  rediseno-018` se convierte igual.
 - **T061 (E2E)**: **73 aprobadas**, 45 omitidas a propósito y 2 fallidas: las del chat de
   orientación (la clave del proveedor en `infra/.env`, no se tocó).
 - **T062**: portal **1029 de 1029** en 77 archivos (734 antes de la 018); formato, lint y tipos en
@@ -867,8 +871,9 @@ números todavía no están.
   las rutas A y B) y las pruebas del portal, y el 7 son estas puertas. Diferencia anotada: el diagrama
   de estados de `docs/03-diseno-de-software/diseno-interno/diseno-interno-de-modulos.md` no refleja
   que, con tasa 0, la evaluación pasa a PAGADO sin pendiente de pago, ni que la ruta C pasa por la
-  evaluación (la línea de tiempo usa el camino real de la API). **Pendiente**: el recorrido con un
-  lector de pantalla (NVDA y Chrome), que no se puede hacer desde esta sesión; los recorridos solo
+  evaluación (la línea de tiempo usa el camino real de la API). La usuaria pidió dejarlo para **un cambio aparte** (no se toca en la 018). **Pendiente**: el recorrido con un
+  lector de pantalla (NVDA y Chrome), que no se puede hacer desde esta sesión (la usuaria lo deja para
+  después); los recorridos solo
   con teclado sí pasan en las E2E.
 
 ---
