@@ -293,13 +293,13 @@ secciones del contrato; la revisión de secretos da 0.
 
 ## Fase 5: Cierre
 
-- [ ] T024 Correr la comprobación final:
+- [X] T024 Correr la comprobación final:
   - `sh infra/produccion/verificar-desplegar.sh` y `sh infra/produccion/verificar-buzon.sh`;
   - `npm run formato:revisar` o su equivalente del repositorio, si cubre Markdown o YAML.
-- [ ] T025 Marcar las tareas con `[X]` y agregar a este archivo la sección "Resultado de la
+- [X] T025 Marcar las tareas con `[X]` y agregar a este archivo la sección "Resultado de la
   implementación", con lo comprobado y lo no ejecutado: T008 si no se corrió, y la lista de
   contenedores por confirmar.
-- [ ] T026 Commit de la fase: `docs(020): resultado de la implementación`. Sin push.
+- [X] T026 Commit de la fase: `docs(020): resultado de la implementación`. Sin push.
 
 ---
 
@@ -327,3 +327,83 @@ Fase 4: T018 (resultados) | T019 (README) | T020 (README de despliegue) | T021 (
 - **Después**: los diagramas (Fase 3) y el documento del Sprint 3 (Fase 4), que es el entregable que
   se califica.
 - **Commits**: uno por fase (T009, T015, T023 y T026), sin push ni PR hasta que la usuaria lo apruebe.
+
+---
+
+## Resultado de la implementación
+
+**Fecha**: 2026-12-02. Commits:
+
+| Commit | Contenido |
+| --- | --- |
+| `1fe5cc6` | Arreglo de `desplegar.sh` |
+| `d1a33d3` | Diagramas y ADR-015 |
+| `baa9ddd` | Documentación del Sprint 3 |
+| (este) | Resultado de la implementación |
+
+Sin push.
+
+### Comprobado
+
+- **`verificar-desplegar.sh` antes del arreglo** (T003):
+  - fallaron los casos 1, 3 y 4, como se esperaba;
+  - el caso 2 también falló en el orden, porque el paso de los servicios de base no existía;
+  - los casos 5 y 6 pasaron.
+- **Ajuste de la prueba**: la primera corrida dio un falso fallo en el caso 5 con
+  `ESPERA_SANA_S=1`. Si el segundo cambia antes del primer chequeo, `esperar_sana` vence sin
+  preguntar. La prueba usa 30 s y solo el caso del servicio enfermo usa 2 s. El script real no
+  cambia: su valor por defecto es 120 s.
+- **`verificar-desplegar.sh` después del arreglo**: 6 casos y 27 comprobaciones `OK`, con salida 0,
+  en tres corridas. Tarda unos 25 s en Git Bash.
+- **`verificar-buzon.sh`** (019): sigue en verde.
+- **`npm run formato`**: en verde.
+- **T008, primer despliegue real en local**: con las imágenes de producción construidas en local y
+  un proyecto vacío, `desplegar.sh local` salió con 0.
+  - Registró `primer despliegue`.
+  - `postgres`, `pgbouncer` y `redis` quedaron sanos antes de `migrar`.
+  - Levantó el buzón, `api-a`, `api-b` y `caddy`, y pasó el humo.
+  - Un despliegue siguiente sobre el mismo proyecto también salió con 0. `StartedAt` de los tres
+    servicios de base no cambió: no se reiniciaron.
+  - Al terminar se bajó todo con `down -v` y se borraron las imágenes y el `.env` de prueba.
+- **Diagramas**:
+  - los 4 bloques Mermaid de los Niveles 1 y 2 y del despliegue se leen y se dibujan con mermaid 11
+    en Chromium;
+  - se revisaron las capturas y, por eso, el diagrama de despliegue ganó el nodo `sshd +
+    desplegar.sh`;
+  - los 7 servicios de la tabla del Nivel 2 coinciden con `config --services`.
+- **Enlaces**: 109 enlaces relativos con sus anclas, 0 rotos. El revisor se probó con un enlace roto
+  a propósito.
+- **Secretos**: 0 valores reales en los archivos cambiados. Solo aparecen las coincidencias que ya
+  estaban en la guía (comandos `openssl rand` y marcadores) y la clave ficticia del `.env` de prueba.
+- **Sin cambios en el sistema**: `git diff main --stat -- apps packages docs/06-contrato-api
+  docs/05-modelo-de-datos` está vacío.
+- **Evidencias del servidor**:
+  - la salud se consultó en público el 2026-12-02 a las 20:50:30 UTC: HTTP 200 y certificado
+    válido;
+  - los 7 contenedores `healthy` y la memoria salen de la salida que entregó la usuaria.
+
+### Correcciones durante la implementación
+
+- **Validación DNI/RUC**: no es un servicio externo en ningún modo. `IDENTIFICACION_MODO` es `tabla`
+  o `demostracion`, y los dos usan el servicio simulado de la API. El diagrama la muestra como
+  "sistema externo - no conectado".
+- **PgBouncer**: escucha en el 5432 (`LISTEN_PORT`), no en el 6432. Se corrigió la tabla de
+  conexiones.
+
+### Hallazgos bajos del análisis
+
+- **U1**: se validó con el Chromium de Playwright y el paquete `mermaid` en el scratchpad (144 MB),
+  sin descargar otro Chromium.
+- **U2**: la guía (paso 9) explica qué hacer con `VERSION=` vacía después de un código 2 o 4 en el
+  primer despliegue.
+- **I2**: hubo 4 commits de implementación, no los 3 del plan. El cuarto es este resultado.
+- **I3**: `desplegar.sh` ganó 1 función, los mensajes de contracts/desplegar.md y el código de salida 4.
+- **A1**: el "menos de 5 minutos" de SC-004 queda para la revisión humana.
+- **G3**: el verde del job `infra-produccion` en GitHub se confirma al subir la rama. En local pasan
+  los dos scripts que corre.
+
+### Pendiente fuera de esta funcionalidad
+
+- k6 contra el servidor, testssl y `verificar-puertos.sh` desde fuera (`resultados.md`).
+- Llevar el arreglo de `desplegar.sh` al servidor: llega en el próximo despliegue, cuando la rama se
+  fusione en `main`.
