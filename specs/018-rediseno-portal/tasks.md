@@ -357,7 +357,7 @@ con la plaza y las licencias`.
 
 ### Pruebas de la historia 2
 
-- [ ] T024 [P] [US2] Ampliar `apps/web/src/componentes/FichaLicencia.test.tsx` y
+- [X] T024 [P] [US2] Ampliar `apps/web/src/componentes/FichaLicencia.test.tsx` y
   `apps/web/src/paginas/Licencia.test.tsx`:
   - **Cabecera del detalle**: el ícono de `textoDe`, el nombre completo y "Código TUPA PE102739212 ·
     pág. 388".
@@ -370,7 +370,7 @@ con la plaza y las licencias`.
 
 ### Implementación de la historia 2
 
-- [ ] T025 [US2] Rediseñar `apps/web/src/componentes/FichaLicencia.tsx` y
+- [X] T025 [US2] Rediseñar `apps/web/src/componentes/FichaLicencia.tsx` y
   `apps/web/src/paginas/Licencia.tsx` (FR-011):
   - la cabecera con el ícono;
   - una rejilla de 4 recuadros que pasa a 2 columnas en el celular;
@@ -383,6 +383,21 @@ con la plaza y las licencias`.
 
 **Punto de control**: las historias 1 y 2 funcionan juntas. Commit `feat(018): historia 2, detalle de
 la licencia`.
+
+**Estado de la historia 2 (2026-12-01)**, con resultados reales:
+
+- `FichaLicencia` con el aspecto de la maqueta y el modificador `.ficha--licencia` (la clase `.ficha`
+  la usan otras 18 pantallas y no cambia): ícono, nombre, "Código TUPA … · pág. …", 4 recuadros
+  (tasa, plazo, calificación y vigencia; "Aprobación" pasó a "Calificación" y la tasa 0 a "Gratis"),
+  la inspección ITSE debajo (no es un recuadro de la maqueta, pero no se pierde), requisitos con su
+  marca, el aviso de la bodega y "Presentar solicitud" y "Ver otras licencias" (también en la
+  propuesta del asistente). `nivelTitulo`: en `/licencias/:codigo` el nombre es el `h1` y ya no está
+  la banda "Detalle de la licencia" (queda como `h1` mientras carga, con error o si no está
+  disponible).
+- Pruebas: `FichaLicencia` y `Licencia` (19 → 26, con 7 nuevas); el asistente sigue en verde.
+- Revisión a mano en 360 px y 1280 px, en claro y oscuro (LIC-09 y LIC-03): sin desborde.
+- **Puertas**: portal **951 de 952** en la suite completa; la que falló es la de mesa de partes que
+  se cae por tiempo con la PC cargada y pasa sola (13 de 13, tres veces). Tipos y lint en verde.
 
 ---
 

@@ -12,6 +12,7 @@ type Estado =
 /**
  * Ficha pública de una licencia o trámite (historia 2 de la 003, contracts/portal-catalogo.md). Sin
  * sesión (FR-014). Una receta desactivada o inexistente se muestra como "no disponible" (FR-013).
+ * 018 (historia 2): el detalle con el aspecto de la maqueta (FichaLicencia).
  */
 export function Licencia() {
   const { codigo = '' } = useParams();
@@ -31,17 +32,12 @@ export function Licencia() {
     void cargar();
   }, [cargar]);
 
+  // 018 (historia 2): sin la banda de título de la 003. Con la ficha cargada, su nombre es el h1;
+  // mientras carga, con error o si no está disponible, el h1 es "Detalle de la licencia".
   return (
     <>
-      <header className="cabecera">
-        <p className="cabecera__entidad">Municipalidad Provincial de Huanta</p>
-        <h1 className="cabecera__titulo">Detalle de la licencia</h1>
-        <p className="cabecera__descripcion">
-          Requisitos, tasa y plazo según el TUPA vigente de la municipalidad.
-        </p>
-      </header>
-
       <main className="contenido licencia">
+        {estado.tipo !== 'lista' && <h1 className="licencia__pagina">Detalle de la licencia</h1>}
         {estado.tipo === 'cargando' && (
           <p className="aviso" role="status">
             Cargando la licencia…
@@ -66,9 +62,10 @@ export function Licencia() {
           </div>
         )}
 
-        {estado.tipo === 'lista' && <FichaLicencia receta={estado.receta} />}
+        {estado.tipo === 'lista' && <FichaLicencia receta={estado.receta} nivelTitulo={1} />}
 
-        {estado.tipo !== 'cargando' && (
+        {/* Con la ficha cargada, la ficha ya ofrece "Ver otras licencias". */}
+        {(estado.tipo === 'error' || estado.tipo === 'no-disponible') && (
           <p className="licencia__volver">
             <Link to="/">Volver al catálogo de licencias</Link>
           </p>

@@ -250,3 +250,182 @@
     grid-template-columns: 1fr;
   }
 }
+
+// ---- Detalle de la licencia (018, historia 2; FR-011): /licencias/:codigo y la propuesta del
+// asistente ----. Con .ficha--licencia: la clase .ficha la usan otras pantallas.
+.ficha--licencia {
+  padding: 1.25rem;
+  border: 1px solid var(--hu-tarjeta-borde);
+  border-radius: 0.75rem;
+  background-color: var(--hu-fondo);
+}
+
+.ficha--licencia .ficha__cabecera {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ficha--licencia .ficha__icono {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--hu-icono);
+}
+
+.ficha--licencia .ficha__identidad {
+  min-width: 0;
+}
+
+.ficha--licencia .ficha__nombre {
+  margin: 0;
+  color: var(--hu-enfasis);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ficha--licencia .ficha__tupa {
+  margin: 0.25rem 0 0;
+  color: var(--hu-texto-suave);
+  font-size: 0.875rem;
+}
+
+// Cuatro recuadros: tasa, plazo, calificación y vigencia (en el celular, dos por fila).
+.ficha--licencia .ficha__recuadros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.625rem;
+  margin: 0 0 0.75rem;
+}
+
+.ficha--licencia .ficha__recuadro {
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.625rem;
+  background-color: var(--hu-contador-fondo);
+
+  dt {
+    color: var(--hu-contador-rotulo);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--hu-contador-numero);
+    font-size: 1.0625rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (min-width: 768px) {
+  .ficha--licencia .ficha__recuadros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ficha--licencia .ficha__itse {
+  margin: 0 0 1rem;
+  color: var(--hu-texto-suave);
+  font-size: 0.875rem;
+}
+
+.ficha--licencia .ficha__itse-etiqueta {
+  font-weight: 600;
+}
+
+.ficha--licencia .ficha__subtitulo {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0.5rem 0;
+  color: var(--hu-enfasis);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.ficha--licencia .ficha__subtitulo-icono {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--hu-icono);
+}
+
+.ficha--licencia .ficha__requisitos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha--licencia .ficha__requisito {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  font-size: 0.9375rem;
+
+  & + .ficha__requisito {
+    margin-top: 0.25rem;
+  }
+}
+
+// Marca de verificación en verde (3.43:1, gráfico).
+.ficha--licencia .ficha__marca {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  color: var(--hu-linea-hecho-marca);
+}
+
+.ficha--licencia .ficha__condicion {
+  display: block;
+  color: var(--hu-texto-suave);
+  font-size: 0.875rem;
+}
+
+// Aviso de condiciones (la bodega): fondo y borde de la etiqueta neutra.
+.ficha--licencia .ficha__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.625rem;
+  color: var(--hu-etiqueta-texto);
+  background-color: var(--hu-etiqueta-fondo);
+  font-size: 0.9375rem;
+}
+
+.ficha--licencia .ficha__aviso-icono {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+}
+
+.ficha--licencia .ficha__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  margin: 1.25rem 0 0;
+
+  .boton {
+    gap: 0.5rem;
+    text-decoration: none;
+  }
+}
+
+.ficha--licencia .ficha__boton-icono {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.licencia__pagina {
+  margin: 0 0 1rem;
+  color: var(--hu-enfasis);
+  font-size: 1.375rem;
+}

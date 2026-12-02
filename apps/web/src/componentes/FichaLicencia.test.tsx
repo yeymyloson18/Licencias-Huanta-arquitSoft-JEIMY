@@ -100,15 +100,16 @@ describe('FichaLicencia', () => {
     ).toBeInTheDocument();
     expect(dato('Tasa')).toBe('S/ 305.90');
     expect(dato('Plazo')).toBe('8 días hábiles');
-    expect(dato('Aprobación')).toBe('Evaluación previa con silencio positivo');
-    expect(dato('Inspección ITSE')).toBe('Previa, hasta 7 días hábiles');
+    expect(dato('Calificación')).toBe('Evaluación previa con silencio positivo');
     expect(dato('Vigencia')).toBe('Indeterminada');
+    // 018: la ITSE no es uno de los 4 recuadros de la maqueta, pero se sigue mostrando debajo.
+    expect(screen.getByText('Previa, hasta 7 días hábiles')).toBeInTheDocument();
   });
 
   it('lista los requisitos en orden y etiqueta los condicionales', () => {
     montar(<FichaLicencia receta={riesgoAlto} />);
 
-    const items = within(screen.getByRole('list')).getAllByRole('listitem');
+    const items = within(screen.getByRole('list', { name: 'Requisitos' })).getAllByRole('listitem');
     expect(items).toHaveLength(4);
     expect(items[0]).toHaveTextContent(/^Solicitud con declaración jurada$/);
     expect(items[1]).toHaveTextContent('Solo si actúa un representante');
@@ -121,9 +122,10 @@ describe('FichaLicencia', () => {
   it('muestra la bodega como gratuita, con ITSE dentro de 6 meses y provisional de 12 meses', () => {
     montar(<FichaLicencia receta={bodega} />);
 
-    expect(dato('Tasa')).toBe('Gratuito');
-    expect(dato('Aprobación')).toBe('Aprobación automática');
-    expect(dato('Inspección ITSE')).toBe('Se notifica dentro de 6 meses');
+    // 018: "Gratis", como en la maqueta y en las tarjetas de la portada.
+    expect(dato('Tasa')).toBe('Gratis');
+    expect(dato('Calificación')).toBe('Aprobación automática');
+    expect(screen.getByText('Se notifica dentro de 6 meses')).toBeInTheDocument();
     expect(dato('Vigencia')).toBe('Provisional de 12 meses');
   });
 
@@ -132,7 +134,7 @@ describe('FichaLicencia', () => {
 
     expect(dato('Tasa')).toBe('S/ 46.20');
     expect(dato('Plazo')).toBeNull();
-    expect(dato('Inspección ITSE')).toBeNull();
+    expect(screen.queryByText(/Inspección ITSE/)).not.toBeInTheDocument();
     expect(dato('Vigencia')).toBeNull();
     expect(screen.getByText('Consulta los requisitos en la municipalidad.')).toBeInTheDocument();
   });
@@ -156,5 +158,82 @@ describe('FichaLicencia', () => {
     montar(<FichaLicencia receta={cambioDeGiro} />);
 
     expect(screen.queryByRole('link', { name: 'Presentar solicitud' })).not.toBeInTheDocument();
+  });
+
+  // 018 (T024, FR-011 y contracts/portal-018.md): el detalle de la maqueta.
+  describe('detalle con la identidad de Huanta (018)', () => {
+    it('lleva el ícono de la licencia, su nombre y el código TUPA con la página', () => {
+      const { container } = montar(<FichaLicencia receta={bodega} />);
+
+      expect(container.querySelector('.ficha__icono')).toHaveAttribute('aria-hidden', 'true');
+      expect(
+        screen.getByRole('heading', { level: 2, name: 'Licencia provisional para bodegas' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Código TUPA PE102735B77 · pág. 372')).toBeInTheDocument();
+    });
+
+    it('el título puede ser el h1 de la página', () => {
+      montar(<FichaLicencia receta={bodega} nivelTitulo={1} />);
+
+      expect(
+        screen.getByRole('heading', { level: 1, name: 'Licencia provisional para bodegas' }),
+      ).toBeInTheDocument();
+    });
+
+    it('muestra 4 recuadros: tasa, plazo, calificación y vigencia', () => {
+      const { container } = montar(<FichaLicencia receta={bodega} />);
+
+      const recuadros = container.querySelectorAll('.ficha__recuadro');
+      expect([...recuadros].map((r) => r.querySelector('dt')?.textContent)).toEqual([
+        'Tasa',
+        'Plazo',
+        'Calificación',
+        'Vigencia',
+      ]);
+      expect(dato('Plazo')).toBe('5 días hábiles');
+    });
+
+    it('cada requisito lleva su marca de verificación (decorativa)', () => {
+      montar(<FichaLicencia receta={riesgoAlto} />);
+
+      const items = within(screen.getByRole('list', { name: 'Requisitos' })).getAllByRole(
+        'listitem',
+      );
+      for (const item of items) {
+        expect(item.querySelector('.ficha__marca')).toHaveAttribute('aria-hidden', 'true');
+      }
+    });
+
+    it('la bodega muestra su aviso de condiciones; otra licencia, ningún aviso', () => {
+      const { container, unmount } = montar(<FichaLicencia receta={bodega} />);
+
+      expect(
+        screen.getByText(
+          'Solo bodegas de hasta 50 m², en el 1.er o 2.º piso de tu vivienda, con acceso directo a la calle.',
+        ),
+      ).toBeInTheDocument();
+      unmount();
+      const otro = montar(<FichaLicencia receta={riesgoAlto} />);
+      expect(otro.container.querySelector('.ficha__aviso')).toBeNull();
+      expect(container.querySelector('.ficha__aviso')).toBeNull();
+    });
+
+    it('"Presentar solicitud" es el principal y "Ver otras licencias" vuelve a la lista', () => {
+      montar(<FichaLicencia receta={bodega} />);
+
+      expect(screen.getByRole('link', { name: 'Presentar solicitud' })).toHaveClass('boton');
+      const otras = screen.getByRole('link', { name: 'Ver otras licencias' });
+      expect(otras).toHaveAttribute('href', '/');
+      expect(otras).toHaveClass('boton--secundario');
+    });
+
+    it('en un trámite conectado también ofrece "Ver otras licencias"', () => {
+      montar(<FichaLicencia receta={cambioDeGiro} />);
+
+      expect(screen.getByRole('link', { name: 'Ver otras licencias' })).toHaveAttribute(
+        'href',
+        '/',
+      );
+    });
   });
 });

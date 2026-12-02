@@ -85,7 +85,8 @@ video {
 
 /* 018: la lista y las tarjetas de licencias de la portada están en _portada.scss. */
 
-/* Ficha de una licencia (funcionalidad 003): propuesta del asistente y /licencias/:codigo. */
+/* Ficha (funcionalidad 003; la usan varias pantallas). 018: la de una licencia lleva además
+   .ficha--licencia, con el aspecto de la maqueta (_portada.scss). */
 .ficha {
   padding: var(--espacio);
   border: 1px solid var(--color-borde);
@@ -426,7 +427,7 @@ video {
 
 /* Ficha pública /licencias/:codigo (funcionalidad 003). */
 .licencia {
-  max-width: 40rem;
+  max-width: 50rem;
 }
 
 .licencia__titulo {
