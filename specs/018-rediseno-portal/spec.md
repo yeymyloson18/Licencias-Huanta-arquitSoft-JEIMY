@@ -39,6 +39,13 @@ reales.
   separan en dos pasos dentro de la misma pantalla, con "Continuar" entre los datos y los documentos;
   la dirección no cambia y lo escrito se conserva al ir y volver entre los dos pasos.
 
+### Cambio posterior al PR #50 (2026-12-02)
+
+- Antes de fusionar, la usuaria pidió que la cabecera pública lleve los enlaces "Licencias" y
+  "Consultar", a la izquierda del selector de modo, marcando la página actual y sin desborde a 360 px
+  (en el celular, en una segunda fila). Reemplaza lo de la maqueta ("sin enlaces Licencias ni
+  Consultar"). Antes de la 018 la cabecera tampoco los tenía: estaban como botones de la portada.
+
 ## Escenarios de usuario y pruebas *(obligatorio)*
 
 ### Historia de usuario 1 - La portada muestra la identidad de Huanta y las licencias (Prioridad: P1)
@@ -58,8 +65,8 @@ la cabecera, la portada con la foto, los dos accesos, las tarjetas de las licenc
 
 1. **Dado** que entro a cualquier pantalla pública del portal, **cuando** se carga, **entonces** veo arriba el
    escudo, "MUNICIPALIDAD PROVINCIAL DE" en pequeño sobre "HUANTA" en grande, el selector de modo con
-   el sol y la luna, y a su derecha el botón "Acceso del personal", sin enlaces "Licencias" ni
-   "Consultar".
+   los enlaces "Licencias" y "Consultar", el selector de modo con el sol y la luna y, a su derecha,
+   el botón "Acceso del personal".
 2. **Dado** que estoy en la portada, **cuando** se carga, **entonces** veo la foto de la plaza con un
    velo suave, un recuadro oscuro detrás del texto blanco, el título "Licencias de funcionamiento", el subtítulo "Conozca
    la tasa y el plazo de cada licencia según el TUPA 2024." y solo dos tarjetas: "¿Qué licencia
@@ -278,8 +285,11 @@ están la paleta, las capturas antes y después y los puntajes de Lighthouse.
   sobre "HUANTA" (grande, esmeralda); a la derecha, el selector de modo claro u oscuro que ya existe
   (sol y luna, sin modo sistema) y, a su derecha, el botón "Acceso del personal" en celeste claro, que
   lleva a ingresar; también en el celular dice "Acceso del personal", sin abreviar. En `/ingresar`
-  ese botón no se muestra y, con sesión iniciada, en su lugar va "Ir a mi trabajo". La cabecera NO
-  DEBE tener enlaces "Licencias" ni "Consultar". El área del personal lleva el escudo y "HUANTA" en la
+  ese botón no se muestra y, con sesión iniciada, en su lugar va "Ir a mi trabajo". A la izquierda
+  del selector de modo, la cabecera DEBE tener los enlaces "Licencias" (a "Elige tu licencia" de la
+  portada, también desde otra página) y "Consultar" (a la consulta), con el texto de la cabecera y el
+  de la página actual marcado; en el celular, si no caben, pasan a una segunda fila sin desbordar.
+  (Cambio de la usuaria antes de fusionar el PR #50; la maqueta no los tenía.) El área del personal lleva el escudo y "HUANTA" en la
   marca de su menú lateral y su propia barra (selector de modo y desplegable del usuario), sin el
   botón "Acceso del personal".
 - **FR-006**: El escudo y el nombre de la cabecera DEBEN llevar a la portada.

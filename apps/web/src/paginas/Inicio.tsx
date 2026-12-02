@@ -1,6 +1,6 @@
 import { CIcon } from '@coreui/icons-react';
-import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import plaza640 from '../assets/018/plaza-huanta-640.webp';
 import plaza720 from '../assets/018/plaza-huanta-720.webp';
 import plaza960 from '../assets/018/plaza-huanta-960.webp';
@@ -25,6 +25,8 @@ type Estado =
  */
 export function Inicio() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
+  const ubicacion = useLocation();
+  const tituloLicencias = useRef<HTMLHeadingElement>(null);
 
   const cargar = useCallback(async () => {
     setEstado({ tipo: 'cargando' });
@@ -38,6 +40,15 @@ export function Inicio() {
   useEffect(() => {
     void cargar();
   }, [cargar]);
+
+  // "Licencias" de la cabecera (/#licencias): lleva hasta "Elige tu licencia" y deja ahí el foco,
+  // también si ya se estaba en la portada (cada navegación trae una `key` nueva).
+  useEffect(() => {
+    if (ubicacion.hash === '#licencias') {
+      // focus() también desplaza la página hasta el título.
+      tituloLicencias.current?.focus();
+    }
+  }, [ubicacion.hash, ubicacion.key]);
 
   return (
     <>
@@ -77,7 +88,14 @@ export function Inicio() {
       </header>
 
       <main className="contenido portada-licencias">
-        <h2 className="portada-licencias__titulo">Elige tu licencia</h2>
+        <h2
+          id="licencias"
+          className="portada-licencias__titulo"
+          ref={tituloLicencias}
+          tabIndex={-1}
+        >
+          Elige tu licencia
+        </h2>
 
         {estado.tipo === 'cargando' && (
           <p className="aviso" role="status">

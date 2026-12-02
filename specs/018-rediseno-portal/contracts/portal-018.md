@@ -33,7 +33,11 @@ Todos son de `apps/web/src/componentes/`. Cada uno tiene su prueba con Testing L
   - sin sesión, el enlace "Acceso del personal" a `/ingresar`, con ese texto también en el celular
     (en dos líneas si no cabe); con sesión, "Ir a mi trabajo";
   - en `/ingresar` no se muestra ninguno de los dos, como hoy.
-- **Sin enlaces** "Licencias" ni "Consultar".
+- **Navegación principal** (`<nav aria-label="Navegación principal">`, a la izquierda del selector de
+  modo; cambio de la usuaria antes de fusionar el PR #50): "Licencias" a `/#licencias` (la portada
+  enfoca "Elige tu licencia", también si ya se estaba en ella) y "Consultar" a `/consulta`, con
+  `aria-current="page"` en el de la página actual (subrayado, no solo color). En el celular van en una
+  segunda fila.
 - **Pie**: "Huanta, Ayacucho · Lun a vie, 8:00 a 16:30" y "TUPA 2024 · Proyecto académico – UNSCH".
 
 ### `TarjetaLicencia` (cambia)

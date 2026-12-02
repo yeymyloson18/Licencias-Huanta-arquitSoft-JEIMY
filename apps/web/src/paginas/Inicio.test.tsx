@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { components } from '@licencias/contracts';
 import { MemoryRouter } from 'react-router';
@@ -208,6 +208,21 @@ describe('Página de inicio del catálogo', () => {
       expect(consulta).toHaveAttribute('href', '/consulta');
       const recuadro = container.querySelector('.portada__recuadro') as HTMLElement;
       expect(recuadro).not.toContainElement(asistente);
+    });
+
+    it('con /#licencias (enlace "Licencias" de la cabecera) el foco va a "Elige tu licencia"', async () => {
+      fetchSimulado.mockResolvedValue(respuestaJson(nueveLicencias));
+      render(
+        <MemoryRouter initialEntries={['/#licencias']}>
+          <Inicio />
+        </MemoryRouter>,
+      );
+
+      const titulo = screen.getByRole('heading', { level: 2, name: 'Elige tu licencia' });
+      expect(titulo).toHaveAttribute('id', 'licencias');
+      await waitFor(() => {
+        expect(titulo).toHaveFocus();
+      });
     });
 
     it('la lista tiene el título "Elige tu licencia" y el orden de la maqueta', async () => {

@@ -98,6 +98,42 @@
   padding: 0 0.25rem;
 }
 
+// Enlaces "Licencias" y "Consultar" (pedido de la usuaria antes de fusionar el PR #50), a la
+// izquierda del selector de modo: el color del texto de la cabecera (8.14:1 en claro y 10.86:1 en
+// oscuro) y la página actual subrayada, así no depende solo del color.
+.diseno-publico__navegacion {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-inline-start: auto;
+
+  + .diseno-publico__acciones {
+    margin-inline-start: 0.25rem;
+  }
+}
+
+.diseno-publico__seccion {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem; // área táctil de 44 px
+  padding: 0 0.625rem;
+  border-radius: 0.5rem;
+  color: var(--hu-cabecera-entidad);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--hu-cabecera-entidad);
+    text-decoration: underline;
+  }
+
+  &[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.3em;
+  }
+}
+
 // Botón celeste "Acceso del personal" o "Ir a mi trabajo" (018, FR-005; 7.71:1).
 .diseno-publico__acceso {
   justify-content: center;
@@ -122,9 +158,31 @@
 // En el celular la marca y el botón se achican, sin abreviar "Acceso del personal" (análisis I4): si
 // no cabe en una línea, pasa a dos, con letra de 14 px.
 @media (max-width: 575.98px) {
+  // En el celular, "Licencias" y "Consultar" bajan a una segunda fila: a 360 px no caben junto a la
+  // marca, el selector de modo y "Acceso del personal".
   .diseno-publico__barra {
+    flex-wrap: wrap;
     min-height: 4rem;
     padding-inline: 0.75rem;
+  }
+
+  // La marca se encoge (base 0) para compartir la primera fila con el modo y el acceso.
+  .diseno-publico__marca {
+    flex: 1 1 0;
+  }
+
+  .diseno-publico__navegacion {
+    order: 3;
+    width: 100%;
+    margin-inline-start: 0;
+
+    + .diseno-publico__acciones {
+      margin-inline-start: auto;
+    }
+  }
+
+  .diseno-publico__seccion:first-child {
+    padding-inline-start: 0;
   }
 
   .marca-huanta {

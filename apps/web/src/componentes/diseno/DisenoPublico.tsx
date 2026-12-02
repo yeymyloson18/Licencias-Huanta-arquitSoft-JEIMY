@@ -15,8 +15,10 @@ interface Propiedades {
 /**
  * Portal ligero del ciudadano (013, US2; 018, FR-005 a FR-007 y contracts/portal-018.md): la cabecera
  * de la maqueta con el escudo y "Huanta" (enlace a la portada) y, a la derecha, el selector de modo y
- * el botón celeste "Acceso del personal" (011, FR-021) o, con sesión, "Ir a mi trabajo". Sin enlaces
- * "Licencias" ni "Consultar". Mientras se comprueba la sesión no se muestra ninguno de los dos
+ * el botón celeste "Acceso del personal" (011, FR-021) o, con sesión, "Ir a mi trabajo". A pedido de
+ * la usuaria antes de fusionar el PR #50, la cabecera lleva también "Licencias" y "Consultar", a la
+ * izquierda del selector de modo (en el celular, en una segunda fila, para no desbordar a 360 px).
+ * Mientras se comprueba la sesión no se muestra ninguno de los dos
  * enlaces (evita un parpadeo). Las pantallas traen su propio `<main>` y su cabecera, así que la barra
  * es un `<div>` y el contenido va en un contenedor sin rol.
  */
@@ -35,6 +37,22 @@ export function DisenoPublico({ children }: Propiedades) {
         >
           <MarcaHuanta />
         </Link>
+        <nav className="diseno-publico__navegacion" aria-label="Navegación principal">
+          <Link
+            to="/#licencias"
+            className="diseno-publico__seccion"
+            aria-current={pathname === '/' ? 'page' : undefined}
+          >
+            Licencias
+          </Link>
+          <Link
+            to="/consulta"
+            className="diseno-publico__seccion"
+            aria-current={pathname === '/consulta' ? 'page' : undefined}
+          >
+            Consultar
+          </Link>
+        </nav>
         <div className="diseno-publico__acciones">
           <SelectorModo />
           {/* 013 (T045, CLS): mientras se comprueba la sesión, se reserva el lugar del enlace con un

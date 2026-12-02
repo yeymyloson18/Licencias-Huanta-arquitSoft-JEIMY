@@ -15,7 +15,8 @@ import {
 // en celular (360×740) y escritorio y en claro y oscuro:
 //   (a) ninguna dirección del portal tiene desplazamiento horizontal;
 //   (b) ninguna pide recursos a otro origen (íconos, fuentes, estilos ni imágenes de un CDN);
-//   (c) la cabecera pública no tiene "Licencias" ni "Consultar", y "Acceso del personal" se ve entero.
+//   (c) la cabecera pública tiene "Licencias" y "Consultar" (pedido de la usuaria antes de fusionar el
+//       PR #50), y "Acceso del personal" se ve entero.
 // Datos FICTICIOS. Las direcciones con un número de expediente o un id inventados muestran su aviso
 // de "no encontrado": igual sirven para medir el diseño.
 
@@ -148,7 +149,7 @@ test.describe('(a) y (b) sin desborde y sin recursos externos (SC-004 y SC-005)'
 
 test.describe('(c) cabecera pública de la maqueta (FR-005)', () => {
   for (const [modo, esquema] of MODOS) {
-    test(`sin "Licencias" ni "Consultar", con "Acceso del personal" entero (${modo})`, async ({
+    test(`con "Licencias" y "Consultar", y "Acceso del personal" entero (${modo})`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme: esquema });
@@ -157,8 +158,8 @@ test.describe('(c) cabecera pública de la maqueta (FR-005)', () => {
       const acceso = barra.getByRole('link', { name: 'Acceso del personal' });
       await expect(acceso).toBeVisible();
 
-      await expect(barra.getByRole('link', { name: /^licencias$/i })).toHaveCount(0);
-      await expect(barra.getByRole('link', { name: /consultar/i })).toHaveCount(0);
+      await expect(barra.getByRole('link', { name: 'Licencias', exact: true })).toBeVisible();
+      await expect(barra.getByRole('link', { name: 'Consultar', exact: true })).toBeVisible();
       await expect(
         barra.getByRole('img', { name: 'Escudo de la Municipalidad Provincial de Huanta' }),
       ).toBeVisible();

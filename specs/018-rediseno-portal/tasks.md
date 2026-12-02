@@ -947,3 +947,22 @@ Al terminar cada fase nos detenemos y se le muestran a la usuaria las pruebas, c
   necesitara, se detiene y se consulta a la usuaria.
 - Ningún dato personal va a la URL ni a los registros. Las capturas y mediciones usan datos ficticios
   (`40000003` y los usuarios de la semilla).
+
+## Cambio posterior al PR #50: enlaces "Licencias" y "Consultar" en la cabecera (2026-12-02)
+
+Pedido de la usuaria antes de fusionar. Antes de la 018 la cabecera no tenía estos enlaces (eran
+botones de la portada); la maqueta los excluía.
+
+- `DisenoPublico`: `<nav aria-label="Navegación principal">` con "Licencias" (`/#licencias`) y
+  "Consultar" (`/consulta`) a la izquierda del selector de modo, con `aria-current="page"` en el de
+  la página actual (subrayado). En el celular, segunda fila: la marca se encoge (base 0) para
+  compartir la primera con el modo y el acceso.
+- `Inicio`: con `#licencias`, el foco (y el desplazamiento) va a "Elige tu licencia" (`id="licencias"`,
+  `tabIndex={-1}`), también si ya se estaba en la portada.
+- Pruebas: `DisenoPublico.test.tsx` (3 nuevas en lugar de "no tiene enlaces"), `Inicio.test.tsx` (1
+  nueva) y `rediseno.spec.ts` (la cabecera los tiene y "Acceso del personal" sigue entero a 360 px).
+- Resultados: portal **1032 de 1032**; E2E `rediseno.spec.ts` y `diseno.spec.ts` **45 aprobadas** (5
+  omitidas a propósito), sin desborde en las 25 direcciones; Lighthouse (1 corrida) en portada,
+  detalle, identidad, consulta e ingresar: **accesibilidad 100** en claro y oscuro, sin auditorías
+  fallidas, portada 96. `infra/.env`: solo la línea del modo, restaurado idéntico.
+

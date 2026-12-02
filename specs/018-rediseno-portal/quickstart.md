@@ -28,7 +28,9 @@ Sirve para comprobar que la 018 cumple su especificación. Los detalles de cada 
 1. Abrir `/` en celular (360×740) y en escritorio, en claro y en oscuro.
 2. **Esperado**:
    - **Cabecera**: el escudo; "MUNICIPALIDAD PROVINCIAL DE" sobre "HUANTA"; el sol o la luna; y
-     "Acceso del personal". No hay enlaces "Licencias" ni "Consultar".
+     "Acceso del personal", con "Licencias" y "Consultar" a la izquierda del sol o la luna (en el
+     celular, en una segunda fila). "Licencias" lleva a "Elige tu licencia" y "Consultar", a
+     `/consulta`; el de la página actual va subrayado.
    - **Portada**: la foto con un velo suave (la plaza se ve), el título y el subtítulo dentro del
      recuadro oscuro redondeado y solo 2 tarjetas.
    - **Licencias**: 9 tarjetas bajo "Elige tu licencia", la bodega primero con "Gratis" en verde y

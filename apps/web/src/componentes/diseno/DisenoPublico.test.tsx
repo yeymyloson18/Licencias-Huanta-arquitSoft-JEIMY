@@ -122,15 +122,49 @@ describe('DisenoPublico (US2)', () => {
       expect(within(marca).getByText('Huanta')).toHaveClass('marca-huanta__huanta');
     });
 
-    it('no tiene enlaces "Licencias" ni "Consultar"', async () => {
+    // Cambio pedido por la usuaria antes de fusionar el PR #50: la cabecera vuelve a llevar
+    // "Licencias" y "Consultar", a la izquierda del selector de modo.
+    it('tiene los enlaces "Licencias" y "Consultar" a la izquierda del selector de modo', async () => {
+      simularApi(sinSesion);
+      montarEn('/consulta');
+      const enBarra = within(await barra());
+      const navegacion = enBarra.getByRole('navigation', { name: 'Navegación principal' });
+
+      const licencias = within(navegacion).getByRole('link', { name: 'Licencias' });
+      const consultar = within(navegacion).getByRole('link', { name: 'Consultar' });
+      expect(licencias).toHaveAttribute('href', '/#licencias');
+      expect(consultar).toHaveAttribute('href', '/consulta');
+      // En /consulta, "Consultar" es la página actual.
+      expect(consultar).toHaveAttribute('aria-current', 'page');
+      expect(licencias).not.toHaveAttribute('aria-current');
+      const modo = enBarra.getByRole('button', { name: /Cambiar a modo/ });
+      expect(
+        consultar.compareDocumentPosition(modo) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('"Licencias" está marcada en la portada', async () => {
       simularApi(sinSesion);
       montarEn('/');
-      const enBarra = within(await barra());
-      await screen.findByRole('navigation', { name: 'Acceso del personal' });
+      const navegacion = within(await barra()).getByRole('navigation', {
+        name: 'Navegación principal',
+      });
 
-      expect(enBarra.queryByRole('link', { name: /^licencias$/i })).not.toBeInTheDocument();
-      expect(enBarra.queryByRole('link', { name: /consultar/i })).not.toBeInTheDocument();
-      expect(enBarra.getAllByRole('link')).toHaveLength(2);
+      expect(within(navegacion).getByRole('link', { name: 'Licencias' })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+
+    it('los enlaces también están con sesión iniciada', async () => {
+      simularApi(conSesion(['CAJA']));
+      montarEn('/');
+      await screen.findByRole('link', { name: 'Ir a mi trabajo' });
+
+      const navegacion = within(await barra()).getByRole('navigation', {
+        name: 'Navegación principal',
+      });
+      expect(within(navegacion).getAllByRole('link')).toHaveLength(2);
     });
 
     it('"Acceso del personal" es un botón celeste a la derecha del selector de modo', async () => {
