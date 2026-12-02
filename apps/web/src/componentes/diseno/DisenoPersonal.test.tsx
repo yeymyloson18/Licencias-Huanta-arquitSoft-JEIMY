@@ -212,12 +212,83 @@ describe('DisenoPersonal (US1)', () => {
     expect(within(migas).getByText('Mi perfil')).toHaveAttribute('aria-current', 'page');
   });
 
-  it('el pie dice la Municipalidad y el sistema', async () => {
+  // 018 (T014, FR-007): el mismo pie esmeralda que el portal público.
+  it('el pie dice la dirección, el horario y el proyecto', async () => {
     simularApi(conSesion(['CAJA']));
     montarEn('/perfil');
     await menuLateral();
 
-    expect(screen.getByRole('contentinfo')).toHaveTextContent('Municipalidad Provincial de Huanta');
+    const pie = screen.getByRole('contentinfo');
+    expect(pie).toHaveTextContent('Huanta, Ayacucho · Lun a vie, 8:00 a 16:30');
+    expect(pie).toHaveTextContent('TUPA 2024 · Proyecto académico – UNSCH');
+  });
+
+  // 018 (T014, FR-005, FR-018 y research R-15): marca con el escudo y bloque del usuario.
+  describe('identidad de Huanta en el menú (018)', () => {
+    it('la marca del menú lleva el escudo y "Huanta"', async () => {
+      simularApi(conSesion(['CAJA']));
+      montarEn('/personal/caja');
+      await menuLateral();
+
+      const marca = screen.getByRole('link', { name: 'Municipalidad Provincial de Huanta' });
+      expect(marca).toHaveAttribute('href', '/personal/caja');
+      expect(
+        within(marca).getByRole('img', { name: 'Escudo de la Municipalidad Provincial de Huanta' }),
+      ).toBeInTheDocument();
+      expect(within(marca).getByText('Huanta')).toBeInTheDocument();
+    });
+
+    it('el bloque del usuario muestra las iniciales (ocultas al lector), el rol y el nombre', async () => {
+      simularApi({
+        ...conSesion(['EVALUADOR', 'CAJA']),
+        'POST /auth/renovar': () =>
+          json(sesionDePrueba({ roles: ['EVALUADOR', 'CAJA'], nombreCompleto: 'Ana Quispe' })),
+      });
+      montarEn('/personal/expedientes');
+      await menuLateral();
+
+      const bloque = document.querySelector('.diseno-personal__usuario') as HTMLElement;
+      expect(bloque).not.toBeNull();
+      const circulo = within(bloque).getByText('AQ');
+      expect(circulo).toHaveAttribute('aria-hidden', 'true');
+      expect(within(bloque).getByText('Evaluador')).toBeInTheDocument();
+      expect(within(bloque).getByText('Ana Quispe')).toBeInTheDocument();
+    });
+
+    it('un nombre largo no desborda: se corta y queda completo en su título', async () => {
+      const largo = 'María de los Ángeles Huamaní Quispe de la Cruz y Ayala Mendoza';
+      simularApi({
+        ...conSesion(['CAJA']),
+        'POST /auth/renovar': () =>
+          json(sesionDePrueba({ roles: ['CAJA'], nombreCompleto: largo })),
+      });
+      montarEn('/personal/caja');
+      await menuLateral();
+
+      const nombre = within(
+        document.querySelector('.diseno-personal__usuario') as HTMLElement,
+      ).getByText(largo);
+      expect(nombre).toHaveClass('diseno-personal__nombre');
+      expect(nombre).toHaveAttribute('title', largo);
+    });
+
+    it('la opción activa lleva aria-current y la clase resaltada', async () => {
+      simularApi(conSesion(['CAJA']));
+      montarEn('/personal/caja');
+      const menu = await menuLateral();
+
+      const activa = within(menu).getByRole('link', { name: 'Caja' });
+      expect(activa).toHaveAttribute('aria-current', 'page');
+      expect(activa).toHaveClass('active');
+    });
+
+    it('la barra del personal no tiene "Acceso del personal"', async () => {
+      simularApi(conSesion(['CAJA']));
+      montarEn('/personal/caja');
+      await menuLateral();
+
+      expect(screen.queryByRole('link', { name: 'Acceso del personal' })).not.toBeInTheDocument();
+    });
   });
 
   it('sin sesión, una pantalla del personal lleva a /ingresar sin menú lateral', async () => {

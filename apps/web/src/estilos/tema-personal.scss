@@ -18,6 +18,13 @@
   @extend .table;
 }
 
+// 018 (T016): el texto solo para lectores de las columnas sin título ("Acciones") va con
+// position: absolute; sin un contenedor posicionado se salía del desplazamiento de la tabla y
+// estiraba la página a 360 px (la auditoría de la jefatura medía 495 px de ancho).
+.table-responsive {
+  position: relative;
+}
+
 // Paginación (antes en _puente.scss): centrada y con área táctil de 44 px (EQ-05).
 .paginacion {
   display: flex;
@@ -191,13 +198,22 @@
     }
   }
 
+  // 018: en angosto queda solo el escudo (el nombre accesible sigue en el enlace).
   .diseno-personal__marca {
-    font-size: 0;
+    justify-content: center;
 
-    &::before {
-      content: 'MPH';
-      font-size: 1rem;
+    .marca-huanta__texto {
+      display: none;
     }
+  }
+
+  .diseno-personal__usuario {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .diseno-personal__datos {
+    display: none;
   }
 
   // Sin espacio para el texto: una flecha (el nombre accesible sigue siendo "Desplegar menú").
@@ -307,5 +323,84 @@
   .diseno-personal__barra,
   .sidebar-backdrop {
     display: none;
+  }
+}
+
+// ---- 018 (FR-018, research R-15): marca con el escudo, bloque del usuario y opción activa ----
+.diseno-personal__marca.marca-huanta {
+  gap: 0.5rem;
+
+  .marca-huanta__escudo {
+    height: 2.75rem;
+  }
+
+  .marca-huanta__entidad {
+    font-size: 0.5625rem;
+  }
+
+  // Sigue siendo texto grande (24 px en negrita).
+  .marca-huanta__huanta {
+    font-size: 1.5rem;
+  }
+}
+
+.diseno-personal__usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--cui-border-color);
+}
+
+// Círculo con las iniciales (decorativo, aria-hidden): 8.14:1 en claro y 10.86:1 en oscuro.
+.diseno-personal__iniciales {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  color: var(--hu-cabecera-entidad);
+  background-color: var(--hu-cabecera-fondo);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.diseno-personal__datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.diseno-personal__rol {
+  color: var(--cui-secondary-color);
+  font-size: 0.75rem;
+}
+
+// Un nombre largo se corta con puntos suspensivos; el title lleva el nombre completo.
+.diseno-personal__nombre {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Opción activa resaltada como en la maqueta: 8.34:1 en claro y 10.41:1 en oscuro.
+// CoreUI define estas variables en .sidebar-nav: con .diseno-personal delante, las nuestras ganan
+// (también al bloque oscuro de CoreUI, porque van después).
+.diseno-personal .sidebar-nav {
+  --cui-sidebar-nav-link-active-bg: var(--hu-opcion-fondo);
+  --cui-sidebar-nav-link-active-color: var(--hu-opcion-texto);
+
+  padding-inline: 0.5rem;
+
+  .nav-link {
+    border-radius: 0.5rem;
+  }
+
+  .nav-link.active {
+    font-weight: 600;
   }
 }
