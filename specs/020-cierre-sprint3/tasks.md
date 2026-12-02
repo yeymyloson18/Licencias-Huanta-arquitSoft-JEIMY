@@ -155,7 +155,7 @@ README del Sprint 3 enlaza estos documentos.
 **Prueba independiente**: los servicios del diagrama de contenedores coinciden con
 `config --services` (salvo `migrar`), y los Mermaid se muestran como diagramas.
 
-- [ ] T010 [P] [US3] En `docs/04-modelo-c4/Nivel2-DiagramadeContenedores.md`, después de "Qué
+- [X] T010 [P] [US3] En `docs/04-modelo-c4/Nivel2-DiagramadeContenedores.md`, después de "Qué
   muestra", agregar la sección "Contenedores desplegados en producción (Sprint 3)":
   - **Diagrama**: un `flowchart` Mermaid con:
     - las 3 personas;
@@ -172,7 +172,7 @@ README del Sprint 3 enlaza estos documentos.
     014).
   - **Diseño objetivo**: renombrar la sección del diagrama actual a "Diseño objetivo (Fase 2)", sin
     borrar nada.
-- [ ] T011 [P] [US3] Crear `docs/04-modelo-c4/Despliegue-DiagramadeDespliegue.md` con el formato de
+- [X] T011 [P] [US3] Crear `docs/04-modelo-c4/Despliegue-DiagramadeDespliegue.md` con el formato de
   los demás:
   - un título "C4 – Diagrama de despliegue" y "Qué muestra";
   - un `flowchart` Mermaid con `subgraph` anidados:
@@ -186,7 +186,7 @@ README del Sprint 3 enlaza estos documentos.
   - una tabla de nodos;
   - una tabla de conexiones con su puerto y protocolo;
   - el enlace a `docs/07-despliegue/guia-vps.md`.
-- [ ] T012 [P] [US3] En `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`, agregar el
+- [X] T012 [P] [US3] En `docs/01-analisis-de-sistema/07-decisiones-arquitectonicas.md`, agregar el
   ADR-015 "Despliegue en un droplet de DigitalOcean con Docker Compose" (DA02, DA06, DA07 · RC10):
   - una fila en la tabla del inicio;
   - una sección con Contexto, Decisión, Alternativas descartadas (PaaS como Render o Railway,
@@ -195,16 +195,16 @@ README del Sprint 3 enlaza estos documentos.
   - En Consecuencias, citar que la falta de Patroni es la excepción ya justificada y aprobada en la
     sección de complejidad del plan de la 007, y que los workers no existen como contenedor aparte
     (plan de la 020, "Seguimiento de complejidad").
-- [ ] T013 [US3] Consultar el precio público del plan Basic de 2 GB / 1 CPU / 50 GB en
+- [X] T013 [US3] Consultar el precio público del plan Basic de 2 GB / 1 CPU / 50 GB en
   `https://www.digitalocean.com/pricing/droplets` y anotarlo en el ADR-015 con la fecha de
   consulta. Si no se puede consultar, dejar el enlace sin cifra (research R-07).
-- [ ] T014 [US3] Comprobar:
+- [X] T014 [US3] Comprobar:
   - que los servicios de los diagramas coinciden con `config --services` (con el `.env` de prueba y
     `--profile demostracion`, salvo `migrar`);
   - que los bloques Mermaid nuevos no tienen errores de sintaxis: se validan con
     `npx -y @mermaid-js/mermaid-cli` si está disponible, o se revisan a mano contra los otros
     diagramas que ya se muestran.
-- [ ] T015 [US3] Commit de la fase: `docs(020): diagramas C4 de producción y ADR-015 de la plataforma`.
+- [X] T015 [US3] Commit de la fase: `docs(020): diagramas C4 de producción y ADR-015 de la plataforma`.
 
 **Punto de control**: los diagramas y la decisión están listos para enlazarlos.
 
