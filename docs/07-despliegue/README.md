@@ -15,6 +15,7 @@ Mientras no haya dominio propio, el nombre lo da sslip.io. Para cambiarlo basta 
 | [respaldo-restauracion.md](respaldo-restauracion.md) | Respaldo diario, cómo bajar copias cada semana y cómo restaurar |
 | [resultados.md](resultados.md) | Puertos, TLS, ZAP, Lighthouse, k6 y caída de una réplica (se completa al desplegar) |
 | [sus.md](sus.md) | Cuestionario de usabilidad SUS para 5 personas y cálculo del puntaje |
+| [../09-sprint-3/README.md](../09-sprint-3/README.md) | Informe del Sprint 3: el sistema desplegado, la plataforma, la documentación técnica, el repositorio y las evidencias (020) |
 
 ## Piezas
 
@@ -31,7 +32,8 @@ Internet ──443/80──► Caddy (portal + HTTPS solo TLS 1.3, caché y comp
 - Los archivos están en `infra/produccion/`:
   - configuración: `docker-compose.yml`, `Caddyfile` y `.env.ejemplo` (solo nombres de variables);
   - scripts de operación: `desplegar.sh`, `respaldo.sh` y `restaurar.sh`;
-  - scripts de comprobación: `verificar-puertos.sh` y `revisar-migraciones.sh`.
+  - scripts de comprobación: `verificar-puertos.sh`, `revisar-migraciones.sh`, `verificar-buzon.sh`
+    (019) y `verificar-desplegar.sh` (020).
 - Flujos de GitHub Actions:
 
   | Flujo | Cuándo corre | Qué hace |

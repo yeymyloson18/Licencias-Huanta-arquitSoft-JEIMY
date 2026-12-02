@@ -218,7 +218,7 @@ sistema enlazado desde el README (FR-007 a FR-012, FR-015, FR-016 y FR-018).
 **Prueba independiente**: todos los enlaces relativos del README del Sprint 3 existen; están las 5
 secciones del contrato; la revisión de secretos da 0.
 
-- [ ] T016 [US2] Pedir a la usuaria, al empezar la fase, la salida de
+- [X] T016 [US2] Pedir a la usuaria, al empezar la fase, la salida de
   `docker compose -p licencias ps --format 'table {{.Service}}	{{.Status}}'` en el servidor (FR-012).
   - Si la entrega, usarla en T017.
   - Si no, seguir sin esperar: T017 usa la lista esperada, marcada "por confirmar en el servidor".
@@ -227,7 +227,7 @@ secciones del contrato; la revisión de secretos da 0.
   y anotar el JSON y la fecha y hora UTC en el scratchpad.
   - Si no responde, usar la respuesta de la entrada con fecha 2026-12-02 y decirlo en el documento.
   - No se consulta ninguna otra ruta del servidor.
-- [ ] T017 [US2] Crear `docs/09-sprint-3/README.md` según contracts/docs-sprint3.md:
+- [X] T017 [US2] Crear `docs/09-sprint-3/README.md` según contracts/docs-sprint3.md:
   - **0. Encabezado**: la fecha, la versión `sha-4b8bcf7` y la tabla de entregables.
   - **1. Proyecto desplegado**:
     - la URL;
@@ -258,34 +258,34 @@ secciones del contrato; la revisión de secretos da 0.
     - los contenedores sanos: el comando de research R-09 y la lista esperada de 7 servicios,
       marcada "por confirmar en el servidor" salvo que la usuaria entregue la salida;
     - el enlace a `docs/07-despliegue/resultados.md`.
-- [ ] T018 [P] [US4] En `docs/07-despliegue/resultados.md`:
+- [X] T018 [P] [US4] En `docs/07-despliegue/resultados.md`:
   - agregar al inicio la sección "Despliegue real (020)", con la fecha 2026-12-02, la versión
     `sha-4b8bcf7`, las 2 corridas y la salud de T016;
   - agregar la lista "Pendiente de medir en el servidor", con k6 (`k6.yml`), testssl
     (`calidad-produccion.yml`, job `tls`) y `verificar-puertos.sh` desde afuera, cada uno con su
     comando o flujo y sin cifras;
   - no cambiar los "pendiente" de las tablas.
-- [ ] T019 [P] [US4] En `README.md`, agregar después de "Descripción" la sección "Sistema en línea",
+- [X] T019 [P] [US4] En `README.md`, agregar después de "Descripción" la sección "Sistema en línea",
   de 3 a 5 líneas:
   - la URL;
   - una línea sobre el modo de demostración;
   - el enlace a `docs/09-sprint-3/README.md`.
-- [ ] T020 [P] [US2] En `docs/07-despliegue/README.md`:
+- [X] T020 [P] [US2] En `docs/07-despliegue/README.md`:
   - agregar una fila con el enlace a `../09-sprint-3/README.md`;
   - nombrar `verificar-desplegar.sh` entre los scripts de comprobación.
-- [ ] T021 [P] [US2] En `docs/07-despliegue/guia-vps.md`, paso 9:
+- [X] T021 [P] [US2] En `docs/07-despliegue/guia-vps.md`, paso 9:
   - decir que el primer despliegue levanta solo los servicios de base y que el registro dice
     "primer despliegue" (020);
   - agregar a "si falla" el código 4 y qué revisar (`docker compose ps` y `logs` del servicio
     nombrado).
-- [ ] T022 [US2] Comprobaciones de la documentación (quickstart §4 a §6):
+- [X] T022 [US2] Comprobaciones de la documentación (quickstart §4 a §6):
   - **Enlaces**: un script de Node en el scratchpad que lee los enlaces relativos de
     `docs/09-sprint-3/README.md`, `docs/04-modelo-c4/Despliegue-DiagramadeDespliegue.md` y la
     sección nueva del `README.md` y comprueba que cada archivo existe. El resultado debe ser 0 rotos.
   - **Secretos**: la búsqueda de patrones de research R-09 en los archivos cambiados. Debe dar 0
     valores reales; solo el hash por defecto de la 019 ya existente.
   - **Sin cambios en el sistema**: `git diff main --stat -- apps packages docs/06-contrato-api docs/05-modelo-de-datos` debe estar vacío.
-- [ ] T023 [US2] Commit de la fase: `docs(020): documentación del Sprint 3, resultados y sistema en línea`.
+- [X] T023 [US2] Commit de la fase: `docs(020): documentación del Sprint 3, resultados y sistema en línea`.
 
 **Punto de control**: los 4 entregables y las evidencias están en un solo documento.
 
