@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import { celularNuevo } from './apoyo/recorridos';
-import { aislarLimitesDePrueba, ARCHIVOS, ingresar, leerOtp, type Rol } from './apoyo/sistema';
+import {
+  aislarLimitesDePrueba,
+  ARCHIVOS,
+  ingresar,
+  leerOtp,
+  type Rol,
+  usuario,
+} from './apoyo/sistema';
 
 // Rediseño visual con la identidad de Huanta (018, T016; FR-004, FR-005, FR-023, SC-004 y SC-005),
 // en celular (360×740) y escritorio y en claro y oscuro:
@@ -277,4 +284,40 @@ test.describe('(d) presentar la bodega solo con el teclado (SC-008)', () => {
         .locator('[aria-current="step"]'),
     ).toContainText('Listo');
   });
+});
+
+// 018 (T047, SC-008): el ingreso del personal SOLO con el teclado: Tab al correo y a la clave, Enter
+// en "Continuar", el código de doble factor pegado con Control+V y Enter.
+test('(d) el evaluador ingresa solo con el teclado (SC-008)', async ({ page, context }, info) => {
+  test.skip(info.project.name !== 'escritorio', 'Solo en escritorio');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  aislarLimitesDePrueba();
+  const persona = usuario('EVALUADOR');
+  await page.goto('/ingresar');
+  await page.getByRole('heading', { level: 1, name: 'Ingreso del personal' }).waitFor();
+
+  const tabularHasta = async (destino: Locator, nombre: string): Promise<void> => {
+    for (let veces = 0; veces < 40; veces += 1) {
+      if (await destino.evaluate((elemento) => elemento === document.activeElement)) {
+        return;
+      }
+      await page.keyboard.press('Tab');
+    }
+    throw new Error(`Con Tab no se llegó a ${nombre}`);
+  };
+
+  await tabularHasta(page.getByLabel('Correo institucional'), 'el correo');
+  await page.keyboard.type(persona.correo);
+  await tabularHasta(page.getByLabel('Clave', { exact: true }), 'la clave');
+  await page.keyboard.type(persona.clave);
+  await page.keyboard.press('Enter');
+
+  await page.getByRole('heading', { name: 'Doble factor' }).waitFor();
+  await page.evaluate((texto) => navigator.clipboard.writeText(texto), await leerOtp(persona.id));
+  await tabularHasta(page.getByLabel('Código', { exact: true }), 'el código');
+  await page.keyboard.press('Control+V');
+  await page.keyboard.press('Enter');
+
+  await expect(page.locator('.desplegable-usuario').getByRole('button')).toBeVisible();
+  await expect(page).toHaveURL(/\/personal\/expedientes$/);
 });

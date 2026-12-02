@@ -633,7 +633,7 @@ texto.
 
 **Prueba independiente**: escenario 5 del quickstart.
 
-- [ ] T046 [P] [US5] Ampliar `apps/web/src/paginas/Ingresar.test.tsx`:
+- [X] T046 [P] [US5] Ampliar `apps/web/src/paginas/Ingresar.test.tsx`:
   - **Textos**: "Ingreso del personal", "Solo para trabajadores de la Municipalidad", "Correo
     institucional" y "Clave".
   - **Mostrar la clave**: un botón con el nombre accesible "Mostrar la clave" o "Ocultar la clave"
@@ -641,7 +641,7 @@ texto.
   - **Doble factor**: `CampoCodigo` con la etiqueta "Código" y `autocomplete="one-time-code"`.
     Pegar "715 204" envía "715204".
   - **Lo que no cambia**: los mensajes de error y los límites.
-- [ ] T047 [US5] Rediseñar `apps/web/src/paginas/Ingresar.tsx`:
+- [X] T047 [US5] Rediseñar `apps/web/src/paginas/Ingresar.tsx`:
   - la tarjeta de la maqueta;
   - la etiqueta "Correo institucional" (revisar que las E2E y `lighthouse-ingreso.cjs` sigan
     encontrando el campo; si buscan "Correo", basta con que la etiqueta lo contenga);
@@ -656,6 +656,19 @@ texto.
   factor con `Control+V` y Enter. Comprueba que se llega a la bandeja.
 
 **Punto de control**: commit `feat(018): historia 5, ingreso del personal`.
+
+**Estado de la historia 5 (2026-12-01)**, con resultados reales:
+
+- `Ingresar` sin la banda: tarjeta "Ingreso del personal" / "Solo para trabajadores de la
+  Municipalidad", "Correo institucional", la clave con el botón del ojo que ya tenía
+  `CampoFormulario` (011) y "Continuar"; el doble factor con su título "Doble factor", el texto de la
+  maqueta y `CampoCodigo` (etiqueta "Código"). Con menos de 6 dígitos no se llama a la API.
+- Las pruebas que reconocen la pantalla de ingreso buscan ahora "Correo institucional" (8 archivos y
+  el reingreso de mesa de partes). `lighthouse-ingreso.cjs` y `lighthouse-medida.mjs` no cambian:
+  usan los `autocomplete`.
+- E2E: `rediseno.spec.ts` agrega el ingreso del evaluador solo con el teclado (SC-008); se corre al
+  cierre de la historia 6.
+- Portal **1005 de 1005** (4 pruebas nuevas del ingreso).
 
 ---
 

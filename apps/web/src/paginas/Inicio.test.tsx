@@ -323,7 +323,7 @@ describe('Acceso del personal en las páginas públicas (011, FR-021)', () => {
     expect(enlace).toHaveAttribute('href', '/ingresar');
 
     await userEvent.setup().click(enlace);
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
   });
 
   it('sin sesión también aparece en otra página pública (/consulta)', async () => {
@@ -356,7 +356,7 @@ describe('Acceso del personal en las páginas públicas (011, FR-021)', () => {
     simularApi(sinSesion);
     montarEn('/ingresar');
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Acceso del personal' })).not.toBeInTheDocument();
   });
 });

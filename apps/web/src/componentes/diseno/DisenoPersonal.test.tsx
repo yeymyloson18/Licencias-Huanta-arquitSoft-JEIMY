@@ -172,7 +172,7 @@ describe('DisenoPersonal (US1)', () => {
 
     await usuario.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     expect(llamadas.some((llamada) => llamada.clave === 'POST /auth/cerrar-sesion')).toBe(true);
     expect(obtenerSesion()).toBeNull();
   });
@@ -295,7 +295,7 @@ describe('DisenoPersonal (US1)', () => {
     simularApi({ 'POST /auth/renovar': () => problema(401, 'no-autenticado') });
     montarEn('/perfil');
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Menú del personal' })).not.toBeInTheDocument();
   });
 

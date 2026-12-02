@@ -151,7 +151,7 @@ describe('DisenoPublico (US2)', () => {
     simularApi(sinSesion);
     montarEn('/ingresar');
 
-    expect(await screen.findByLabelText('Correo')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Correo institucional')).toBeInTheDocument();
     await barra();
     expect(screen.queryByRole('link', { name: 'Acceso del personal' })).not.toBeInTheDocument();
   });
