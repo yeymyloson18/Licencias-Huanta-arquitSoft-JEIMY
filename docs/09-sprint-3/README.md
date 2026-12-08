@@ -309,10 +309,17 @@ imagen más nueva, así que no se copia aquí. El uso de memoria está en la
 
 ### Mediciones en el servidor
 
-Los resultados medidos y los **pendientes** están en
-[`docs/07-despliegue/resultados.md`](../07-despliegue/resultados.md). Quedan pendientes, sin cifras
-inventadas:
+Los resultados están en [`docs/07-despliegue/resultados.md`](../07-despliegue/resultados.md).
+Resumen de lo medido el 2026-12-08 contra la dirección pública:
 
-- la carga con k6 contra el servidor;
-- la revisión de TLS con testssl;
-- la revisión de puertos desde fuera con `verificar-puertos.sh`.
+| Medición | Resultado |
+| --- | --- |
+| TLS (testssl) | Solo TLS 1.3, HSTS de 1 año y todas las cabeceras de seguridad |
+| OWASP ZAP baseline | 0 alertas altas y 0 medias; 64 reglas aprobadas |
+| Lighthouse móvil | Accesibilidad 100 en inicio, asistente y consulta |
+| k6, 1,000 usuarios, 2 réplicas | p95 1.94 s y 0 % de errores, después de subir la memoria de Caddy de 128 a 384 MB (antes: 6.77 % de errores) |
+| k6, 1,000 usuarios, 1 réplica | p95 3.99 s y 0 % de errores: la segunda réplica reduce la espera a la mitad |
+| k6, picos hasta 1,000 usuarios | p95 1.2 s y 0 % de errores |
+
+Quedan pendientes, sin cifras inventadas: la revisión de puertos desde fuera con
+`verificar-puertos.sh`, la caída de una réplica y la restauración de un respaldo en el servidor.
