@@ -34,6 +34,9 @@ jobs:
     name: carga
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Los secretos del servidor viven en el entorno "produccion" (igual que en cd.yml); sin esto la
+    # huella SSH llega vacía y "Dejar una sola réplica" falla con "Host key verification failed".
+    environment: produccion
     env:
       BASE: ${{ inputs.base_url }}/api/v1
       ESCENARIO: ${{ inputs.escenario }}
@@ -61,6 +64,8 @@ jobs:
       - name: Ejecutar k6
         run: |
           mkdir -p resultados
+          # k6 corre en su contenedor con otro usuario: sin permisos de escritura no guarda el JSON.
+          chmod 777 resultados
           case "$ESCENARIO" in
             eq01-100)  script=eq01-catalogo.js; extra="-e USUARIOS=100 -e DURACION=2m" ;;
             eq01-1000) script=eq01-catalogo.js; extra="-e USUARIOS=1000 -e DURACION=3m" ;;
