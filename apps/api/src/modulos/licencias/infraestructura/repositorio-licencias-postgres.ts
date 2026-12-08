@@ -5,6 +5,7 @@ import {
   type Fecha,
   fechaLima,
 } from '../../../compartido/dominio/fecha-lima';
+import type { ClienteLectura } from '../../../compartido/infraestructura/cliente-lectura';
 import type { PrismaServicio } from '../../../compartido/infraestructura/prisma.servicio';
 import { crearCertificado, Licencia, type TipoLicencia } from '../dominio/licencia';
 import type { LectorLicenciasParaReportes, LicenciaParaReporte } from '../dominio/lector-reportes';
@@ -94,37 +95,50 @@ const aFilaReporte = (
 export class RepositorioLicenciasPostgres
   implements RepositorioLicencias, LectorLicenciasParaReportes
 {
-  constructor(private readonly prisma: PrismaServicio) {}
+  constructor(
+    private readonly prisma: PrismaServicio,
+    private readonly lecturaReportes?: ClienteLectura,
+  ) {}
 
-  async vigentes(codigoReceta: string | undefined): Promise<LicenciaParaReporte[]> {
-    const filas = await this.prisma.licencia.findMany({
-      where: {
-        estado: 'VIGENTE',
-        ...(codigoReceta === undefined ? {} : { codigo_receta: codigoReceta }),
-      },
-      select: CAMPOS_REPORTE,
-      orderBy: { numero: 'asc' },
-    });
-    return filas.map((fila) => aFilaReporte(fila, fechaLima(fila.emitida_en)));
+  // 021: las lecturas de reportes van a la réplica (con respaldo en la principal) si se dio el
+  // cliente de lectura; si no, a la principal como antes.
+  private get lectura(): Pick<ClienteLectura, 'leer'> {
+    return this.lecturaReportes ?? { leer: (consulta) => consulta(this.prisma) };
   }
 
-  async itsePorVencer(
+  vigentes(codigoReceta: string | undefined): Promise<LicenciaParaReporte[]> {
+    return this.lectura.leer(async (prisma) => {
+      const filas = await prisma.licencia.findMany({
+        where: {
+          estado: 'VIGENTE',
+          ...(codigoReceta === undefined ? {} : { codigo_receta: codigoReceta }),
+        },
+        select: CAMPOS_REPORTE,
+        orderBy: { numero: 'asc' },
+      });
+      return filas.map((fila) => aFilaReporte(fila, fechaLima(fila.emitida_en)));
+    });
+  }
+
+  itsePorVencer(
     desde: Fecha,
     hasta: Fecha,
     codigoReceta: string | undefined,
   ): Promise<LicenciaParaReporte[]> {
-    const certificados = await this.prisma.certificado_itse.findMany({
-      where: {
-        vence_en: { gte: comoFechaBase(desde), lte: comoFechaBase(hasta) },
-        licencia: {
-          estado: 'VIGENTE',
-          ...(codigoReceta === undefined ? {} : { codigo_receta: codigoReceta }),
+    return this.lectura.leer(async (prisma) => {
+      const certificados = await prisma.certificado_itse.findMany({
+        where: {
+          vence_en: { gte: comoFechaBase(desde), lte: comoFechaBase(hasta) },
+          licencia: {
+            estado: 'VIGENTE',
+            ...(codigoReceta === undefined ? {} : { codigo_receta: codigoReceta }),
+          },
         },
-      },
-      select: { vence_en: true, licencia: { select: CAMPOS_REPORTE } },
-      orderBy: [{ vence_en: 'asc' }, { numero: 'asc' }],
+        select: { vence_en: true, licencia: { select: CAMPOS_REPORTE } },
+        orderBy: [{ vence_en: 'asc' }, { numero: 'asc' }],
+      });
+      return certificados.map((c) => aFilaReporte(c.licencia, deFechaBase(c.vence_en)));
     });
-    return certificados.map((c) => aFilaReporte(c.licencia, deFechaBase(c.vence_en)));
   }
 
   async vigenteDe(numeroExpediente: string): Promise<Licencia | null> {

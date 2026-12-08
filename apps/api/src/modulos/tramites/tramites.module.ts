@@ -8,6 +8,10 @@ import { LectorParaCajaPostgres } from './infraestructura/lector-para-caja-postg
 import { manejadorPagoRegistrado } from './infraestructura/manejador-pago-registrado';
 import { CajaController, LECTOR_PARA_CAJA } from './presentacion/caja.controller';
 import type { ProtectorDatos } from '../../compartido/dominio/protector-datos';
+import {
+  CLIENTE_LECTURA,
+  type ClienteLectura,
+} from '../../compartido/infraestructura/cliente-lectura';
 import { PrismaServicio } from '../../compartido/infraestructura/prisma.servicio';
 import { PROTECTOR_DATOS } from '../../compartido/infraestructura/protector-datos-aes-gcm';
 import { REDIS_CLIENTE } from '../../compartido/infraestructura/redis.proveedor';
@@ -311,19 +315,20 @@ const reloj = new RelojSistema();
     },
     {
       provide: FachadaTramites,
-      inject: [LECTOR_PARA_CAJA, PrismaServicio, PROTECTOR_DATOS, PLAZOS_HABILES],
+      inject: [LECTOR_PARA_CAJA, PrismaServicio, PROTECTOR_DATOS, PLAZOS_HABILES, CLIENTE_LECTURA],
       useFactory: (
         lector: LectorParaCaja,
         prisma: PrismaServicio,
         protector: ProtectorDatos,
         plazos: PlazosHabiles,
+        lectura: ClienteLectura,
       ) => {
         const vencimientos = new RepositorioVencimientosPostgres(prisma);
         return new FachadaTramites(
           lector,
           new LectorParaModulosPostgres(prisma, protector),
           { completar: new CompletarVencimientos({ vencimientos, plazos, reloj }), vencimientos },
-          new DatosParaReportes(new LectorParaReportesPostgres(prisma)),
+          new DatosParaReportes(new LectorParaReportesPostgres(lectura)),
           new ExigenciasParaSubsanar(new RepositorioSubsanacionPostgres(prisma, protector)),
         );
       },

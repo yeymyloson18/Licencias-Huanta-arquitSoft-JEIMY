@@ -342,8 +342,29 @@ free -h
 ```
 
 Cada contenedor tiene un límite (Caddy 384 MB, cada API 384 MB, PgBouncer 32 MB, PostgreSQL 512 MB,
-Redis 96 MB y, con el perfil de demostración, el buzón 64 MB). Si `free -h` muestra menos de 100 MB libres de forma sostenida, conviene pasar a un
-droplet de 4 GB. Basta con cambiar el tamaño en DigitalOcean; la configuración no cambia.
+la réplica de lectura 256 MB, Redis 96 MB y, con el perfil de demostración, el buzón 64 MB). Si
+`free -h` muestra menos de 100 MB libres de forma sostenida, conviene pasar a un droplet de 4 GB.
+Basta con cambiar el tamaño en DigitalOcean; la configuración no cambia.
+
+## 14. Réplica de lectura (021)
+
+`desplegar.sh` la prepara y la levanta solo. Para revisarla en el servidor:
+
+```bash
+cd ~/licencias
+docker compose ps postgres-replica
+docker compose exec postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' .env)" -d "$(sed -n 's/^POSTGRES_DB=//p' .env)" \
+  -c "SELECT usename, state, replay_lag FROM pg_stat_replication;"
+```
+
+Debe mostrar `replicador` en estado `streaming`. Si la réplica quedó dañada o muy atrasada, se vuelve
+a copiar desde cero (los reportes leen de la principal mientras tanto):
+
+```bash
+docker compose stop postgres-replica && docker compose rm -f postgres-replica
+docker volume rm licencias_datos-postgres-replica
+./preparar-replica.sh && docker compose up -d --no-deps postgres-replica
+```
 
 ## Regla para los cambios en la base de datos: agregar antes de quitar
 

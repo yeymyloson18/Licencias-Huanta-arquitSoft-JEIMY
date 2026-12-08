@@ -1,7 +1,9 @@
 import { Global, Module } from '@nestjs/common';
+import { PrismaClient } from '@prisma/client';
 import type { AlmacenArchivos } from './dominio/almacen-archivos';
 import type { ProtectorDatos } from './dominio/protector-datos';
 import { ALMACEN_ARCHIVOS, AlmacenArchivosDisco } from './infraestructura/almacen-archivos-disco';
+import { CLIENTE_LECTURA, ClienteLectura } from './infraestructura/cliente-lectura';
 import {
   CONFIGURACION,
   crearConfiguracion,
@@ -18,6 +20,18 @@ import { CierreRedis, proveedorRedis, REDIS_CLIENTE } from './infraestructura/re
     // 019: la fábrica avisa una vez si el buzón de demostración está activo (research R-03).
     { provide: CONFIGURACION, useFactory: () => crearConfiguracion(process.env) },
     PrismaServicio,
+    // 021: lecturas de reportes en la réplica, con respaldo en la principal (research R-03).
+    {
+      provide: CLIENTE_LECTURA,
+      inject: [PrismaServicio, CONFIGURACION],
+      useFactory: (prisma: PrismaServicio, configuracion: Configuracion) =>
+        new ClienteLectura(
+          prisma,
+          configuracion.urlBaseDeDatosLectura === undefined
+            ? null
+            : new PrismaClient({ datasourceUrl: configuracion.urlBaseDeDatosLectura }),
+        ),
+    },
     proveedorRedis,
     CierreRedis,
     // Cifrado de datos personales compartido por seguridad y trámites (research §R-06 de la 004).
@@ -45,6 +59,7 @@ import { CierreRedis, proveedorRedis, REDIS_CLIENTE } from './infraestructura/re
   exports: [
     CONFIGURACION,
     PrismaServicio,
+    CLIENTE_LECTURA,
     REDIS_CLIENTE,
     PROTECTOR_DATOS,
     DespachadorEventos,

@@ -123,6 +123,7 @@ jobs:
           scp -i ~/.ssh/despliegue \
             infra/produccion/docker-compose.yml infra/produccion/desplegar.sh \
             infra/produccion/respaldo.sh infra/produccion/restaurar.sh \
+            infra/produccion/preparar-replica.sh infra/produccion/iniciar-replica.sh \
             "$DESTINO":licencias/
           ssh -i ~/.ssh/despliegue "$DESTINO" 'chmod 700 ~/licencias/*.sh'
 

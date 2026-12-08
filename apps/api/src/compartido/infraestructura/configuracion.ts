@@ -53,6 +53,8 @@ export const ORIENTACION_MODELO_POR_DEFECTO = 'openai/gpt-oss-120b';
 
 const esquemaConfiguracion = z.object({
   DATABASE_URL: z.url(),
+  // 021: réplica de lectura para los reportes y el tablero. Sin ella, esas lecturas usan la principal.
+  DATABASE_URL_LECTURA: z.url().optional(),
   REDIS_URL: z.url(),
   PUERTO_API: enteroPositivo(3000),
   CATALOGO_CACHE_TTL_SEGUNDOS: enteroPositivo(CATALOGO_CACHE_TTL_MAXIMO_SEGUNDOS),
@@ -140,6 +142,8 @@ const conClaveOculta = (orientacion: ConfiguracionOrientacion): ConfiguracionOri
 
 export interface Configuracion {
   readonly urlBaseDeDatos: string;
+  /** 021: réplica de lectura (opcional); los reportes caen a la principal si falta o no responde. */
+  readonly urlBaseDeDatosLectura?: string;
   readonly urlRedis: string;
   readonly puertoApi: number;
   readonly catalogoCacheTtlSegundos: number;
@@ -266,6 +270,9 @@ export const cargarConfiguracion = (
 
   return {
     urlBaseDeDatos: datos.DATABASE_URL,
+    ...(datos.DATABASE_URL_LECTURA === undefined
+      ? {}
+      : { urlBaseDeDatosLectura: datos.DATABASE_URL_LECTURA }),
     urlRedis: datos.REDIS_URL,
     puertoApi: datos.PUERTO_API,
     catalogoCacheTtlSegundos: datos.CATALOGO_CACHE_TTL_SEGUNDOS,

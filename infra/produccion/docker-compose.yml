@@ -2,7 +2,8 @@
 #   cd ~/licencias && docker compose up -d            (con el .env del servidor, ver .env.ejemplo)
 #   ./desplegar.sh sha-abc1234                         (actualiza una réplica a la vez)
 # Solo Caddy publica puertos (80 y 443). La base, la caché, PgBouncer y la API viven en la red
-# interna. Límites de memoria pensados para un servidor de 2 GB (FR-027): ~1.5 GB en total.
+# interna. Límites de memoria pensados para un servidor de 2 GB (FR-027).
+# 021: réplica de lectura de PostgreSQL (postgres-replica, 256 MB, sin puertos) para los reportes.
 # 019: con COMPOSE_PROFILES=demostracion en el .env se enciende además el buzón de demostración
 # (mailpit, 64 MB, sin puertos), visible solo en https://<DOMINIO>/buzon/ con usuario y clave.
 name: licencias
@@ -15,6 +16,9 @@ x-api: &api
   environment:
     # PgBouncer en modo transacción: sin sentencias preparadas y pocas conexiones por réplica (R-07).
     DATABASE_URL: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@pgbouncer:5432/${POSTGRES_DB:?}?pgbouncer=true&connection_limit=10
+    # 021 (research R-06): réplica de lectura para el tablero y los reportes, directa (PgBouncer solo
+    # conoce la principal). Si la réplica no responde, la API lee de la principal.
+    DATABASE_URL_LECTURA: postgresql://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres-replica:5432/${POSTGRES_DB:?}?connection_limit=5&connect_timeout=3
     REDIS_URL: redis://redis:6379
     PUERTO_API: 3000
     NODE_ENV: production
@@ -180,6 +184,40 @@ services:
         limits:
           memory: 512m
 
+  # 021 (research R-01 y R-05): réplica de lectura asíncrona por streaming físico. La primera vez
+  # copia la principal con pg_basebackup (usuario `replicador`, ranura `replica_lectura`, ambos
+  # preparados por `preparar-replica.sh` desde `desplegar.sh`); después arranca en modo réplica,
+  # solo lectura. Sin puertos publicados. No es crítica: si cae, la API lee de la principal.
+  postgres-replica:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    entrypoint: ['/bin/sh', '/replica/iniciar-replica.sh']
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      REPLICA_CLAVE: ${REPLICA_CLAVE:-}
+      PGDATA: /var/lib/postgresql/data
+    volumes:
+      - datos-postgres-replica:/var/lib/postgresql/data
+      - ./iniciar-replica.sh:/replica/iniciar-replica.sh:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} && [ "$$(psql -U $${POSTGRES_USER} -d $${POSTGRES_DB} -tAc ''SELECT pg_is_in_recovery()'')" = t ]',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 256m
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -197,6 +235,7 @@ services:
 
 volumes:
   datos-postgres:
+  datos-postgres-replica:
   archivos-tramites:
   caddy-datos:
   caddy-config:

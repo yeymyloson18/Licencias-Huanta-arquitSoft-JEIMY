@@ -144,3 +144,26 @@ Resultado de la corrida 45106710381, durante la carga progresiva hasta 2,000 usu
 | Conexiones activas (máximo) | **2** (cada réplica tiene su propio pool; casi todas las lecturas las atendió Redis) |
 | Conexiones totales (máximo) | No se resumió en esta corrida; queda en `recursos.jsonl` del artefacto |
 | Aciertos de la caché de PostgreSQL | **99.93 %** durante la carga (99.88 % en el job `planes-bd` con 10,000 expedientes) |
+
+## 6. Réplica de lectura (021)
+
+Desde la funcionalidad 021, producción tiene una **réplica de lectura** de PostgreSQL (ADR-008,
+`specs/021-replica-lectura/`):
+
+| Parte | Cómo funciona |
+| --- | --- |
+| Replicación | Física por streaming, asíncrona, de `postgres` a `postgres-replica` (mismo servidor, 256 MB, sin puertos) |
+| Qué lee de la réplica | Tablero y reporte de la jefatura: conteos por estado, atenciones terminadas, expedientes en trámite, pagos registrados, licencias vigentes e ITSE por vencer |
+| Qué sigue en la principal | Todas las escrituras y las lecturas que deben ver lo recién escrito (consulta del trámite, bandeja, caja, sesiones) |
+| Si la réplica falla | `ClienteLectura` repite la consulta en la principal y lo registra una vez, sin la cadena de conexión |
+| Atraso | Unos milisegundos con poca carga; los reportes ya se guardan 5 minutos en Redis, así que el atraso no se nota |
+| Protección del disco | La ranura `replica_lectura` retiene como máximo 1 GB de WAL (`max_slot_wal_keep_size`) |
+| Preparación | `preparar-replica.sh` (desde `desplegar.sh`): usuario `replicador`, clave, permiso y ranura, sin reiniciar la principal |
+
+**Por qué escala la base:** las consultas de reportes son las más pesadas (agrupaciones por mes y por
+receta). Al llevarlas a la réplica, la principal queda para las escrituras del trámite. Si los
+reportes crecen, se agregan más réplicas de lectura con el mismo script, sin cambiar el código.
+
+**Comprobación:** `verificar-replica.sh` (job `infra-produccion` del CI) levanta la principal y la
+réplica con Docker, escribe una fila en la principal y la lee en la réplica en menos de 5 s,
+comprueba `pg_stat_replication` en estado `streaming` y que la réplica rechace escrituras.

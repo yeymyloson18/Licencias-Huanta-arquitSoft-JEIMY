@@ -52,6 +52,24 @@ describe('cargarConfiguracion', () => {
     });
   });
 
+  describe('réplica de lectura (021)', () => {
+    it('no define la réplica si falta DATABASE_URL_LECTURA', () => {
+      expect(cargarConfiguracion(base).urlBaseDeDatosLectura).toBeUndefined();
+    });
+
+    it('lee DATABASE_URL_LECTURA y rechaza un valor que no es URL sin mostrarlo', () => {
+      const url = `postgresql://licencias:${secreto}@postgres-replica:5432/licencias`;
+      expect(
+        cargarConfiguracion({ ...base, DATABASE_URL_LECTURA: url }).urlBaseDeDatosLectura,
+      ).toBe(url);
+      const mensaje = mensajeDe(() =>
+        cargarConfiguracion({ ...base, DATABASE_URL_LECTURA: `no-es-url-${secreto}` }),
+      );
+      expect(mensaje).toContain('DATABASE_URL_LECTURA');
+      expect(mensaje).not.toContain(secreto);
+    });
+  });
+
   describe('buzón de pruebas (009)', () => {
     it('acepta el buzón para los códigos y los avisos en desarrollo', () => {
       expect(

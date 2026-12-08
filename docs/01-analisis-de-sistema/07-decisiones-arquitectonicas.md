@@ -97,6 +97,12 @@ las alternativas evaluadas y sus consecuencias.
 
   EQ-03 se cubre en parte: si cae una réplica de la API, la otra sigue atendiendo. Si cae la base, se recupera desde el último respaldo; los pagos de ese día se reconcilian a mano. **Siguiente paso:** dos servidores de base de datos con Patroni y etcd (o PostgreSQL administrado con alta disponibilidad) y copias de los respaldos fuera del servidor. Detalle en `docs/07-despliegue/`.
 
+- **Implementación (021, 2026-12-08): réplica de lectura.** Para escalar las lecturas sin un segundo servidor se agregó una **réplica asíncrona por streaming físico** en el mismo droplet (`postgres-replica`, 256 MB, sin puertos). La principal le copia cada cambio casi al instante; la réplica solo acepta lecturas.
+  - **Qué lee de la réplica:** el tablero y el reporte de la jefatura (conteos, atenciones, expedientes en trámite, pagos, licencias vigentes e ITSE por vencer), las consultas más pesadas y que toleran unos segundos de atraso. Las escrituras y las lecturas que deben ver lo recién escrito (consulta del trámite, bandeja, caja) siguen en la principal.
+  - **Sin punto de falla nuevo:** si la réplica no responde, la API repite esas lecturas en la principal (`ClienteLectura`) y lo registra una vez.
+  - **Sin operación manual:** `desplegar.sh` prepara el usuario `replicador`, su clave, el permiso y la ranura (con 1 GB de WAL como máximo) sin reiniciar la principal, y levanta la réplica.
+  - **Diferencia con la decisión original:** es asíncrona y está en el mismo servidor, así que escala las lecturas pero **no da alta disponibilidad** si cae el servidor entero. Esa parte sigue siendo el siguiente paso de arriba. Detalle en `specs/021-replica-lectura/`.
+
 ## ADR-009: Portal web como SPA en React + Vite
 - **Contexto:** RC07 pide una aplicación web responsive que se use en computadora y celular (el inspector la usa desde su celular), y RC08 exige que el frontend y el backend se comuniquen solo por una API REST. El portal tiene dos públicos: el administrado, sin cuenta, y el personal municipal con sus roles. Debe aguantar las campañas de 1,000 a 10,000 usuarios (DA02) y la Fase 2 (chatbot) usará la misma API (DA08).
 - **Alternativas:**

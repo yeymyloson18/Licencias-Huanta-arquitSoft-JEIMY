@@ -1,5 +1,9 @@
 import { Global, Module, type OnModuleInit } from '@nestjs/common';
 import { DespachadorEventos } from '../../compartido/infraestructura/despachador-eventos';
+import {
+  CLIENTE_LECTURA,
+  type ClienteLectura,
+} from '../../compartido/infraestructura/cliente-lectura';
 import { PrismaServicio } from '../../compartido/infraestructura/prisma.servicio';
 import { FachadaSeguridad } from '../seguridad/fachada';
 import { FachadaTramites } from '../tramites/fachada';
@@ -58,9 +62,9 @@ const ESTADO_EXPEDIENTE = Symbol('ESTADO_EXPEDIENTE');
     },
     {
       provide: REPOSITORIO_ESQUELAS,
-      inject: [PrismaServicio],
-      useFactory: (prisma: PrismaServicio): RepositorioEsquelasPostgres =>
-        new RepositorioEsquelasPostgres(prisma),
+      inject: [PrismaServicio, CLIENTE_LECTURA],
+      useFactory: (prisma: PrismaServicio, lectura: ClienteLectura): RepositorioEsquelasPostgres =>
+        new RepositorioEsquelasPostgres(prisma, lectura),
     },
     {
       provide: ESTADO_EXPEDIENTE,
