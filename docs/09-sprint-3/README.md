@@ -71,7 +71,7 @@ Los límites salen del compose. El uso real lo midió la usuaria en el servidor 
 
 | Servicio | Imagen | Función | Límite de memoria | Uso real | Publica puertos |
 | --- | --- | --- | --- | --- | --- |
-| `caddy` | `ghcr.io/yeymyloson18/licencias-huanta-portal:<versión>` | Sirve el portal, termina HTTPS (Let's Encrypt, TLS 1.3, HTTP/3), reparte `/api/` entre las réplicas y protege `/buzon/` | 128 MB | 12.8 MiB | **Sí: 80, 443 (TCP) y 443 (UDP)** |
+| `caddy` | `ghcr.io/yeymyloson18/licencias-huanta-portal:<versión>` | Sirve el portal, termina HTTPS (Let's Encrypt, TLS 1.3, HTTP/3), reparte `/api/` entre las réplicas y protege `/buzon/` | 384 MB (antes 128 MB; ver resultados) | 12.8 MiB | **Sí: 80, 443 (TCP) y 443 (UDP)** |
 | `api-a` | `ghcr.io/yeymyloson18/licencias-huanta-api:<versión>` | API NestJS (monolito modular), sin estado; envía los avisos con su tarea periódica | 384 MB | 63.8 MiB | No |
 | `api-b` | `ghcr.io/yeymyloson18/licencias-huanta-api:<versión>` | Segunda réplica: actualizar una a la vez y seguir atendiendo si una cae | 384 MB | 61.8 MiB | No |
 | `pgbouncer` | `edoburu/pgbouncer:v1.23.1-p3` | Reparte y limita las conexiones a PostgreSQL (modo transacción) | 32 MB | 1.6 MiB | No |
@@ -79,7 +79,7 @@ Los límites salen del compose. El uso real lo midió la usuaria en el servidor 
 | `redis` | `redis:7-alpine` | Caché del catálogo, contadores de intentos y límites | 96 MB | 3.5 MiB | No |
 | `mailpit` (perfil `demostracion`) | `axllent/mailpit:v1.33.0` | Buzón de demostración: códigos y avisos, solo en memoria, máximo 200 | 64 MB | 8.0 MiB | No |
 
-- En total suman 1,600 MB de límites y unos 192 MiB de uso real, en un servidor de 2 GB.
+- En total suman 1,856 MB de límites (Caddy subió de 128 a 384 MB el 2026-12-08) y unos 192 MiB de uso real, en un servidor de 2 GB.
 - `migrar`, con la imagen de la API, 256 MB y el perfil `migrar`, no es un componente permanente:
   aplica las migraciones en cada despliegue y termina.
 

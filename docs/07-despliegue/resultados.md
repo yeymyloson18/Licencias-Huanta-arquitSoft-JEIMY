@@ -18,7 +18,7 @@ El informe completo del Sprint 3 está en [`docs/09-sprint-3/README.md`](../09-s
 | Segunda corrida del CD | ✅ `OK: sha-4b8bcf7 desplegada y sana` | [46956857828](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/46956857828) |
 | Salud pública | HTTP 200, certificado válido: `{"estado":"OK","baseDeDatos":"OK","cache":"OK","version":"1.0.0"}` | `curl https://164-90-143-165.sslip.io/api/v1/salud`, 2026-12-02 20:50:30 UTC |
 | Contenedores | Los 7 `healthy`: `api-a`, `api-b`, `caddy`, `mailpit`, `pgbouncer`, `postgres` y `redis` | `docker compose ps` en el servidor, tomado por la usuaria el 2026-12-02 |
-| Memoria en uso | Unos 192 MiB en total, frente a 1,600 MB de límites; el detalle por servicio está en el [informe del Sprint 3](../09-sprint-3/README.md#componentes-desplegados) | `docker stats --no-stream` en el servidor, 2026-12-02 |
+| Memoria en uso | Unos 192 MiB en total, frente a 1,600 MB de límites (1,856 MB desde que Caddy subió a 384 MB); el detalle por servicio está en el [informe del Sprint 3](../09-sprint-3/README.md#componentes-desplegados) | `docker stats --no-stream` en el servidor, 2026-12-02 |
 
 ### Pendiente de medir en el servidor
 
