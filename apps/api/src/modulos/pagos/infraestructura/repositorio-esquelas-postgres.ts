@@ -1,4 +1,5 @@
 import { Prisma } from '@prisma/client';
+import type { ClienteLectura } from '../../../compartido/infraestructura/cliente-lectura';
 import type { PrismaServicio } from '../../../compartido/infraestructura/prisma.servicio';
 import type {
   LectorPagosRegistrados,
@@ -30,7 +31,16 @@ class ResultadoAnticipado extends Error {
 
 /** Adaptador de `pagos.esquela` y `pagos.auditoria` (ADR-004: una esquela por expediente). */
 export class RepositorioEsquelasPostgres implements RepositorioEsquelas, LectorPagosRegistrados {
-  constructor(private readonly prisma: PrismaServicio) {}
+  constructor(
+    private readonly prisma: PrismaServicio,
+    private readonly lecturaReportes?: ClienteLectura,
+  ) {}
+
+  // 021: las lecturas de reportes van a la réplica (con respaldo en la principal) si se dio el
+  // cliente de lectura; si no, a la principal como antes.
+  private get lectura(): Pick<ClienteLectura, 'leer'> {
+    return this.lecturaReportes ?? { leer: (consulta) => consulta(this.prisma) };
+  }
 
   async crearSiNoExiste(esquela: Esquela): Promise<boolean> {
     const datos = esquela.aDatos();
@@ -43,22 +53,24 @@ export class RepositorioEsquelasPostgres implements RepositorioEsquelas, LectorP
     return insertadas > 0;
   }
 
-  async pagadasEntre(desde: Date, hasta: Date): Promise<PagoRegistrado[]> {
-    const filas = await this.prisma.esquela.findMany({
-      where: { pagada_en: { gte: desde, lt: hasta } },
-      select: { codigo_receta: true, monto: true, pagada_en: true },
+  pagadasEntre(desde: Date, hasta: Date): Promise<PagoRegistrado[]> {
+    return this.lectura.leer(async (prisma) => {
+      const filas = await prisma.esquela.findMany({
+        where: { pagada_en: { gte: desde, lt: hasta } },
+        select: { codigo_receta: true, monto: true, pagada_en: true },
+      });
+      return filas.flatMap((fila) =>
+        fila.pagada_en === null
+          ? []
+          : [
+              {
+                codigoReceta: fila.codigo_receta,
+                monto: fila.monto.toFixed(2),
+                pagadaEn: fila.pagada_en,
+              },
+            ],
+      );
     });
-    return filas.flatMap((fila) =>
-      fila.pagada_en === null
-        ? []
-        : [
-            {
-              codigoReceta: fila.codigo_receta,
-              monto: fila.monto.toFixed(2),
-              pagadaEn: fila.pagada_en,
-            },
-          ],
-    );
   }
 
   async obtener(codigo: string): Promise<Esquela | null> {

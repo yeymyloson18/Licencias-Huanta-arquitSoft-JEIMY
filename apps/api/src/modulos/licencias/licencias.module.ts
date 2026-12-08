@@ -2,6 +2,10 @@ import { Global, Module, type OnModuleInit } from '@nestjs/common';
 import type Redis from 'ioredis';
 import { CONFIGURACION, type Configuracion } from '../../compartido/infraestructura/configuracion';
 import { DespachadorEventos } from '../../compartido/infraestructura/despachador-eventos';
+import {
+  CLIENTE_LECTURA,
+  type ClienteLectura,
+} from '../../compartido/infraestructura/cliente-lectura';
 import { PrismaServicio } from '../../compartido/infraestructura/prisma.servicio';
 import { REDIS_CLIENTE } from '../../compartido/infraestructura/redis.proveedor';
 import { FachadaTramites } from '../tramites/fachada';
@@ -35,9 +39,9 @@ const REPOSITORIO_LICENCIAS = Symbol('REPOSITORIO_LICENCIAS');
   providers: [
     {
       provide: REPOSITORIO_LICENCIAS,
-      inject: [PrismaServicio],
-      useFactory: (prisma: PrismaServicio): RepositorioLicenciasPostgres =>
-        new RepositorioLicenciasPostgres(prisma),
+      inject: [PrismaServicio, CLIENTE_LECTURA],
+      useFactory: (prisma: PrismaServicio, lectura: ClienteLectura): RepositorioLicenciasPostgres =>
+        new RepositorioLicenciasPostgres(prisma, lectura),
     },
     {
       provide: FachadaLicencias,
