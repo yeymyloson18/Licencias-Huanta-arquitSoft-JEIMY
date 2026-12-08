@@ -341,7 +341,7 @@ docker stats --no-stream
 free -h
 ```
 
-Cada contenedor tiene un límite (Caddy 128 MB, cada API 384 MB, PgBouncer 32 MB, PostgreSQL 512 MB,
+Cada contenedor tiene un límite (Caddy 384 MB, cada API 384 MB, PgBouncer 32 MB, PostgreSQL 512 MB,
 Redis 96 MB y, con el perfil de demostración, el buzón 64 MB). Si `free -h` muestra menos de 100 MB libres de forma sostenida, conviene pasar a un
 droplet de 4 GB. Basta con cambiar el tamaño en DigitalOcean; la configuración no cambia.
 

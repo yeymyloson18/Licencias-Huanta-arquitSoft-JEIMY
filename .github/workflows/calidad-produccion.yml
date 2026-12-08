@@ -65,12 +65,30 @@ jobs:
           EOF
           npx --yes @lhci/cli@0.14.0 collect
           npx --yes @lhci/cli@0.14.0 assert
+      - name: Puntuaciones de Lighthouse (registro y resumen)
+        if: always()
+        run: |
+          node -e '
+            const fs = require("fs");
+            const archivos = fs.existsSync(".lighthouseci") ? fs.readdirSync(".lighthouseci").filter((a) => /^lhr-.*\.json$/.test(a)) : [];
+            const filas = ["| Página | Rendimiento | Accesibilidad | Buenas prácticas | SEO | FCP | LCP | CLS |", "| --- | --- | --- | --- | --- | --- | --- | --- |"];
+            for (const a of archivos) {
+              const r = JSON.parse(fs.readFileSync(".lighthouseci/" + a, "utf8"));
+              const c = r.categories, au = r.audits, p = (x) => (x ? Math.round(x.score * 100) : "-");
+              filas.push(`| ${new URL(r.finalDisplayedUrl || r.finalUrl).pathname} | ${p(c.performance)} | ${p(c.accessibility)} | ${p(c["best-practices"])} | ${p(c.seo)} | ${au["first-contentful-paint"].displayValue} | ${au["largest-contentful-paint"].displayValue} | ${au["cumulative-layout-shift"].displayValue} |`);
+            }
+            const tabla = "### Lighthouse móvil (360×740)\n\n" + filas.join("\n") + "\n";
+            console.log(tabla);
+            if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, tabla);
+          '
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: lighthouse
           path: .lighthouseci/
           retention-days: 90
+          # .lighthouseci empieza con punto: sin esto upload-artifact la ignora y no sube nada.
+          include-hidden-files: true
 
   tls:
     name: tls
