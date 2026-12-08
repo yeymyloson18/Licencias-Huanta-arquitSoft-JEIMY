@@ -35,4 +35,4 @@
 ## Fase 5: Documentación y cierre
 
 - [x] T017 ADR-008 con la nota de la decisión; `docs/08-sprint-2/base-de-datos.md`; `docs/07-despliegue/guia-vps.md` (memoria y cómo volver a copiar la réplica)
-- [ ] T018 [servidor] Tras el despliegue: `pg_stat_replication` en `docs/07-despliegue/resultados.md` y criterio 9 en el README
+- [x] T018 [servidor] Tras el despliegue: `pg_stat_replication` en `docs/07-despliegue/resultados.md` y criterio 9 en el README
