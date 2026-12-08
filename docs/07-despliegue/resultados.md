@@ -2,9 +2,9 @@
 
 Dirección pública: **https://164-90-143-165.sslip.io** (droplet `164.90.143.165`, 2 GB, Ubuntu 24.04).
 
-Las mediciones contra la dirección pública se ejecutan cuando el sistema esté desplegado (tareas
-**[servidor]** T027, T034 y T038). Hasta entonces, cada tabla queda con "pendiente". Copie aquí la
-salida de cada herramienta y un resumen en el README.
+Las mediciones contra la dirección pública (tareas **[servidor]** T027, T034 y T038) se hicieron el
+2026-12-08, salvo las que dicen "pendiente". No hay cifras estimadas: cada resultado enlaza su
+corrida de GitHub Actions.
 
 ## Despliegue real (020)
 
@@ -20,16 +20,11 @@ El informe completo del Sprint 3 está en [`docs/09-sprint-3/README.md`](../09-s
 | Contenedores | Los 7 `healthy`: `api-a`, `api-b`, `caddy`, `mailpit`, `pgbouncer`, `postgres` y `redis` | `docker compose ps` en el servidor, tomado por la usuaria el 2026-12-02 |
 | Memoria en uso | Unos 192 MiB en total, frente a 1,600 MB de límites (1,856 MB desde que Caddy subió a 384 MB); el detalle por servicio está en el [informe del Sprint 3](../09-sprint-3/README.md#componentes-desplegados) | `docker stats --no-stream` en el servidor, 2026-12-02 |
 
-### Pendiente de medir en el servidor
+### Mediciones contra el servidor (2026-12-08)
 
-Estas mediciones todavía **no se hicieron contra el servidor**. Sus tablas, más abajo, siguen en
-"pendiente" y no llevan cifras estimadas.
-
-| Medición | Cómo se corre |
-| --- | --- |
-| Carga con k6 contra el servidor (EQ-01 y EQ-02) | Flujo `k6.yml` (Actions → k6 → Run workflow), con 1 y 2 réplicas |
-| TLS y cabeceras con testssl | Flujo `calidad-produccion.yml`, job `tls` |
-| Puertos expuestos desde fuera | `sh infra/produccion/verificar-puertos.sh 164.90.143.165`, desde la computadora de la usuaria |
+TLS, ZAP, Lighthouse y k6 se midieron contra la dirección pública el 2026-12-08 (tablas de abajo).
+Siguen pendientes, porque se hacen desde la computadora de la usuaria o dentro del servidor: los
+puertos expuestos, la caída de una réplica y la restauración de un respaldo.
 
 ## Puertos expuestos (SC-006)
 
@@ -54,39 +49,71 @@ sh infra/produccion/verificar-puertos.sh 164.90.143.165
 
 | Comprobación | Esperado | Resultado |
 | --- | --- | --- |
-| Protocolos ofrecidos | Solo TLS 1.3 | pendiente |
-| Certificado | Válido (Let's Encrypt), para `164-90-143-165.sslip.io` | pendiente |
-| HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy | Presentes | pendiente |
+| Protocolos ofrecidos | Solo TLS 1.3 | ✅ SSLv2, SSLv3, TLS 1, 1.1 y 1.2 no ofrecidos; TLS 1.3 ofrecido |
+| Certificado | Válido (Let's Encrypt), para `164-90-143-165.sslip.io` | ✅ testssl conectó y lo validó |
+| HSTS, CSP, X-Frame-Options, X-Content-Type-Options, Referrer-Policy | Presentes | ✅ HSTS 365 días, `X-Frame-Options: DENY`, `nosniff`, CSP `default-src 'self'`, `Permissions-Policy`, `Referrer-Policy: no-referrer`; el servidor no anuncia su nombre ni versión |
+
+Corrida [48129240002](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48129240002), job `tls`, 2026-12-08.
 
 ## Escaneo OWASP ZAP baseline (SC-010, job `zap`)
 
 | Riesgo | Esperado | Resultado |
 | --- | --- | --- |
-| Alto | 0 | pendiente |
-| Medio | 0 | pendiente |
-| Bajo / informativo | Revisados y justificados | pendiente |
+| Alto | 0 | ✅ 0 |
+| Medio | 0 | ✅ 0 |
+| Bajo / informativo | Revisados y justificados | 4 avisos, 64 reglas aprobadas. Revisión de `Cache-Control` y "contenido almacenable" (x3 y x7): esperados, porque el portal estático y el catálogo público se guardan en caché a propósito (ver [cache.md](../08-sprint-2/cache.md)); "comentarios sospechosos" (x1): ZAP encontró una palabra como "debug" o "todo" en un comentario de un archivo servido; las reglas de datos personales (PII) y de secretos pasaron; "aplicación web moderna" (x3): solo informa que es una SPA |
+
+Corrida [48129240002](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48129240002), job `zap`, 2026-12-08.
 
 ## Lighthouse móvil, accesibilidad (SC-011, job `lighthouse`)
 
-| Pantalla | Esperado | Resultado |
-| --- | --- | --- |
-| `/` (inicio) | ≥ 90 | pendiente |
-| `/asistente` | ≥ 90 | pendiente |
-| `/consulta` | ≥ 90 | pendiente |
-| `/verificar/<código>` | ≥ 90 | pendiente |
+| Pantalla | Esperado (accesibilidad) | Accesibilidad | Rendimiento | Buenas prácticas | SEO | FCP | LCP | CLS |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `/` (inicio) | ≥ 90 | ✅ 100 | 81 | 96 | 92 | 1.7 s | 2.0 s | 0 |
+| `/asistente` | ≥ 90 | ✅ 100 | 99 | 96 | 92 | 1.7 s | 1.7 s | 0 |
+| `/consulta` | ≥ 90 | ✅ 100 | 99 | 96 | 92 | 1.7 s | 1.7 s | 0 |
+| `/verificar/<código>` | ≥ 90 | No medido (necesita el código de una licencia de demostración) | | | | | | |
+
+Corrida [48144077990](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48144077990), una corrida por pantalla, móvil 360×740, 2026-12-08. El
+rendimiento de la portada (81) sale de una sola corrida desde internet y es menor que en el compose
+aislado de la 015; su LCP (2.0 s) es la imagen principal de la portada. Mejorarlo queda como
+pendiente opcional.
 
 ## Carga con k6 desde un runner de GitHub (SC-007 y SC-008, flujo `k6.yml`)
 
-| Escenario | Réplicas | Usuarios | p95 | Errores | Peticiones/s | Meta |
-| --- | --- | --- | --- | --- | --- | --- |
-| `eq01-100` (catálogo) | 2 | 100 | pendiente | pendiente | pendiente | p95 ≤ 2 s, < 1 % |
-| `eq01-1000` (catálogo) | 2 | 1,000 | pendiente | pendiente | pendiente | p95 ≤ 2 s, < 1 % |
-| `eq02-picos` | 1 | 100 → 1,000 | pendiente | pendiente | pendiente | se compara |
-| `eq02-picos` | 2 | 100 → 1,000 | pendiente | pendiente | pendiente | p95 ≤ 3 s, < 1 % |
+| Escenario | Réplicas | Usuarios | Peticiones | p95 | Errores | Peticiones/s | Meta | Estado | Corrida |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `eq01-100` (catálogo) | 2 | 100 | 7,894 | 51 ms | 0 % | 52 | p95 ≤ 2 s, < 1 % | ✅ cumple | [48129612985](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48129612985) |
+| `eq01-1000` (catálogo), antes del arreglo | 2 | 1,000 | 80,821 | 2.1 s | **6.77 %** | 380 | p95 ≤ 2 s, < 1 % | ❌ no cumple | [48130259289](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48130259289) |
+| `eq01-1000` (catálogo), después del arreglo | 2 | 1,000 | 84,848 | **1.94 s** | **0 %** | 399 | p95 ≤ 2 s, < 1 % | ✅ cumple | [48142396119](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48142396119) |
+| `eq01-1000` (catálogo) | 1 | 1,000 | 79,333 | 3.99 s | 0 % | 373 | se compara | p95 2 veces mayor que con 2 réplicas | [48143230159](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48143230159) |
+| `eq02-picos` | 2 | 100 → 1,000 | 88,738 | 1.2 s | 0 % | 252 | p95 ≤ 3 s, < 1 % | ✅ cumple | [48131149715](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48131149715) |
 
-Límite conocido: el droplet tiene 2 GB y 1 procesador. Si con 2 réplicas no sube el número de
-peticiones por segundo, se anota aquí. En ese caso, el beneficio medible de la segunda réplica es que el
-servicio sigue atendiendo cuando una cae, y que se actualiza sin cortes (SC-008).
+**Cuello de botella encontrado y corregido** (mismo método que nginx en el Sprint 2: medir,
+diagnosticar, corregir y volver a medir):
+
+- **Síntoma**: con 1,000 usuarios constantes y 2 réplicas, durante unos 2 minutos el puerto 443
+  rechazó conexiones (`connection refused` y `unexpected EOF` en k6): 6.77 % de errores.
+- **Diagnóstico**: `docker compose ps` en el servidor mostró que solo **Caddy** se había reiniciado
+  ("Up 37 minutes" frente a 5 y 6 días del resto); `free -m` mostró 1,245 MB disponibles. Caddy, que
+  termina el TLS de todas las conexiones, llegó a su límite de **128 MB**, el sistema lo detuvo y
+  `restart: unless-stopped` lo levantó. La API, PostgreSQL y Redis no fallaron.
+- **Corrección**: límite de Caddy de 128 a **384 MB** en
+  [`infra/produccion/docker-compose.yml`](../../infra/produccion/docker-compose.yml) (PR #53),
+  desplegado por el CD.
+- **Resultado**: la misma prueba pasó a **0 % de errores y p95 1.94 s**.
+
+**1 réplica frente a 2** (EQ-02, escalabilidad): con la misma carga, 2 réplicas bajan el p95 de
+3.99 s a 1.94 s (la mitad) y atienden 7 % más peticiones por segundo. El servidor tiene un solo
+procesador, así que la segunda réplica no duplica la capacidad, pero reparte la espera y mantiene
+el servicio si una cae. El escenario `eq02-picos` con 1 réplica no se midió; la comparación se hizo
+con `eq01-1000`, que es más exigente (1,000 usuarios constantes).
+
+Comparación con el CI: en el runner de GitHub (4 procesadores y 15 GiB) el mismo sistema atendió
+2,000 usuarios con p95 de 4 ms y 0 % de errores ([carga-2000-final.txt](../08-sprint-2/evidencias/carga-2000-final.txt)).
+En el droplet de 2 GB y 1 procesador el límite práctico está cerca de 1,000 usuarios simultáneos;
+para más, se sube el tamaño del droplet o se agregan servidores (ADR-005, sin cambiar el código).
+
 
 ## Caída de una réplica (SC-009)
 
