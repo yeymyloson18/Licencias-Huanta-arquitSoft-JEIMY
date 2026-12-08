@@ -12,6 +12,8 @@
 # igual). Sin versión anterior (primer despliegue) el registro lo dice y no hay vuelta atrás.
 # 019: si COMPOSE_PROFILES del .env incluye "demostracion", levanta antes el buzón de demostración
 # (mailpit); si no, no lo crea ni lo para.
+# 021: después de las migraciones prepara y levanta la réplica de lectura (preparar-replica.sh); si
+# falla, solo avisa: la API lee de la base principal.
 # Códigos: 0 versión nueva sana · 1 humo falló y se volvió atrás · 2 fallaron las migraciones (no se
 # tocó nada) · 3 falló también la vuelta atrás, o no había versión anterior (hay que revisar a mano)
 # · 4 un servicio de base no quedó sano (no se aplicaron migraciones ni se tocó ninguna réplica).
@@ -75,6 +77,22 @@ asegurar_base() {
   registrar "servicios de base sanos"
 }
 
+# 021 (research R-04 y R-05): réplica de lectura de PostgreSQL para los reportes. No es crítica: si
+# no se puede preparar o no queda sana, el despliegue sigue y la API lee de la base principal.
+preparar_replica() {
+  if ! ENV_ARCHIVO="$ENV_ARCHIVO" COMPOSE_PROJECT_NAME="$PROYECTO" sh "$CARPETA/preparar-replica.sh"; then
+    registrar "AVISO: no se pudo preparar la réplica de lectura; los reportes leen de la base principal"
+    return 0
+  fi
+  registrar "levantando la réplica de lectura"
+  dc up -d --no-deps postgres-replica
+  if esperar_sana postgres-replica; then
+    registrar "réplica de lectura sana"
+  else
+    registrar "AVISO: la réplica de lectura no quedó sana; los reportes leen de la base principal"
+  fi
+}
+
 actualizar() {
   if perfil_demostracion; then
     registrar "levantando el buzón de demostración"
@@ -130,6 +148,8 @@ if ! dc --profile migrar run --rm migrar; then
   registrar "ERROR: fallaron las migraciones; no se tocó ninguna réplica"
   exit 2
 fi
+
+preparar_replica
 
 if actualizar && humo; then
   registrar "OK: $NUEVA desplegada y sana"

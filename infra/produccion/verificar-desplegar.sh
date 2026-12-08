@@ -2,9 +2,10 @@
 # Comprobación de desplegar.sh (020, specs/020-cierre-sprint3/contracts/desplegar.md).
 #   sh infra/produccion/verificar-desplegar.sh
 # Ejecuta el desplegar.sh real con dobles de prueba de docker, curl y sleep (sin Docker ni red) y
-# comprueba 6 casos: primer despliegue y despliegue siguiente sanos, servicio de base enfermo (sale
+# comprueba 7 casos: primer despliegue y despliegue siguiente sanos, servicio de base enfermo (sale
 # con 4), primer despliegue y despliegue siguiente con la prueba de humo fallida (3 y 1) y el buzón
-# de demostración con y sin su perfil. Mira el orden de las llamadas a docker compose, los códigos
+# de demostración con y sin su perfil y la réplica de lectura de la 021 (orden, réplica enferma y clave
+# generada sin mostrarse). Mira el orden de las llamadas a docker compose, los códigos
 # de salida, los mensajes y la VERSION que queda en el .env.
 # Usa un .env de PRUEBA con valores ficticios en un directorio temporal que se borra al salir. Nunca
 # lee el .env del servidor ni infra/.env, y nunca imprime los valores. Lo corre el CI (job
@@ -49,7 +50,8 @@ afirmar() {
 REGISTRO="$TEMPORAL/llamadas.log"
 
 # docker: anota las órdenes de compose (salvo `ps`), responde `ps -q` con un id falso y `inspect` con
-# healthy, salvo para el servicio de DOBLE_ENFERMO; `run --rm migrar` sale con DOBLE_MIGRAR.
+# healthy, salvo para el servicio de DOBLE_ENFERMO; `run --rm migrar` sale con DOBLE_MIGRAR y
+# `exec -T postgres` (preparar-replica.sh, 021) con DOBLE_EXEC.
 cat > "$BIN/docker" <<'EOF'
 #!/usr/bin/env sh
 if [ "$1" = "inspect" ]; then
@@ -80,6 +82,7 @@ if [ "$1" = "compose" ]; then
   printf '%s\n' "${orden# }" >> "$DOBLE_REGISTRO"
   case "$orden" in
     *"run --rm migrar"*) exit "${DOBLE_MIGRAR:-0}" ;;
+    *"exec -T postgres"*) exit "${DOBLE_EXEC:-0}" ;;
   esac
   exit 0
 fi
@@ -247,6 +250,42 @@ afirmar 'y sale con 0' [ "$codigo" -eq 0 ]
 preparar_env "$ANTERIOR" ""
 desplegar
 afirmar 'sin el perfil no toca mailpit' [ "$(veces 'mailpit')" -eq 0 ]
+mostrar_si_falla "$antes"
+
+# ---- 7. Réplica de lectura (021) ----
+printf '\n7. Réplica de lectura de PostgreSQL\n'
+antes=$fallas
+PREPARAR='exec -T postgres sh -c'
+REPLICA='up -d --no-deps postgres-replica'
+preparar_env "$ANTERIOR" ""
+desplegar
+replica_entre_migraciones_y_api_a() {
+  m="$(linea "$MIGRAR")"
+  p="$(linea "$PREPARAR")"
+  r="$(linea "$REPLICA")"
+  [ "$m" -gt 0 ] && [ "$m" -lt "$p" ] && [ "$p" -lt "$r" ] && [ "$r" -lt "$(linea "$API_A")" ]
+}
+clave_generada() { sed -n 's/^REPLICA_CLAVE=//p' "$ENV_PRUEBA" | tail -n 1; }
+afirmar 'prepara la principal y levanta la réplica después de las migraciones y antes de api-a' replica_entre_migraciones_y_api_a
+afirmar 'y sale con 0' [ "$codigo" -eq 0 ]
+afirmar 'genera REPLICA_CLAVE alfanumérica de 32 caracteres en el .env' sh -c 'printf "%s" "$1" | grep -Eq "^[A-Za-z0-9]{32}$"' _ "$(clave_generada)"
+afirmar 'la clave no aparece en el registro ni en las órdenes de docker' sh -c '! grep -qF "$1" "$2" "$3"' _ "$(clave_generada)" "$SALIDA" "$REGISTRO"
+afirmar 'dice que la réplica quedó sana' dice 'réplica de lectura sana'
+clave_anterior="$(clave_generada)"
+: > "$REGISTRO"
+desplegar
+afirmar 'un segundo despliegue conserva la misma clave (una sola línea)' [ "$(grep -c '^REPLICA_CLAVE=' "$ENV_PRUEBA")" -eq 1 ] && [ "$(clave_generada)" = "$clave_anterior" ]
+preparar_env "$ANTERIOR" ""
+desplegar DOBLE_ENFERMO=postgres-replica ESPERA_SANA_S=2
+afirmar 'réplica enferma: el despliegue sigue y sale con 0' [ "$codigo" -eq 0 ] && [ "$(veces "$API_A")" -eq 1 ]
+afirmar 'y avisa que los reportes leen de la principal' dice 'AVISO: la réplica de lectura no quedó sana'
+preparar_env "$ANTERIOR" ""
+desplegar DOBLE_EXEC=1
+afirmar 'si no se puede preparar la principal, avisa, no levanta la réplica y sale con 0' [ "$codigo" -eq 0 ] && [ "$(veces "$REPLICA")" -eq 0 ]
+afirmar 'y el aviso lo dice' dice 'AVISO: no se pudo preparar la réplica de lectura'
+preparar_env "$ANTERIOR" ""
+desplegar DOBLE_ENFERMO=redis ESPERA_SANA_S=2
+afirmar 'con un servicio de base enfermo no toca la réplica' [ "$(veces 'postgres-replica')" -eq 0 ]
 mostrar_si_falla "$antes"
 
 printf '\n'

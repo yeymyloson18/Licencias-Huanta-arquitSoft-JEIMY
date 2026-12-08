@@ -181,3 +181,5 @@ jobs:
         run: sh infra/produccion/verificar-buzon.sh
       - name: Primer despliegue y despliegues siguientes (desplegar.sh)
         run: sh infra/produccion/verificar-desplegar.sh
+      - name: Réplica de lectura de PostgreSQL con Docker (021)
+        run: sh infra/produccion/verificar-replica.sh
