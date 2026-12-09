@@ -115,6 +115,22 @@ En el droplet de 2 GB y 1 procesador el límite práctico está cerca de 1,000 u
 para más, se sube el tamaño del droplet o se agregan servidores (ADR-005, sin cambiar el código).
 
 
+## Réplica de lectura de PostgreSQL (021)
+
+Desplegada por el CD el 2026-12-08 (corrida [48171269894](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48171269894)): `desplegar.sh` generó la clave, preparó la principal y la réplica quedó sana en 9 s, sin reiniciar la base principal.
+
+| Comprobación | Esperado | Resultado |
+| --- | --- | --- |
+| Estado del contenedor `postgres-replica` | `healthy` | ✅ `Up 5 minutes (healthy)`, sin puertos publicados |
+| `pg_stat_replication` en la principal | `replicador` en `streaming` | ✅ `replicador \| streaming` |
+| Atraso de la réplica (`replay_lag`) | Segundos como máximo | ✅ 0.0029 s (2.9 ms) |
+
+Comando, en el servidor, tomado por la usuaria el 2026-12-08:
+
+```bash
+cd ~/licencias && docker compose ps postgres-replica && docker compose exec postgres psql -U "$(sed -n 's/^POSTGRES_USER=//p' .env)" -d "$(sed -n 's/^POSTGRES_DB=//p' .env)" -c "SELECT usename, state, replay_lag FROM pg_stat_replication;"
+```
+
 ## Caída de una réplica (SC-009)
 
 ```bash
