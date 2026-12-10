@@ -1,13 +1,18 @@
 # Punto de entrada de producción (007, research §R-05; contracts/produccion.md).
 # Caddy sirve el portal (horneado en esta imagen) y reparte /api/ entre las dos réplicas de la API.
-# El dominio sale de UNA variable: DOMINIO (sin dominio propio, <ip-con-guiones>.sslip.io; con
+# El dominio sale de UNA variable: DOMINIO (desde la 023, licenciashuanta.lol detrás de Cloudflare;
+# sin dominio propio, <ip-con-guiones>.sslip.io; con
 # DOMINIO=localhost, Caddy usa su certificado interno para la prueba local).
 {
 	# Sin panel de administración hacia afuera: solo para la comprobación de salud del contenedor.
 	admin 127.0.0.1:2019
 	servers {
-		# Un solo salto de proxy: la IP real del visitante llega en X-Forwarded-For (TRUST_PROXY_SALTOS=1).
-		trusted_proxies static private_ranges
+		# 023 (ADR-010): delante de Caddy puede estar Cloudflare. Caddy confía en las redes privadas y en
+		# los rangos publicados por Cloudflare (https://www.cloudflare.com/ips/, revisados el 2026-12-09):
+		# si la petición viene de Cloudflare, conserva su X-Forwarded-For (IP real, IP de Cloudflare); si
+		# viene de cualquier otro lado, lo reemplaza por la IP de quien se conectó, así nadie lo falsifica.
+		# La API cuenta 2 saltos (TRUST_PROXY_SALTOS=2): con o sin Cloudflare obtiene la IP real.
+		trusted_proxies static private_ranges 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32
 	}
 }
 
