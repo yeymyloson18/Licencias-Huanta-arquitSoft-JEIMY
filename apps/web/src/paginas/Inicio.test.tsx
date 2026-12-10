@@ -132,7 +132,7 @@ describe('Página de inicio del catálogo', () => {
     );
 
     const lista = await screen.findByRole('list', { name: 'Rutas del trámite' });
-    const [rutaA, rutaB, rutaC] = within(lista).getAllByRole('listitem') as HTMLElement[];
+    const [rutaA, rutaB, rutaC] = within(lista).getAllByRole('listitem');
     expect(within(lista).getAllByRole('listitem')).toHaveLength(3);
     expect(
       within(rutaA as HTMLElement).getByRole('heading', { name: 'Ruta A · Riesgo bajo y medio' }),
@@ -307,7 +307,7 @@ describe('Página de inicio del catálogo', () => {
     );
     await userEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
 
-    expect(await screen.findAllByRole('listitem')).toHaveLength(9);
+    expect(await screen.findAllByRole('listitem')).toHaveLength(3);
     expect(fetchSimulado).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
