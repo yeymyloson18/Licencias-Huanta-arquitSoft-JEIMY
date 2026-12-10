@@ -69,6 +69,8 @@ const POR_ROL: Readonly<Record<'PUBLICO' | Rol, readonly Direccion[]>> = {
     { patron: '/admin/catalogo/:codigo', ruta: '/admin/catalogo/LIC-09' },
     { patron: '/admin/feriados', ruta: '/admin/feriados' },
     { patron: '/admin/auditoria', ruta: '/admin/auditoria' },
+    // 023: resumen de licencias del administrador.
+    { patron: '/admin/licencias', ruta: '/admin/licencias' },
   ],
 };
 

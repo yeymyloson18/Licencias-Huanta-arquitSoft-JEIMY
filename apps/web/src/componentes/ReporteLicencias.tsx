@@ -19,12 +19,14 @@ const SITUACIONES: readonly { readonly valor: SituacionReporte; readonly texto: 
   { valor: 'VIGENTES', texto: 'Vigentes' },
   { valor: 'EN_TRAMITE', texto: 'En trámite' },
   { valor: 'ITSE_POR_VENCER', texto: 'ITSE por vencer' },
+  { valor: 'VENCIDAS', texto: 'Vencidas' },
 ];
 
 const COLUMNA_FECHA: Readonly<Record<SituacionReporte, string>> = {
   VIGENTES: 'Emitida',
   EN_TRAMITE: 'Presentado',
   ITSE_POR_VENCER: 'Vence el ITSE',
+  VENCIDAS: 'Venció',
 };
 
 type Carga =

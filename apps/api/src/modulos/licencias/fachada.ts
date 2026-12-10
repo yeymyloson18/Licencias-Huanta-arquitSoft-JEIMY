@@ -32,6 +32,11 @@ export class FachadaLicencias {
     return this.paraReportes().itsePorVencer(hoy, sumarDias(hoy, DIAS_AVISO_ITSE), codigoReceta);
   }
 
+  /** 023: licencias vencidas (vigencia o certificado ITSE) antes de hoy, para el administrador. */
+  licenciasVencidas(codigoReceta?: string): Promise<LicenciaParaReporte[]> {
+    return this.paraReportes().vencidas(fechaLima(this.reloj.ahora()), codigoReceta);
+  }
+
   private paraReportes(): LectorLicenciasParaReportes {
     if (this.reportes === undefined) {
       throw new Error('La fachada de Licencias no tiene el lector para reportes');

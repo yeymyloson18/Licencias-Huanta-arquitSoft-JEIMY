@@ -19,8 +19,8 @@ const esquemaTablero = z.object({
 
 const esquemaReporte = z.object({
   situacion: z.enum(
-    ['VIGENTES', 'EN_TRAMITE', 'ITSE_POR_VENCER'],
-    'Elige VIGENTES, EN_TRAMITE o ITSE_POR_VENCER',
+    ['VIGENTES', 'EN_TRAMITE', 'ITSE_POR_VENCER', 'VENCIDAS'],
+    'Elige VIGENTES, EN_TRAMITE, ITSE_POR_VENCER o VENCIDAS',
   ),
   codigoReceta: z
     .string()

@@ -73,7 +73,10 @@ describe('Matriz de permisos del tablero y los reportes (SC-003 de la 007)', () 
 
   describe.each(Object.keys(OPERACIONES))('%s', (nombre) => {
     const operacion = OPERACIONES[nombre] as Operacion;
-    const prohibidos = ROLES.filter((rol) => !operacion.roles.includes(rol));
+    // 023: el ADMINISTRADOR accede a todo el sistema, así que nunca recibe 403.
+    const prohibidos = ROLES.filter(
+      (rol) => rol !== 'ADMINISTRADOR' && !operacion.roles.includes(rol),
+    );
 
     it('sin sesión → 401 sin calcular ni guardar en caché', async () => {
       const respuesta = await pedir(operacion.ruta, null);

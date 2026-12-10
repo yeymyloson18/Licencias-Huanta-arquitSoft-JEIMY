@@ -10,7 +10,7 @@ import { conCache } from './cache';
 /** El reporte devuelve hasta 5,000 filas (FR-011 de la 007). */
 export const LIMITE_FILAS = 5000;
 
-export type Situacion = 'VIGENTES' | 'EN_TRAMITE' | 'ITSE_POR_VENCER';
+export type Situacion = 'VIGENTES' | 'EN_TRAMITE' | 'ITSE_POR_VENCER' | 'VENCIDAS';
 
 export interface FiltroReporte {
   readonly situacion: Situacion;
@@ -67,6 +67,8 @@ export class ReporteLicencias {
         return this.d.licencias.itsePorVencer(codigoReceta);
       case 'EN_TRAMITE':
         return this.d.tramites.expedientesEnTramite(codigoReceta);
+      case 'VENCIDAS':
+        return this.d.licencias.vencidas(codigoReceta);
     }
   }
 }

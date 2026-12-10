@@ -45,6 +45,7 @@ const Usuarios = diferida(cargadores.cargarUsuarios, 'Usuarios');
 const CambiarClave = diferida(cargadores.cargarCambiarClave, 'CambiarClave');
 const Auditoria = diferida(cargadores.cargarAuditoria, 'Auditoria');
 const Feriados = diferida(cargadores.cargarFeriados, 'Feriados');
+const LicenciasAdmin = diferida(cargadores.cargarLicenciasAdmin, 'Licencias');
 const Alertas = diferida(cargadores.cargarAlertas, 'Alertas');
 const Caja = diferida(cargadores.cargarCaja, 'Caja');
 const Tablero = diferida(cargadores.cargarTablero, 'Tablero');
@@ -176,6 +177,14 @@ export function RutasAplicacion() {
               element={
                 <RutaProtegida roles={['ADMINISTRADOR']}>
                   <Feriados />
+                </RutaProtegida>
+              }
+            />
+            <Route
+              path="/admin/licencias"
+              element={
+                <RutaProtegida roles={['ADMINISTRADOR']}>
+                  <LicenciasAdmin />
                 </RutaProtegida>
               }
             />

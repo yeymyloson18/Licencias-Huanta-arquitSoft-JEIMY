@@ -32,6 +32,8 @@ export interface FuentePagos {
 export interface FuenteLicencias {
   vigentes(codigoReceta?: string): Promise<FilaReporte[]>;
   itsePorVencer(codigoReceta?: string): Promise<FilaReporte[]>;
+  /** 023: licencias vencidas (vigencia o certificado ITSE). */
+  vencidas(codigoReceta?: string): Promise<FilaReporte[]>;
 }
 
 export interface FuenteCatalogo {

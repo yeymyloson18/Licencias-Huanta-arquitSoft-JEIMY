@@ -8,7 +8,7 @@ export interface LicenciaParaReporte {
   readonly giro: string;
   readonly zona: string;
   readonly estado: string;
-  /** Emisión (vigentes) o vencimiento del certificado ITSE (por vencer). */
+  /** Emisión (vigentes), vencimiento del certificado ITSE (por vencer) o de la licencia (vencidas). */
   readonly fecha: Fecha;
 }
 
@@ -22,4 +22,9 @@ export interface LectorLicenciasParaReportes {
     hasta: Fecha,
     codigoReceta: string | undefined,
   ): Promise<LicenciaParaReporte[]>;
+  /**
+   * 023: vencidas antes de `hoy`: la vigencia de la licencia (provisional o temporal) o el certificado
+   * ITSE de una licencia vigente; una fila por licencia, con su fecha de vencimiento más antigua.
+   */
+  vencidas(hoy: Fecha, codigoReceta: string | undefined): Promise<LicenciaParaReporte[]>;
 }

@@ -65,6 +65,20 @@ describe('Menú del personal', () => {
     expect(screen.getByRole('button', { name: 'Persona de Prueba' })).toBeInTheDocument();
   });
 
+  it('el administrador ve todo el menú, con "Licencias" y el "Tablero" (023)', async () => {
+    simularApi(conSesion(['ADMINISTRADOR']));
+    montarEn(PANTALLA_PERSONAL);
+
+    const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
+
+    expect(within(menu).getByRole('link', { name: 'Licencias' })).toHaveAttribute(
+      'href',
+      '/admin/licencias',
+    );
+    expect(within(menu).getByRole('link', { name: 'Tablero' })).toBeInTheDocument();
+    expect(within(menu).getByRole('link', { name: 'Caja' })).toBeInTheDocument();
+  });
+
   it('el administrador ve "Auditoría" de seguridad (009)', async () => {
     simularApi(conSesion(['ADMINISTRADOR']));
     montarEn(PANTALLA_PERSONAL);
@@ -122,7 +136,8 @@ describe('Menú del personal', () => {
     );
   });
 
-  it.each(['CAJA', 'INSPECTOR', 'ADMINISTRADOR'])('%s no ve "Expedientes" (004)', async (rol) => {
+  // 023: el ADMINISTRADOR ve todo el menú.
+  it.each(['CAJA', 'INSPECTOR'])('%s no ve "Expedientes" (004)', async (rol) => {
     simularApi(conSesion([rol]));
     montarEn(PANTALLA_PERSONAL);
 
@@ -177,23 +192,20 @@ describe('Menú del personal', () => {
     );
   });
 
-  it.each(['MESA_PARTES', 'EVALUADOR', 'CAJA', 'ADMINISTRADOR'])(
-    '%s no ve "Tablero" (007)',
-    async (rol) => {
-      simularApi(conSesion([rol]));
-      montarEn(PANTALLA_PERSONAL);
-      const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
-      expect(within(menu).queryByRole('link', { name: 'Tablero' })).not.toBeInTheDocument();
-    },
-  );
+  it.each(['MESA_PARTES', 'EVALUADOR', 'CAJA'])('%s no ve "Tablero" (007)', async (rol) => {
+    simularApi(conSesion([rol]));
+    montarEn(PANTALLA_PERSONAL);
+    const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
+    expect(within(menu).queryByRole('link', { name: 'Tablero' })).not.toBeInTheDocument();
+  });
 
-  it('jefatura ve "Auditoría" (005)', async () => {
+  it('jefatura ve "Auditoría de pagos" (005; 023)', async () => {
     simularApi(conSesion(['JEFATURA']));
     montarEn(PANTALLA_PERSONAL);
 
     const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
 
-    expect(within(menu).getByRole('link', { name: 'Auditoría' })).toHaveAttribute(
+    expect(within(menu).getByRole('link', { name: 'Auditoría de pagos' })).toHaveAttribute(
       'href',
       '/personal/auditoria',
     );
@@ -220,19 +232,17 @@ describe('Menú del personal', () => {
     );
   });
 
-  it.each(['CAJA', 'EVALUADOR', 'ADMINISTRADOR'])(
-    '%s no ve "Registrar solicitud" (004)',
-    async (rol) => {
-      simularApi(conSesion([rol]));
-      montarEn(PANTALLA_PERSONAL);
+  // 023: el ADMINISTRADOR ve todo el menú.
+  it.each(['CAJA', 'EVALUADOR'])('%s no ve "Registrar solicitud" (004)', async (rol) => {
+    simularApi(conSesion([rol]));
+    montarEn(PANTALLA_PERSONAL);
 
-      const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
+    const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
 
-      expect(
-        within(menu).queryByRole('link', { name: 'Registrar solicitud' }),
-      ).not.toBeInTheDocument();
-    },
-  );
+    expect(
+      within(menu).queryByRole('link', { name: 'Registrar solicitud' }),
+    ).not.toBeInTheDocument();
+  });
 
   it('"Cerrar sesión" llama a la API y vuelve a /ingresar', async () => {
     const llamadas = simularApi(conSesion(['CAJA']));

@@ -148,6 +148,28 @@ describe('Reporte de licencias (historia 2 de la 007)', () => {
     ]);
   });
 
+  it('VENCIDAS: vigencia o ITSE vencidos antes de hoy; también lo ve el ADMINISTRADOR (023)', async () => {
+    const conItseVencido = await conLicencia('Cerrajería', 'Centro', -10);
+    const provisional = await conLicencia('Cerrajería', 'Centro');
+    await prisma.licencia.update({
+      where: { numero: provisional },
+      data: { vigente_hasta: dentroDe(-3) },
+    });
+    const administrador = await clienteConRoles(app, prisma, redis, ['ADMINISTRADOR']);
+
+    const respuesta = await administrador.pedir('get', '/reportes/licencias?situacion=VENCIDAS');
+
+    expect(respuesta.status).toBe(200);
+    await esperarCumpleContrato('get', '/reportes/licencias', respuesta);
+    const filas = respuesta.body as Fila[];
+    expect(filas.map((f) => [f.numero, f.estado, f.fecha])).toEqual([
+      [conItseVencido, 'VENCIDA', dentroDe(-10).toISOString().slice(0, 10)],
+      [provisional, 'VENCIDA', dentroDe(-3).toISOString().slice(0, 10)],
+    ]);
+    // Las licencias con el ITSE al día no aparecen.
+    expect(filas.map((f) => f.numero)).not.toContain(licencias[0]);
+  });
+
   it('ITSE por vencer en 30 días o menos, del más cercano al más lejano', async () => {
     const respuesta = await jefatura.pedir('get', '/reportes/licencias?situacion=ITSE_POR_VENCER');
 

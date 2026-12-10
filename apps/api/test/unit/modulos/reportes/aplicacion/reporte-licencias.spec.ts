@@ -36,6 +36,10 @@ describe('ReporteLicencias (007)', () => {
           pedidos.push('ITSE');
           return Promise.resolve([fila('LF-2026-000009')]);
         },
+        vencidas: (codigo) => {
+          pedidos.push(`VENCIDAS:${codigo ?? '*'}`);
+          return Promise.resolve([{ ...fila('LF-2026-000007'), estado: 'VENCIDA' }]);
+        },
       },
       cache: {
         leer: (clave) => Promise.resolve(guardados.get(clave) ?? null),
@@ -50,6 +54,13 @@ describe('ReporteLicencias (007)', () => {
   beforeEach(() => {
     guardados = new Map();
     pedidos = [];
+  });
+
+  it('VENCIDAS pide las licencias vencidas a su fuente (023)', async () => {
+    const vencidas = await crear().ejecutar({ situacion: 'VENCIDAS', codigoReceta: 'LIC-09' });
+
+    expect(pedidos).toEqual(['VENCIDAS:LIC-09']);
+    expect(vencidas.filas).toEqual([{ ...fila('LF-2026-000007'), estado: 'VENCIDA' }]);
   });
 
   it('cada situación pide a su fuente con el código de licencia', async () => {

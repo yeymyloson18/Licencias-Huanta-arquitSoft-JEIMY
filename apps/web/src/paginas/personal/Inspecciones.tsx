@@ -11,6 +11,7 @@ import {
 } from '../../servicios/clienteApi';
 import { useSesion } from '../../sesion/ProveedorSesion';
 import { InsigniaEstado } from '../../componentes/InsigniaEstado';
+import { tieneAlgunRol } from '../../sesion/roles-efectivos';
 
 // Inspecciones ITSE (historia 2 de la 006, contracts/portal-006.md). La jefatura ve todas y asigna;
 // el inspector ve solo las suyas, en tarjetas pensadas para el celular.
@@ -152,7 +153,8 @@ function FormularioAsignar({
 /** Página `/personal/inspecciones`. */
 export function Inspecciones() {
   const { sesion } = useSesion();
-  const esJefatura = sesion?.usuario.roles.includes('JEFATURA') ?? false;
+  // 023: el ADMINISTRADOR cuenta con todos los roles.
+  const esJefatura = tieneAlgunRol(sesion?.usuario.roles ?? [], ['JEFATURA']);
   const idFiltro = useId();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [carga, setCarga] = useState<Carga>({ tipo: 'cargando' });

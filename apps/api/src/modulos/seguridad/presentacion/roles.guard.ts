@@ -1,13 +1,15 @@
 import { type CanActivate, type ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ErrorProblema } from '../../../compartido/presentacion/error-problema';
-import type { Rol } from '../dominio/rol';
+import { type Rol, tieneAccesoTotal } from '../dominio/rol';
 import { METADATO_ROLES } from './decoradores';
 import type { PeticionAutenticada } from './jwt-auth.guard';
 
 /**
  * Comprueba que el usuario tenga al menos uno de los roles declarados con `@Roles(...)` (FR-012 a
  * FR-014); si no, 403 `sin-permiso`. Usa los roles que resolvió `JwtAuthGuard`, que corre antes.
+ * Desde la 023 el ADMINISTRADOR accede a todo el sistema (decisión de la usuaria): pasa cualquier
+ * restricción de rol y cada acción queda en la auditoría con su nombre.
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
@@ -26,7 +28,7 @@ export class RolesGuard implements CanActivate {
     if (sesion === undefined) {
       throw ErrorProblema.noAutenticado();
     }
-    if (!sesion.roles.some((rol) => admitidos.includes(rol))) {
+    if (!tieneAccesoTotal(sesion.roles) && !sesion.roles.some((rol) => admitidos.includes(rol))) {
       throw ErrorProblema.sinPermiso();
     }
     return true;

@@ -13,6 +13,7 @@ import { useSesion } from '../../sesion/ProveedorSesion';
 import { ESTADOS, formatearFecha } from './Expedientes';
 import { esDeRepresentanteLegal, titularMostrado } from '../../componentes/titular';
 import { InsigniaEstado } from '../../componentes/InsigniaEstado';
+import { tieneAlgunRol } from '../../sesion/roles-efectivos';
 
 // Detalle del expediente para el personal (historia 4 de la 004): datos, historial y documentos con
 // descarga. La API registra quién abrió el detalle (VER_DETALLE).
@@ -49,15 +50,14 @@ export function DetalleExpediente() {
   const [avisoDescarga, setAvisoDescarga] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const { sesion } = useSesion();
-  const esEvaluador = sesion?.usuario.roles.includes('EVALUADOR') ?? false;
-  const esJefatura = sesion?.usuario.roles.includes('JEFATURA') ?? false;
+  // 023: el ADMINISTRADOR cuenta con todos los roles (roles-efectivos.ts).
+  const roles = sesion?.usuario.roles ?? [];
+  const esEvaluador = tieneAlgunRol(roles, ['EVALUADOR']);
+  const esJefatura = tieneAlgunRol(roles, ['JEFATURA']);
   // La licencia la ven y descargan MESA_PARTES, EVALUADOR y JEFATURA (006).
-  const puedeVerLicencia =
-    sesion?.usuario.roles.some((rol) => ['MESA_PARTES', 'EVALUADOR', 'JEFATURA'].includes(rol)) ??
-    false;
+  const puedeVerLicencia = tieneAlgunRol(roles, ['MESA_PARTES', 'EVALUADOR', 'JEFATURA']);
   // El PDF de la esquela lo descargan EVALUADOR, CAJA y JEFATURA (005).
-  const puedeDescargarEsquela =
-    sesion?.usuario.roles.some((rol) => ['EVALUADOR', 'CAJA', 'JEFATURA'].includes(rol)) ?? false;
+  const puedeDescargarEsquela = tieneAlgunRol(roles, ['EVALUADOR', 'CAJA', 'JEFATURA']);
 
   const cargar = useCallback(async () => {
     setCarga({ tipo: 'cargando' });

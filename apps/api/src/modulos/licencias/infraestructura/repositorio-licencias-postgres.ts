@@ -140,6 +140,43 @@ export class RepositorioLicenciasPostgres
       return certificados.map((c) => aFilaReporte(c.licencia, deFechaBase(c.vence_en)));
     });
   }
+  vencidas(hoy: Fecha, codigoReceta: string | undefined): Promise<LicenciaParaReporte[]> {
+    return this.lectura.leer(async (prisma) => {
+      const receta = codigoReceta === undefined ? {} : { codigo_receta: codigoReceta };
+      const [porVigencia, porItse] = await Promise.all([
+        prisma.licencia.findMany({
+          where: { vigente_hasta: { lt: comoFechaBase(hoy) }, ...receta },
+          select: { ...CAMPOS_REPORTE, vigente_hasta: true },
+        }),
+        prisma.certificado_itse.findMany({
+          where: {
+            vence_en: { lt: comoFechaBase(hoy) },
+            licencia: { estado: 'VIGENTE', ...receta },
+          },
+          select: { vence_en: true, licencia: { select: CAMPOS_REPORTE } },
+        }),
+      ]);
+      // Una fila por licencia, con la fecha de vencimiento más antigua.
+      const porNumero = new Map<string, LicenciaParaReporte>();
+      const agregar = (fila: LicenciaParaReporte) => {
+        const actual = porNumero.get(fila.numero);
+        if (actual === undefined || fila.fecha < actual.fecha) {
+          porNumero.set(fila.numero, { ...fila, estado: 'VENCIDA' });
+        }
+      };
+      for (const licencia of porVigencia) {
+        if (licencia.vigente_hasta !== null) {
+          agregar(aFilaReporte(licencia, deFechaBase(licencia.vigente_hasta)));
+        }
+      }
+      for (const certificado of porItse) {
+        agregar(aFilaReporte(certificado.licencia, deFechaBase(certificado.vence_en)));
+      }
+      return [...porNumero.values()].sort(
+        (a, b) => a.fecha.localeCompare(b.fecha) || a.numero.localeCompare(b.numero),
+      );
+    });
+  }
 
   async vigenteDe(numeroExpediente: string): Promise<Licencia | null> {
     const fila = await this.prisma.licencia.findFirst({

@@ -10,6 +10,7 @@ export const cargarCatalogo = () => import('./admin/Catalogo');
 export const cargarEditarReceta = () => import('./admin/EditarReceta');
 export const cargarAuditoriaSeguridad = () => import('./admin/AuditoriaSeguridad');
 export const cargarFeriados = () => import('./admin/Feriados');
+export const cargarLicenciasAdmin = () => import('./admin/Licencias');
 export const cargarTablero = () => import('./personal/Tablero');
 export const cargarAlertas = () => import('./personal/Alertas');
 export const cargarInspecciones = () => import('./personal/Inspecciones');

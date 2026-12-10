@@ -108,20 +108,21 @@ describe('Matriz de permisos de Trámites (SC-003 de la 004)', () => {
       expect(await contar()).toEqual(antes);
     });
 
-    it.each<Rol>(['INSPECTOR', 'CAJA', 'ADMINISTRADOR'])(
-      '%s → 403 sin cambiar datos',
+    // 023: el ADMINISTRADOR accede a todo el sistema.
+    it.each<Rol>(['INSPECTOR', 'CAJA'])('%s → 403 sin cambiar datos', async (rol) => {
+      const antes = await contar();
+      expect((await operar(token(rol))).status).toBe(403);
+      expect(await contar()).toEqual(antes);
+    });
+
+    it.each<Rol>(['MESA_PARTES', 'EVALUADOR', 'JEFATURA', 'ADMINISTRADOR'])(
+      '%s tiene acceso',
       async (rol) => {
-        const antes = await contar();
-        expect((await operar(token(rol))).status).toBe(403);
-        expect(await contar()).toEqual(antes);
+        const respuesta = await operar(token(rol));
+        // La descarga usa un documento inexistente: pasa el control de roles y responde 404.
+        expect(nombre === 'descargarDocumento' ? 404 : 200).toBe(respuesta.status);
       },
     );
-
-    it.each<Rol>(['MESA_PARTES', 'EVALUADOR', 'JEFATURA'])('%s tiene acceso', async (rol) => {
-      const respuesta = await operar(token(rol));
-      // La descarga usa un documento inexistente: pasa el control de roles y responde 404.
-      expect(nombre === 'descargarDocumento' ? 404 : 200).toBe(respuesta.status);
-    });
   });
 
   describe.each(Object.keys(ESCRITURAS))('%s', (nombre) => {
@@ -133,7 +134,7 @@ describe('Matriz de permisos de Trámites (SC-003 de la 004)', () => {
       expect(await contar()).toEqual(antes);
     });
 
-    it.each<Rol>(['EVALUADOR', 'JEFATURA', 'INSPECTOR', 'CAJA', 'ADMINISTRADOR'])(
+    it.each<Rol>(['EVALUADOR', 'JEFATURA', 'INSPECTOR', 'CAJA'])(
       '%s → 403 sin cambiar datos',
       async (rol) => {
         const antes = await contar();

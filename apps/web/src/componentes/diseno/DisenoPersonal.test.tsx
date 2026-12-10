@@ -40,7 +40,7 @@ describe('DisenoPersonal (US1)', () => {
 
     expect(enlaces.map((enlace) => enlace.textContent)).toEqual([
       'Expedientes',
-      'Auditoría',
+      'Auditoría de pagos',
       'Inspecciones',
       'Alertas',
       'Tablero',

@@ -18,13 +18,14 @@ const FIJAS: Readonly<Record<string, string>> = {
   '/admin/catalogo': 'Catálogo',
   '/admin/auditoria': 'Auditoría',
   '/admin/feriados': 'Feriados',
+  '/admin/licencias': 'Licencias',
   '/personal/expedientes': 'Expedientes',
   '/personal/mesa-partes/nueva': 'Registrar solicitud',
   '/personal/caja': 'Caja',
   '/personal/inspecciones': 'Inspecciones',
   '/personal/tablero': 'Tablero',
   '/personal/alertas': 'Alertas',
-  '/personal/auditoria': 'Auditoría',
+  '/personal/auditoria': 'Auditoría de pagos',
   '/perfil': 'Mi perfil',
 };
 
