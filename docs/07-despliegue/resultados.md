@@ -1,6 +1,8 @@
 # Resultados de las mediciones (007)
 
-Dirección pública: **https://164-90-143-165.sslip.io** (droplet `164.90.143.165`, 2 GB, Ubuntu 24.04).
+Dirección pública: **https://licenciashuanta.lol** desde el 2026-12-09, detrás de Cloudflare (droplet
+`164.90.143.165`, 2 GB, Ubuntu 24.04). Las mediciones anteriores a esa fecha se hicieron con
+`https://164-90-143-165.sslip.io`.
 
 Las mediciones contra la dirección pública (tareas **[servidor]** T027, T034 y T038) se hicieron el
 2026-12-08, salvo las que dicen "pendiente". No hay cifras estimadas: cada resultado enlaza su
@@ -114,6 +116,32 @@ Comparación con el CI: en el runner de GitHub (4 procesadores y 15 GiB) el mism
 En el droplet de 2 GB y 1 procesador el límite práctico está cerca de 1,000 usuarios simultáneos;
 para más, se sube el tamaño del droplet o se agregan servidores (ADR-005, sin cambiar el código).
 
+
+## Dominio, DNS y CDN con Cloudflare (023)
+
+El 2026-12-09 el sistema pasó a `licenciashuanta.lol`, con su DNS delegado a Cloudflare y el proxy
+activado (nube naranja).
+
+| Comprobación | Esperado | Resultado |
+| --- | --- | --- |
+| DNS | Registro `A` del dominio al droplet, con proxy | ✅ `licenciashuanta.lol` → `164.90.143.165`, Proxied |
+| TLS entre Cloudflare y el servidor | Full (strict), certificado válido en el origen | ✅ Full (strict); Caddy obtuvo el certificado de Let's Encrypt para el dominio |
+| TLS hacia el visitante (testssl) | Solo TLS 1.3, HSTS | ✅ TLS 1.0, 1.1 y 1.2 no ofrecidos; TLS 1.3 ofrecido; HSTS 365 días; `Server: cloudflare` |
+| CDN | El segundo pedido de un archivo de `/assets/` sale de Cloudflare | ✅ `/assets/index-BbqxsSrs.js`: primero `cf-cache-status: MISS`, luego **`HIT`** |
+| OWASP ZAP baseline | 0 altas y 0 medias | ✅ 0 y 0; 64 reglas aprobadas; los mismos 4 avisos informativos de antes |
+| Lighthouse móvil | Accesibilidad ≥ 90 | ✅ 100 en inicio, asistente y consulta; rendimiento 93, 93 y 96 |
+| IP real del visitante | La API ve la IP de la persona, no la de Cloudflare | ✅ Caddy confía solo en los rangos de Cloudflare y la API cuenta 2 saltos (PR #57) |
+
+Corrida de ZAP, Lighthouse y testssl: [48454909986](https://github.com/yeymyloson18/Licencias-Huanta-arquitSoft-JEIMY/actions/runs/48454909986). La prueba de la CDN la hizo la usuaria
+desde su computadora el 2026-12-09:
+
+```powershell
+$h=(Invoke-WebRequest https://licenciashuanta.lol -UseBasicParsing).Content; $a=[regex]::Match($h,'/assets/[^"]+\.js').Value
+curl.exe -sI "https://licenciashuanta.lol$a" | findstr /i "server cf-cache-status"   # MISS la primera vez, HIT la segunda
+```
+
+Pendiente opcional (paso 8 de `dominio-cloudflare.md`): restringir los puertos 80 y 443 del
+cortafuegos de DigitalOcean a los rangos de Cloudflare.
 
 ## Réplica de lectura de PostgreSQL (021)
 

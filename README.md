@@ -11,8 +11,8 @@ controla los plazos en días hábiles, registra la inspección ITSE y emite la l
 
 ## Sistema en línea
 
-El sistema está desplegado en **https://164-90-143-165.sslip.io** (DigitalOcean, desde el 2 de
-diciembre de 2026). Está en modo de demostración para la defensa: los códigos de un solo uso llegan
+El sistema está desplegado en **https://licenciashuanta.lol** (DigitalOcean, desde el 2 de diciembre
+de 2026; detrás de Cloudflare desde el 9 de diciembre). Está en modo de demostración para la defensa: los códigos de un solo uso llegan
 a un buzón protegido y los datos son de prueba. Los entregables del Sprint 3, la plataforma, el
 despliegue y sus evidencias están en [`docs/09-sprint-3/README.md`](docs/09-sprint-3/README.md).
 
@@ -652,9 +652,10 @@ k6, Lighthouse y ZAP.
 
 ## Tablero, despliegue en la nube y pruebas del sistema (funcionalidad 007)
 
-**Dirección pública:** https://164-90-143-165.sslip.io (droplet `164.90.143.165`, 2 GB, Ubuntu 24.04
-LTS). Mientras no haya dominio propio, el nombre lo da sslip.io. Con un dominio se cambia la variable
-`DOMINIO` y se sigue [`docs/07-despliegue/dominio-cloudflare.md`](docs/07-despliegue/dominio-cloudflare.md).
+**Dirección pública:** https://licenciashuanta.lol (droplet `164.90.143.165`, 2 GB, Ubuntu 24.04 LTS),
+con DNS, CDN y borde TLS en Cloudflare desde la funcionalidad 023
+([`docs/07-despliegue/dominio-cloudflare.md`](docs/07-despliegue/dominio-cloudflare.md)). Hasta el
+2026-12-09 el nombre lo daba sslip.io (`164-90-143-165.sslip.io`).
 
 - **Tablero** (`/personal/tablero`, rol JEFATURA). Rango de fechas, por defecto el mes actual. Muestra:
   - los expedientes presentados por estado;
@@ -743,7 +744,7 @@ Lo que depende del servidor queda para el Sprint 3.
 | 7        | Diseño de interfaz (UI/UX)                   | ✅ Hecho                  | CoreUI con modo claro y oscuro (013, ADR-012) e identidad visual de Huanta (018, ADR-013); accesibilidad 100 en Lighthouse; `docs/08-sprint-2/evidencias/rediseno-018/`                                    |
 | 8        | Escalabilidad del portal y del backend       | ✅ Hecho                  | Dos réplicas con balanceo en el servidor: con 1,000 usuarios, p95 3.99 s con 1 réplica y 1.94 s con 2 (0 % de errores); 2,000 usuarios en el CI con 0 % (`docs/07-despliegue/resultados.md`)               |
 | 9        | Escalabilidad de la base de datos            | ✅ Hecho                  | Réplica de lectura por streaming en el servidor (atraso 2.9 ms) para el tablero y los reportes, con respaldo en la principal; índices medidos con 10,000 expedientes, PgBouncer y respaldos (021, ADR-008) |
-| 10       | Dominio, DNS y CDN                           | 🟡 Parcial                | HTTPS con sslip.io y Let's Encrypt preparado; Cloudflare espera un dominio propio (ADR-010)                                                                                                                |
+| 10       | Dominio, DNS y CDN                           | ✅ Hecho                  | `licenciashuanta.lol` con DNS en Cloudflare, proxy y CDN (`cf-cache-status: HIT` en `/assets/`), TLS Full (strict) y solo TLS 1.3; ZAP 0 altas y 0 medias (023, ADR-010)                                   |
 | 11       | Caché                                        | ✅ Hecho                  | Redis (catálogo y reportes), caché del navegador por ruta, compresión (`docs/08-sprint-2/cache.md`)                                                                                                        |
 | 12       | Integración y despliegue continuos (CI/CD)   | ✅ Hecho                  | `ci.yml` (5 checks obligatorios), E2E y Postman; `cd.yml` despliega solo en el servidor, una réplica a la vez, con humo y vuelta atrás                                                                     |
 | 13       | Pruebas de carga con k6                      | ✅ Hecho                  | Servidor: 1,000 usuarios con p95 1.94 s y 0 % de errores tras corregir la memoria de Caddy; CI: 2,000 usuarios con p95 4 ms (`docs/07-despliegue/resultados.md`)                                           |

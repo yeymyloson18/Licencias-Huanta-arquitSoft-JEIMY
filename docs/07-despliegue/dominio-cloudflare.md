@@ -1,4 +1,10 @@
-# Cuando haya dominio: DNS, CDN y TLS con Cloudflare
+# Dominio, DNS, CDN y TLS con Cloudflare
+
+**Estado (2026-12-09):** hecho con `licenciashuanta.lol` (funcionalidad 023). Resultados en
+[`resultados.md`](resultados.md). Diferencias con los pasos de abajo: *Always Use HTTPS* quedó
+**apagado** en Cloudflare (Caddy ya redirige a HTTPS y así no se estorba la renovación del
+certificado) y no hicieron falta reglas de caché: Cloudflare ya guarda `/assets/` respetando el
+`Cache-Control` de Caddy y no guarda `/api/` ni `index.html`.
 
 Hoy el sistema usa `<ip-con-guiones>.sslip.io`: un nombre gratuito que apunta a la IP del servidor y
 permite un certificado válido de Let's Encrypt. Cuando la Municipalidad entregue un subdominio, o se
@@ -12,10 +18,11 @@ resto de esta guía configura Cloudflare para tener CDN y protección (ADR-010).
 | HTTPS con certificado válido (Let's Encrypt) | ✅ Hecho con sslip.io |
 | Solo TLS 1.3 entre el ciudadano y el servidor | ✅ Hecho (Caddy, `protocols tls1.3`) |
 | Caché de navegador de `/assets/` por un año e `index.html` sin caché | ✅ Hecho (Caddy) |
-| DNS delegado a Cloudflare con proxy | ⏳ Pendiente: sslip.io no se puede delegar |
-| CDN de Cloudflare para `/assets/` | ⏳ Pendiente |
-| TLS "Full (strict)" entre Cloudflare y el servidor | ⏳ Pendiente |
-| Origen que solo acepta conexiones desde Cloudflare | ⏳ Pendiente |
+| DNS delegado a Cloudflare con proxy | ✅ Hecho el 2026-12-09 con `licenciashuanta.lol` (023) |
+| CDN de Cloudflare para `/assets/` | ✅ Hecho: `cf-cache-status: HIT` |
+| TLS "Full (strict)" entre Cloudflare y el servidor | ✅ Hecho |
+| Que Caddy confíe en Cloudflare para la IP real (paso 7) | ✅ Hecho (PR #57; `TRUST_PROXY_SALTOS=2` por defecto) |
+| Origen que solo acepta conexiones desde Cloudflare | ⏳ Opcional: cortafuegos de DigitalOcean (paso 8) |
 
 ## Pasos (cuando exista el dominio)
 
