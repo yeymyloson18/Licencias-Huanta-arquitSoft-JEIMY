@@ -1,3 +1,5 @@
+import { tieneAlgunRol } from './roles-efectivos';
+
 // Pantalla de llegada después de ingresar (011): cada rol llega a su trabajo y el regreso a una
 // pantalla pedida antes de ingresar solo acepta rutas internas permitidas para sus roles.
 
@@ -52,7 +54,7 @@ const permitida = (ruta: string, roles: readonly string[]): boolean => {
   if (regla === undefined) {
     return false;
   }
-  return regla.roles === '*' || regla.roles.some((rol) => roles.includes(rol));
+  return regla.roles === '*' || tieneAlgunRol(roles, regla.roles);
 };
 
 /**

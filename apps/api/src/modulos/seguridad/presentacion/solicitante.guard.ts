@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ErrorProblema } from '../../../compartido/presentacion/error-problema';
 import type { EmisorTokensIdentidad } from '../dominio/puertos/emisor-tokens';
+import { tieneAccesoTotal } from '../dominio/rol';
 import { EMISOR_TOKENS } from '../tokens';
 import { JwtAuthGuard, type PeticionAutenticada } from './jwt-auth.guard';
 import type { IdentidadConfirmada } from './token-identidad.guard';
@@ -48,7 +49,9 @@ export class SolicitanteGuard implements CanActivate {
     }
     // No es un token de identidad: debe ser una sesión vigente del personal (401 si no).
     await this.jwt.canActivate(contexto);
-    if (peticion.sesionAutenticada?.roles.includes('MESA_PARTES') !== true) {
+    // 023: el ADMINISTRADOR también puede registrar solicitudes presenciales.
+    const roles = peticion.sesionAutenticada?.roles ?? [];
+    if (!roles.includes('MESA_PARTES') && !tieneAccesoTotal(roles)) {
       throw ErrorProblema.sinPermiso();
     }
     return true;

@@ -49,6 +49,10 @@ describe('RolesGuard', () => {
     expect(guard.canActivate(contexto('deCajaOJefatura', ['EVALUADOR', 'JEFATURA']))).toBe(true);
   });
 
+  it('el ADMINISTRADOR accede aunque no tenga el rol declarado (023)', () => {
+    expect(guard.canActivate(contexto('deCajaOJefatura', ['ADMINISTRADOR']))).toBe(true);
+  });
+
   it('sin ninguno de los roles admitidos responde 403 sin-permiso', () => {
     try {
       guard.canActivate(contexto('deCajaOJefatura', ['EVALUADOR']));

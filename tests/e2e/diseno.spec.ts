@@ -5,12 +5,27 @@ import { ingresar, type Rol, vigilarCsp, violacionesCsp } from './apoyo/sistema'
 // correcto, CSP, teclado del desplegable y corte de 768 px. Datos FICTICIOS.
 
 const OPCIONES: Readonly<Record<Rol, readonly string[]>> = {
-  ADMINISTRADOR: ['Panel', 'Usuarios', 'Catálogo', 'Feriados', 'Auditoría'],
+  // 023: el ADMINISTRADOR ve todo el sistema.
+  ADMINISTRADOR: [
+    'Panel',
+    'Usuarios',
+    'Catálogo',
+    'Feriados',
+    'Auditoría',
+    'Licencias',
+    'Expedientes',
+    'Registrar solicitud',
+    'Caja',
+    'Auditoría de pagos',
+    'Inspecciones',
+    'Alertas',
+    'Tablero',
+  ],
   MESA_PARTES: ['Expedientes', 'Registrar solicitud'],
   EVALUADOR: ['Expedientes'],
   CAJA: ['Caja'],
   INSPECTOR: ['Inspecciones'],
-  JEFATURA: ['Expedientes', 'Auditoría', 'Inspecciones', 'Alertas', 'Tablero'],
+  JEFATURA: ['Expedientes', 'Auditoría de pagos', 'Inspecciones', 'Alertas', 'Tablero'],
 };
 
 const sinDesplazamientoHorizontal = (pagina: Page): Promise<boolean> =>

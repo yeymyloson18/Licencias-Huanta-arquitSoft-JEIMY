@@ -1801,12 +1801,14 @@ paths:
     get:
       tags: [Reportes]
       operationId: reporteLicencias
-      summary: Licencias vigentes, en trámite y con ITSE por vencer, por tipo, giro y zona (RF18).
+      summary: Licencias vigentes, en trámite, con ITSE por vencer o vencidas, por tipo, giro y zona (RF18).
       description: >-
-        Solo rol JEFATURA (007). Devuelve 5,000 filas como máximo; `X-Reporte-Truncado: true` indica que hay
+        Rol JEFATURA (007) o ADMINISTRADOR (023). Devuelve 5,000 filas como máximo; `X-Reporte-Truncado: true` indica que hay
         más y conviene ajustar los filtros. Giro y zona se comparan sin distinguir mayúsculas ni tildes. Orden:
         VIGENTES por número, EN_TRAMITE por presentación (de la más antigua a la más nueva) e ITSE_POR_VENCER
-        por vencimiento (del más cercano al más lejano; vencen en 30 días o menos). EN_TRAMITE son los
+        por vencimiento (del más cercano al más lejano; vencen en 30 días o menos). VENCIDAS (023) son las
+        licencias cuya vigencia o certificado ITSE venció antes de hoy, una fila por licencia con la fecha de
+        vencimiento más antigua, de la más antigua a la más reciente. EN_TRAMITE son los
         estados REGISTRADO, EN_EVALUACION, OBSERVADO, PENDIENTE_PAGO, PAGADO, EN_INSPECCION y APROBADO. El CSV
         va en UTF-8 con BOM, separado por punto y coma, con fin de línea CRLF y las columnas
         `numero;codigoReceta;titular;giro;zona;estado;fecha`; un valor que empieza con `=`, `+`, `-` o `@`
@@ -1816,7 +1818,7 @@ paths:
         - name: situacion
           in: query
           required: true
-          schema: { type: string, enum: [VIGENTES, EN_TRAMITE, ITSE_POR_VENCER] }
+          schema: { type: string, enum: [VIGENTES, EN_TRAMITE, ITSE_POR_VENCER, VENCIDAS] }
         - $ref: '#/components/parameters/CodigoRecetaFiltro'
         - { name: giro, in: query, schema: { type: string, maxLength: 150 } }
         - { name: zona, in: query, schema: { type: string, maxLength: 150 } }

@@ -40,13 +40,14 @@ describe('migasDe', () => {
     ['/admin/catalogo', ['Panel', 'Catálogo']],
     ['/admin/auditoria', ['Panel', 'Auditoría']],
     ['/admin/feriados', ['Panel', 'Feriados']],
+    ['/admin/licencias', ['Panel', 'Licencias']],
     ['/personal/expedientes', ['Expedientes']],
     ['/personal/mesa-partes/nueva', ['Registrar solicitud']],
     ['/personal/caja', ['Caja']],
     ['/personal/inspecciones', ['Inspecciones']],
     ['/personal/tablero', ['Tablero']],
     ['/personal/alertas', ['Alertas']],
-    ['/personal/auditoria', ['Auditoría']],
+    ['/personal/auditoria', ['Auditoría de pagos']],
     ['/perfil', ['Mi perfil']],
   ])('%s → %j', (ruta, esperado) => {
     expect(etiquetas(ruta)).toEqual(esperado);

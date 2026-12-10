@@ -68,6 +68,10 @@ export class FuenteLicenciasFachada implements FuenteLicencias {
   async itsePorVencer(codigoReceta?: string): Promise<FilaReporte[]> {
     return (await this.licencias.itsePorVencer(codigoReceta)).map(aFila);
   }
+
+  async vencidas(codigoReceta?: string): Promise<FilaReporte[]> {
+    return (await this.licencias.licenciasVencidas(codigoReceta)).map(aFila);
+  }
 }
 
 export class FuenteCatalogoFachada implements FuenteCatalogo {

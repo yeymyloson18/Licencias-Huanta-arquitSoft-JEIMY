@@ -163,7 +163,8 @@ describe('Registro presencial en mesa de partes (historia 3 de la 004)', () => {
     expect(await prisma.expediente.count()).toBe(0);
   });
 
-  it.each<Rol>(['CAJA', 'INSPECTOR', 'EVALUADOR', 'JEFATURA', 'ADMINISTRADOR'])(
+  // 023: el ADMINISTRADOR también puede registrar solicitudes presenciales.
+  it.each<Rol>(['CAJA', 'INSPECTOR', 'EVALUADOR', 'JEFATURA'])(
     'con el rol %s → 403 al subir y al registrar, sin crear nada',
     async (rol) => {
       const cliente = await clienteConRoles(app, prisma, redis, [rol]);

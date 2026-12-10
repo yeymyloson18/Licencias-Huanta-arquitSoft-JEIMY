@@ -2,6 +2,7 @@ import type { components } from '@licencias/contracts';
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { useSesion } from '../sesion/ProveedorSesion';
+import { tieneAlgunRol } from '../sesion/roles-efectivos';
 
 type Rol = components['schemas']['Rol'];
 
@@ -35,7 +36,7 @@ export function RutaProtegida({ children, roles, permitirClaveTemporal = false }
   if (sesion.debeCambiarClave && !permitirClaveTemporal) {
     return <Navigate to="/cambiar-clave" replace />;
   }
-  if (roles !== undefined && !roles.some((rol) => sesion.usuario.roles.includes(rol))) {
+  if (roles !== undefined && !tieneAlgunRol(sesion.usuario.roles, roles)) {
     return (
       <main className="contenido">
         <p className="aviso aviso--error" role="alert">

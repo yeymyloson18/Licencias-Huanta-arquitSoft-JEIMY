@@ -1472,7 +1472,7 @@ export const obtenerTablero = async (
 // ----------------------------------------------------------------- reporte de licencias (007)
 
 export type FilaReporte = components['schemas']['FilaReporte'];
-export type SituacionReporte = 'VIGENTES' | 'EN_TRAMITE' | 'ITSE_POR_VENCER';
+export type SituacionReporte = 'VIGENTES' | 'EN_TRAMITE' | 'ITSE_POR_VENCER' | 'VENCIDAS';
 export interface FiltroReporte {
   readonly situacion: SituacionReporte;
   readonly codigoReceta?: string;
