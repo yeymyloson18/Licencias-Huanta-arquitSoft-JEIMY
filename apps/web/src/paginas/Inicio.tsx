@@ -4,7 +4,7 @@ import { Link, useLocation } from 'react-router';
 import plaza640 from '../assets/018/plaza-huanta-640.webp';
 import plaza720 from '../assets/018/plaza-huanta-720.webp';
 import plaza960 from '../assets/018/plaza-huanta-960.webp';
-import { iconoAyuda, iconoLupa } from '../componentes/diseno/iconos';
+import { iconoLupa } from '../componentes/diseno/iconos';
 import { formatearTasa } from '../componentes/formato';
 import { licenciasDeRuta, plazosDeRuta, RUTAS, tasaMinima } from '../componentes/rutas-textos';
 import { listarLicencias, type RecetaResumen } from '../servicios/clienteApi';
@@ -19,8 +19,8 @@ type Estado =
  *
  * Portada de la maqueta: la foto de la plaza (decorativa y con prioridad, research R-02) bajo un velo
  * suave del 35 %; el título y el subtítulo van en un recuadro oscuro al 65 % que asegura el contraste
- * AA en cualquier zona de la foto (6.05:1 en el peor caso, R-03, decisión de la usuaria); y solo dos
- * tarjetas de acceso. Debajo, desde la 024, "Elige la ruta de tu trámite": las rutas A, B y C con su
+ * AA en cualquier zona de la foto (6.05:1 en el peor caso, R-03, decisión de la usuaria); y la tarjeta
+ * "Consultar mi trámite" (025: la del asistente se quitó porque repetía "Responde 3 preguntas"). Debajo, desde la 024, "Elige la ruta de tu trámite": las rutas A, B y C con su
  * riesgo, para quién son y cómo es el trámite; cada una lleva a sus licencias (/rutas/a…). La tasa
  * "desde" y el plazo salen del catálogo. Si el catálogo falla, el aviso va en lugar de las tarjetas.
  */
@@ -74,11 +74,6 @@ export function Inicio() {
             </p>
           </div>
           <div className="portada__accesos">
-            <Link to="/asistente" className="portada__acceso">
-              <CIcon icon={iconoAyuda} className="portada__acceso-icono" aria-hidden="true" />
-              <span className="portada__acceso-titulo">¿Qué licencia necesito?</span>{' '}
-              <span className="portada__acceso-detalle">3 preguntas</span>
-            </Link>
             <Link to="/consulta" className="portada__acceso">
               <CIcon icon={iconoLupa} className="portada__acceso-icono" aria-hidden="true" />
               <span className="portada__acceso-titulo">Consultar mi trámite</span>{' '}
