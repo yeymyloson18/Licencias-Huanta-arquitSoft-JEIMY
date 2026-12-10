@@ -69,7 +69,7 @@ describe('Página de inicio del catálogo', () => {
     );
   });
 
-  it('ofrece el asistente de ruta con el botón "¿Qué licencia necesito?" (003)', async () => {
+  it('el asistente se ofrece una sola vez: "Responde 3 preguntas", sin tarjeta repetida (025)', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(nueveLicencias));
 
     render(
@@ -79,11 +79,14 @@ describe('Página de inicio del catálogo', () => {
     );
 
     await screen.findAllByRole('listitem');
-    // 018: es una tarjeta de la portada; su nombre accesible incluye "3 preguntas".
-    expect(screen.getByRole('link', { name: /^¿Qué licencia necesito\?/ })).toHaveAttribute(
-      'href',
-      '/asistente',
-    );
+    expect(
+      screen.queryByRole('link', { name: /¿Qué licencia necesito\?/ }),
+    ).not.toBeInTheDocument();
+    const enlaces = screen
+      .getAllByRole('link')
+      .filter((enlace) => enlace.getAttribute('href') === '/asistente');
+    expect(enlaces).toHaveLength(1);
+    expect(enlaces[0]).toHaveAccessibleName('Responde 3 preguntas');
   });
 
   it('ofrece "Consultar mi trámite" (004)', async () => {
@@ -212,20 +215,18 @@ describe('Página de inicio del catálogo', () => {
       expect(screen.queryByRole('img', { name: /plaza/i })).not.toBeInTheDocument();
     });
 
-    it('hay solo dos tarjetas de acceso, con su subtítulo, fuera del recuadro', async () => {
+    it('hay una sola tarjeta de acceso, con su subtítulo, fuera del recuadro', async () => {
       const { container } = montar();
       await screen.findAllByRole('listitem');
 
       const accesos = container.querySelectorAll('.portada__acceso');
-      expect(accesos).toHaveLength(2);
-      const asistente = screen.getByRole('link', { name: '¿Qué licencia necesito? 3 preguntas' });
+      expect(accesos).toHaveLength(1);
       const consulta = screen.getByRole('link', {
         name: 'Consultar mi trámite N.º de expediente + DNI',
       });
-      expect(asistente).toHaveAttribute('href', '/asistente');
       expect(consulta).toHaveAttribute('href', '/consulta');
       const recuadro = container.querySelector('.portada__recuadro') as HTMLElement;
-      expect(recuadro).not.toContainElement(asistente);
+      expect(recuadro).not.toContainElement(consulta);
     });
 
     it('con /#licencias (enlace "Licencias" de la cabecera) el foco va a las rutas', async () => {
