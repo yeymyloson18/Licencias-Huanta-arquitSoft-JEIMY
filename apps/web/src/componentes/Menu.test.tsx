@@ -232,19 +232,17 @@ describe('Menú del personal', () => {
     );
   });
 
-  it.each(['CAJA', 'EVALUADOR', 'ADMINISTRADOR'])(
-    '%s no ve "Registrar solicitud" (004)',
-    async (rol) => {
-      simularApi(conSesion([rol]));
-      montarEn(PANTALLA_PERSONAL);
+  // 023: el ADMINISTRADOR ve todo el menú.
+  it.each(['CAJA', 'EVALUADOR'])('%s no ve "Registrar solicitud" (004)', async (rol) => {
+    simularApi(conSesion([rol]));
+    montarEn(PANTALLA_PERSONAL);
 
-      const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
+    const menu = await screen.findByRole('navigation', { name: 'Menú del personal' });
 
-      expect(
-        within(menu).queryByRole('link', { name: 'Registrar solicitud' }),
-      ).not.toBeInTheDocument();
-    },
-  );
+    expect(
+      within(menu).queryByRole('link', { name: 'Registrar solicitud' }),
+    ).not.toBeInTheDocument();
+  });
 
   it('"Cerrar sesión" llama a la API y vuelve a /ingresar', async () => {
     const llamadas = simularApi(conSesion(['CAJA']));
