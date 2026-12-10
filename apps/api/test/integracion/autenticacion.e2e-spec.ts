@@ -197,13 +197,14 @@ describe('Inicio de sesión del personal (/auth)', () => {
     await request(servidor()).post('/api/v1/auth/cerrar-sesion').expect(204);
   });
 
-  it('con más de 30 minutos desde la última renovación no renueva (FR-003a)', async () => {
+  it('no se cierra por inactividad: renueva después de más de 30 minutos sin usarla (022)', async () => {
+    // Sin JORNADA_FIN (como en el CI) la sesión dura 8 horas; con jornada, hasta su fin.
     const usuario = await crearUsuarioDePrueba(prisma);
     const cookie = valorCookie(await entrar(usuario));
 
-    reloj.avanzar(30 * 60 + 1);
+    reloj.avanzar(2 * 3600);
 
-    await renovar(cookie).expect(401);
+    await renovar(cookie).expect(200);
   });
 
   it('con clave temporal solo permite cambiarla; después funciona con normalidad (FR-022)', async () => {

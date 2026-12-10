@@ -93,11 +93,13 @@ describe('RenovarSesion', () => {
     await rechaza(casoDeUso.ejecutar({ refreshToken: REFRESH }));
   });
 
-  it('con más de 30 minutos desde la última renovación no renueva (FR-003a)', async () => {
+  it('no se cierra por inactividad: renueva aunque pasen más de 30 minutos sin usarla (022)', async () => {
     const { reloj, casoDeUso } = await preparar();
-    reloj.avanzar(30 * 60 + 1);
+    reloj.avanzar(3 * 3600);
 
-    await rechaza(casoDeUso.ejecutar({ refreshToken: REFRESH }));
+    await expect(casoDeUso.ejecutar({ refreshToken: REFRESH })).resolves.toMatchObject({
+      accessToken: expect.any(String) as unknown,
+    });
   });
 
   it('una sesión revocada no renueva', async () => {

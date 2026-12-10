@@ -122,8 +122,9 @@ paths:
       operationId: renovarSesion
       summary: Renueva el token de acceso con la cookie `refresh_personal` y la rota.
       description: |
-        Sin cuerpo. Responde 401 si la cookie falta, la sesión fue revocada, pasaron 8 horas desde el
-        inicio de sesión o más de 30 minutos desde la última renovación. Reutilizar una cookie ya rotada
+        Sin cuerpo. Responde 401 si la cookie falta, la sesión fue revocada o la sesión venció: al fin
+        de la jornada laboral (`JORNADA_FIN`, hora de Lima) o, sin jornada o fuera de ella, a las 8 horas
+        del inicio. No se cierra por inactividad (022). Reutilizar una cookie ya rotada
         (más de 10 segundos después de la rotación) cierra todas las sesiones del usuario.
       security: [{ cookieRefresh: [] }]
       responses:
@@ -1894,7 +1895,7 @@ components:
   headers:
     CookieRefresh:
       description: |
-        `refresh_personal=<valor>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=<segundos hasta el máximo de 8 horas>`.
+        `refresh_personal=<valor>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=<segundos hasta que vence la sesión>`.
         Al cerrar sesión se envía con `Max-Age=0` para borrarla.
       schema: { type: string }
 

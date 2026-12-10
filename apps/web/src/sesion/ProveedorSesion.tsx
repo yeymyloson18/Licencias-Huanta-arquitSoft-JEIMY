@@ -9,7 +9,6 @@ import {
   useSyncExternalStore,
 } from 'react';
 import { cerrarSesion } from '../servicios/clienteApi';
-import { obtenerUltimaActividad, seguirActividad } from './actividad';
 import {
   fijarSesion,
   momentoEmision,
@@ -21,15 +20,16 @@ import { renovarSesion } from './renovacion';
 
 const MINUTO = 60_000;
 const RENOVAR_DESPUES_DE = 13 * MINUTO;
-const CERRAR_TRAS_INACTIVIDAD = 30 * MINUTO;
 const REVISAR_CADA = 30_000;
+/** Aviso cuando el servidor ya no renueva la sesión: terminó la jornada laboral (022). */
+export const AVISO_FIN_JORNADA = 'Su jornada terminó. Vuelva a ingresar con su clave y su código.';
 
 export type EstadoSesion = 'cargando' | 'sin-sesion' | 'con-sesion';
 
 export interface ContextoSesion {
   readonly estado: EstadoSesion;
   readonly sesion: SesionPersonal | null;
-  /** Aviso para mostrar en la siguiente pantalla (por ejemplo, cierre por inactividad). */
+  /** Aviso para mostrar en la siguiente pantalla (por ejemplo, fin de la jornada). */
   readonly aviso: string | null;
   readonly entrar: (sesion: SesionPersonal) => void;
   readonly salir: (aviso?: string) => Promise<void>;
@@ -40,8 +40,9 @@ const Contexto = createContext<ContextoSesion | null>(null);
 
 /**
  * Sesión del personal en el portal (contracts/portal-seguridad.md): recupera la sesión desde la
- * cookie al abrir, renueva el token a los 13 minutos si hubo actividad en los últimos 30 y cierra la
- * sesión tras 30 minutos sin actividad.
+ * cookie al abrir y renueva el token cada 13 minutos. Desde la 022 no se cierra por inactividad:
+ * la sesión dura hasta el fin de la jornada laboral (lo decide el servidor) o hasta que la persona
+ * sale; cuando el servidor ya no la renueva, avisa que la jornada terminó.
  */
 export function ProveedorSesion({ children }: { readonly children: ReactNode }) {
   const sesion = useSyncExternalStore(suscribirSesion, obtenerSesion);
@@ -60,8 +61,6 @@ export function ProveedorSesion({ children }: { readonly children: ReactNode }) 
     };
   }, []);
 
-  useEffect(() => seguirActividad(), []);
-
   const salir = useCallback(async (mensaje?: string) => {
     try {
       await cerrarSesion();
@@ -76,18 +75,19 @@ export function ProveedorSesion({ children }: { readonly children: ReactNode }) 
       return;
     }
     const intervalo = setInterval(() => {
-      const ahora = Date.now();
-      const inactivo = ahora - obtenerUltimaActividad();
-      if (inactivo >= CERRAR_TRAS_INACTIVIDAD) {
-        void salir('Su sesión se cerró por inactividad');
-      } else if (ahora - momentoEmision() >= RENOVAR_DESPUES_DE) {
-        void renovarSesion();
+      if (Date.now() - momentoEmision() >= RENOVAR_DESPUES_DE) {
+        void renovarSesion().then((renovada) => {
+          // Sin red se conserva la sesión; si el servidor la rechazó, terminó la jornada.
+          if (!renovada && obtenerSesion() === null) {
+            setAviso(AVISO_FIN_JORNADA);
+          }
+        });
       }
     }, REVISAR_CADA);
     return () => {
       clearInterval(intervalo);
     };
-  }, [sesion, salir]);
+  }, [sesion]);
 
   const valor = useMemo<ContextoSesion>(
     () => ({

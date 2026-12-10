@@ -4,7 +4,7 @@ import { json, problema, sesionDePrueba, simularApi } from '../pruebas/api-simul
 import { montarEn } from '../pruebas/montar';
 import { listarLicencias } from '../servicios/clienteApi';
 import { obtenerSesion, reiniciarSesion } from './almacen-sesion';
-import { ProveedorSesion } from './ProveedorSesion';
+import { AVISO_FIN_JORNADA, ProveedorSesion } from './ProveedorSesion';
 
 describe('ProveedorSesion', () => {
   afterEach(() => {
@@ -62,11 +62,39 @@ describe('ProveedorSesion', () => {
     expect(catalogo[1]?.autorizacion).toBe(`Bearer token-${String(renovaciones)}`);
   });
 
-  it('30 minutos sin actividad cierran la sesión con un aviso', async () => {
+  it('sin actividad la sesión no se cierra: se renueva sola cada 13 minutos (022)', async () => {
     jest.useFakeTimers();
+    let renovaciones = 0;
     const llamadas = simularApi({
-      'POST /auth/renovar': () => json(sesionDePrueba()),
+      'POST /auth/renovar': () => {
+        renovaciones += 1;
+        return json(sesionDePrueba({}, `token-${String(renovaciones)}`));
+      },
       'POST /auth/cerrar-sesion': () => new Response(null, { status: 204 }),
+      'GET /catalogo/recetas': () => json([]),
+    });
+    montarEn('/cambiar-clave');
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(100);
+    });
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(2 * 60 * 60 * 1000);
+    });
+
+    expect(obtenerSesion()).not.toBeNull();
+    expect(renovaciones).toBeGreaterThan(5);
+    expect(llamadas.some((l) => l.clave === 'POST /auth/cerrar-sesion')).toBe(false);
+  });
+
+  it('cuando el servidor ya no renueva (fin de la jornada) avisa que vuelva a ingresar', async () => {
+    jest.useFakeTimers();
+    let renovaciones = 0;
+    simularApi({
+      'POST /auth/renovar': () => {
+        renovaciones += 1;
+        return renovaciones === 1 ? json(sesionDePrueba()) : problema(401, 'no-autenticado');
+      },
       'GET /catalogo/recetas': () => json([]),
     });
     montarEn('/cambiar-clave');
@@ -76,12 +104,11 @@ describe('ProveedorSesion', () => {
     expect(obtenerSesion()).not.toBeNull();
 
     await act(async () => {
-      await jest.advanceTimersByTimeAsync(30 * 60 * 1000 + 60_000);
+      await jest.advanceTimersByTimeAsync(14 * 60 * 1000);
     });
 
     expect(obtenerSesion()).toBeNull();
-    expect(llamadas.some((l) => l.clave === 'POST /auth/cerrar-sesion')).toBe(true);
-    expect(screen.getByText('Su sesión se cerró por inactividad')).toBeInTheDocument();
+    expect(screen.getByText(AVISO_FIN_JORNADA)).toBeInTheDocument();
   });
 
   it('nunca guarda el token en localStorage ni en sessionStorage', async () => {

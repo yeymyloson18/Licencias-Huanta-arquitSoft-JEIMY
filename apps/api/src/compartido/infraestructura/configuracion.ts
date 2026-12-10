@@ -75,6 +75,11 @@ const esquemaConfiguracion = z.object({
   // para la demostración (sin proveedor de SMS). Fuera de producción no cambia nada.
   BUZON_DEMOSTRACION: z.enum(['si', 'no']).default('no'),
   TRUST_PROXY_SALTOS: z.coerce.number().int().min(0).default(1),
+  // 022: fin de la jornada laboral del personal ("HH:MM", hora de Lima). Sin valor, la sesión dura 8 h.
+  JORNADA_FIN: z
+    .string()
+    .regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Debe ser una hora HH:MM')
+    .optional(),
   ALMACEN_ARCHIVOS_RUTA: z
     .string()
     .refine((ruta) => isAbsolute(ruta))
@@ -164,6 +169,8 @@ export interface Configuracion {
    */
   readonly buzonDemostracion: boolean;
   readonly trustProxySaltos: number;
+  /** 022: fin de la jornada laboral ("HH:MM", hora de Lima), si está configurado. */
+  readonly jornadaFin?: string;
   readonly almacenArchivosRuta: string;
   /** 0 = sin temporizador (los eventos se procesan a mano, en las pruebas). */
   readonly despachadorIntervaloMs: number;
@@ -290,6 +297,7 @@ export const cargarConfiguracion = (
       datos.BUZON_DEMOSTRACION === 'si' &&
       (datos.ENVIO_OTP === 'buzon' || datos.ENVIO_AVISOS === 'buzon'),
     trustProxySaltos: datos.TRUST_PROXY_SALTOS,
+    ...(datos.JORNADA_FIN === undefined ? {} : { jornadaFin: datos.JORNADA_FIN }),
     almacenArchivosRuta: datos.ALMACEN_ARCHIVOS_RUTA,
     despachadorIntervaloMs: datos.DESPACHADOR_INTERVALO_MS,
     urlPublicaPortal: datos.URL_PUBLICA_PORTAL,

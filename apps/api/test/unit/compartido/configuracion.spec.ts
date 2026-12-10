@@ -52,6 +52,19 @@ describe('cargarConfiguracion', () => {
     });
   });
 
+  describe('jornada laboral (022)', () => {
+    it('sin JORNADA_FIN no hay jornada', () => {
+      expect(cargarConfiguracion(base).jornadaFin).toBeUndefined();
+    });
+
+    it('lee JORNADA_FIN en formato HH:MM y rechaza otro formato', () => {
+      expect(cargarConfiguracion({ ...base, JORNADA_FIN: '17:00' }).jornadaFin).toBe('17:00');
+      expect(mensajeDe(() => cargarConfiguracion({ ...base, JORNADA_FIN: '5pm' }))).toContain(
+        'JORNADA_FIN',
+      );
+    });
+  });
+
   describe('réplica de lectura (021)', () => {
     it('no define la réplica si falta DATABASE_URL_LECTURA', () => {
       expect(cargarConfiguracion(base).urlBaseDeDatosLectura).toBeUndefined();

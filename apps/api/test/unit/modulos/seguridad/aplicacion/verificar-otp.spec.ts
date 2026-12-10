@@ -5,6 +5,7 @@ import {
 import { ErrorLimitadorNoDisponible } from '../../../../../src/modulos/seguridad/dominio/puertos/limitador-intentos';
 import { VerificarOtp } from '../../../../../src/modulos/seguridad/aplicacion/verificar-otp';
 import { CodigoOtp } from '../../../../../src/modulos/seguridad/dominio/codigo-otp';
+import type { JornadaLaboral } from '../../../../../src/modulos/seguridad/dominio/jornada-laboral';
 import {
   EmisorFalso,
   EventosFalsos,
@@ -22,7 +23,7 @@ import { AuditoriaEnMemoria, ProtectorFalso } from './dobles';
 
 const IP = '10.0.0.1';
 
-const preparar = async (opciones: OpcionesUsuario = {}) => {
+const preparar = async (opciones: OpcionesUsuario = {}, jornada?: JornadaLaboral) => {
   const usuarios = new RepositorioUsuariosEnMemoria();
   const codigos = new RepositorioCodigosEnMemoria();
   const sesiones = new RepositorioSesionesEnMemoria();
@@ -53,6 +54,7 @@ const preparar = async (opciones: OpcionesUsuario = {}) => {
     limitador,
     auditoria,
     protector: new ProtectorFalso(),
+    ...(jornada === undefined ? {} : { jornada }),
   });
   return {
     usuarios,
@@ -154,6 +156,26 @@ describe('VerificarOtp: auditoría de seguridad (009)', () => {
 });
 
 describe('VerificarOtp (paso 2)', () => {
+  it('con jornada laboral la sesión vence a las 17:00 de Lima (022)', async () => {
+    const { casoDeUso } = await preparar(
+      {},
+      {
+        finMinutos: 17 * 60,
+        desfaseUtcMinutos: -300,
+        horasFueraDeJornada: 8,
+      },
+    );
+
+    const resultado = await casoDeUso.ejecutar({
+      ip: IP,
+      desafioId: 'desafio-1',
+      codigo: '654321',
+    });
+
+    // T0 = 10:00 UTC = 05:00 en Lima → vence a las 17:00 de Lima = 22:00 UTC.
+    expect(resultado.venceMaximoEn).toEqual(new Date('2026-11-17T22:00:00.000Z'));
+  });
+
   it('con el código correcto abre una sesión de 8 h y firma el token', async () => {
     const { usuario, sesiones, emisor, eventos, casoDeUso } = await preparar();
 

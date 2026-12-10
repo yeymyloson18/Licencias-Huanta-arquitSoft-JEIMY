@@ -6,15 +6,14 @@ import type {
   ConsultaPanel,
 } from '../dominio/puertos/consulta-panel';
 import { esRol, type Rol } from '../dominio/rol';
-import { TREINTA_MINUTOS_MS } from '../dominio/sesion';
 import { esUuid } from './uuid';
 
 const HEX = /^[0-9a-f]+$/;
 
 const sesionesAbiertas = (ahora: Date): Prisma.sesionWhereInput => ({
   revocada_en: null,
+  // 022: sin cierre por inactividad, una sesión está abierta hasta que vence o se revoca.
   vence_maximo_en: { gt: ahora },
-  ultima_actividad_en: { gt: new Date(ahora.getTime() - TREINTA_MINUTOS_MS) },
 });
 
 /** Conteos del panel sobre `seguridad.usuario`, `usuario_rol` y `sesion` (research §R-06, 009). */
