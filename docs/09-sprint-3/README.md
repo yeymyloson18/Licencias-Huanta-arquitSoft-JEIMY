@@ -15,10 +15,12 @@ servidor aparece aquí: las variables y los secretos se nombran, nunca se escrib
 
 ## 1. Proyecto integrado y desplegado
 
-**Dirección pública: https://164-90-143-165.sslip.io**
+**Dirección pública: https://licenciashuanta.lol**
 
-Sin dominio propio, el nombre lo da sslip.io a partir de la IP del servidor. El certificado es de
-Let's Encrypt y el servidor solo acepta TLS 1.3.
+Desde el 2026-12-09 (funcionalidad 023) el dominio propio tiene su DNS en Cloudflare, con proxy y
+CDN. Cloudflare atiende con TLS 1.3 y se conecta al servidor en modo Full (strict) con el
+certificado de Let's Encrypt de Caddy. Del 2 al 9 de diciembre la dirección fue
+`https://164-90-143-165.sslip.io`.
 
 | Qué | Dirección | Acceso |
 | --- | --- | --- |
