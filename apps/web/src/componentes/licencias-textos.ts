@@ -27,6 +27,8 @@ export interface TextoLicencia {
   readonly icono: Icono;
   /** Aviso de condiciones del detalle; hoy solo la bodega. */
   readonly aviso?: string;
+  /** 024: ejemplos orientativos de negocios (el riesgo final lo confirma la inspección ITSE). */
+  readonly ejemplos: string;
   /** Orden en la portada: la bodega primero (0) y luego LIC-01 a LIC-08 (1 a 8). */
   readonly orden: number;
 }
@@ -38,54 +40,63 @@ export const LICENCIAS_TEXTOS: Readonly<Record<string, TextoLicencia>> = {
     icono: iconoTienda,
     aviso:
       'Solo bodegas de hasta 50 m², en el 1.er o 2.º piso de tu vivienda, con acceso directo a la calle.',
+    ejemplos: 'Bodega, abarrotes del barrio',
     orden: 0,
   },
   'LIC-01': {
     titulo: 'Riesgo bajo',
     descripcion: 'Tiendas, oficinas y servicios pequeños · ITSE posterior',
     icono: iconoBolsa,
+    ejemplos: 'Zapatería, tienda de ropa, librería, peluquería',
     orden: 1,
   },
   'LIC-02': {
     titulo: 'Riesgo medio',
     descripcion: 'Restaurantes y talleres · ITSE posterior',
     icono: iconoCubiertos,
+    ejemplos: 'Restaurante, taller pequeño, cabina de internet',
     orden: 2,
   },
   'LIC-03': {
     titulo: 'Riesgo alto',
     descripcion: 'Locales de mayor aforo · ITSE previa',
     icono: iconoEdificio,
+    ejemplos: 'Hostal, gimnasio, centro de estudios, local de eventos',
     orden: 3,
   },
   'LIC-04': {
     titulo: 'Riesgo muy alto',
     descripcion: 'Discotecas, grifos, industrias · ITSE previa',
     icono: iconoFabrica,
+    ejemplos: 'Discoteca, grifo, depósito de gas, fábrica',
     orden: 4,
   },
   'LIC-05': {
     titulo: 'Corporativa',
     descripcion: 'Mercados, galerías y centros comerciales',
     icono: iconoEdificios,
+    ejemplos: 'Mercado de abastos, galería, centro comercial',
     orden: 5,
   },
   'LIC-06': {
     titulo: 'Cesionarios · riesgo medio',
     descripcion: 'Puesto dentro de otro local · ITSE posterior',
     icono: iconoPersonas,
+    ejemplos: 'Puesto de verduras, stand de celulares',
     orden: 6,
   },
   'LIC-07': {
     titulo: 'Cesionarios · riesgo alto',
     descripcion: 'Puesto dentro de otro local · ITSE previa',
     icono: iconoGrupo,
+    ejemplos: 'Stand con cocina o mucho público dentro de una galería',
     orden: 7,
   },
   'LIC-08': {
     titulo: 'Cesionarios · riesgo muy alto',
     descripcion: 'Puesto dentro de otro local · ITSE previa',
     icono: iconoPersonasMas,
+    ejemplos: 'Puesto con productos peligrosos dentro de un mercado',
     orden: 8,
   },
 };

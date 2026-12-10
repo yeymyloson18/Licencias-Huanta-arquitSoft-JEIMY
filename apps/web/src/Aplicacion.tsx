@@ -11,6 +11,7 @@ import { Asistente } from './paginas/Asistente';
 import { Consulta } from './paginas/Consulta';
 import { Ingresar } from './paginas/Ingresar';
 import { Inicio } from './paginas/Inicio';
+import { Ruta } from './paginas/Ruta';
 import { Licencia } from './paginas/Licencia';
 import { Comprobante } from './paginas/tramite/Comprobante';
 import { Identidad } from './paginas/tramite/Identidad';
@@ -115,6 +116,7 @@ export function RutasAplicacion() {
         <Routes>
           <Route element={<Diseno />}>
             <Route path="/" element={<Inicio />} />
+            <Route path="/rutas/:ruta" element={<Ruta />} />
             <Route path="/asistente" element={<Asistente />} />
             <Route path="/licencias/:codigo" element={<Licencia />} />
             <Route path="/ingresar" element={<Ingresar />} />

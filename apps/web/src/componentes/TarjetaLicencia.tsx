@@ -7,6 +7,8 @@ import { textoDe } from './licencias-textos';
 
 interface Propiedades {
   readonly licencia: RecetaResumen;
+  /** 024: en la página de una ruta se muestran ejemplos de negocios. */
+  readonly conEjemplos?: boolean;
 }
 
 /**
@@ -16,7 +18,7 @@ interface Propiedades {
  * el título corto, la descripción y el ícono son los textos fijos de la maqueta (R-06). El nombre
  * accesible del enlace incluye el nombre completo del catálogo. Toda la tarjeta se puede pulsar.
  */
-export function TarjetaLicencia({ licencia }: Propiedades) {
+export function TarjetaLicencia({ licencia, conEjemplos = false }: Propiedades) {
   const texto = textoDe(licencia.codigo);
   const gratis = Number(licencia.tasa) === 0;
 
@@ -37,6 +39,12 @@ export function TarjetaLicencia({ licencia }: Propiedades) {
         </Link>
       </h2>
       {texto !== null && <p className="tarjeta-licencia__descripcion">{texto.descripcion}</p>}
+      {conEjemplos && texto !== null && (
+        <p className="tarjeta-licencia__ejemplos">
+          <span className="tarjeta-licencia__ejemplos-etiqueta">Ejemplos: </span>
+          {texto.ejemplos}
+        </p>
+      )}
       <p className="tarjeta-licencia__datos">
         <span className={`etiqueta-tasa etiqueta-tasa--${gratis ? 'gratis' : 'ambar'}`}>
           <span className="visually-hidden">Tasa: </span>

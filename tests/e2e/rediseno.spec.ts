@@ -34,6 +34,7 @@ const POR_ROL: Readonly<Record<'PUBLICO' | Rol, readonly Direccion[]>> = {
     { patron: '/', ruta: '/' },
     { patron: '/asistente', ruta: '/asistente' },
     { patron: '/licencias/:codigo', ruta: '/licencias/LIC-09' },
+    { patron: '/rutas/:ruta', ruta: '/rutas/a' },
     { patron: '/ingresar', ruta: '/ingresar' },
     { patron: '/consulta', ruta: '/consulta' },
     { patron: '/verificar/:codigo', ruta: '/verificar/LF-2026-999999' },

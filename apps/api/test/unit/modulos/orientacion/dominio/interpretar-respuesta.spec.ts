@@ -1,9 +1,32 @@
-import { interpretarRespuesta } from '../../../../../src/modulos/orientacion/dominio/interpretar-respuesta';
+import {
+  interpretarRespuesta,
+  quitarEmojis,
+} from '../../../../../src/modulos/orientacion/dominio/interpretar-respuesta';
 
 // research R-06 de la 012: el sistema no confía en el modelo. Valida su JSON sin dependencias externas
 // (el dominio no importa zod) y recorta el texto a 1,200 caracteres.
 
 const json = (objeto: unknown) => JSON.stringify(objeto);
+
+describe('quitarEmojis (024)', () => {
+  it('quita los emojis, sus modificadores y los espacios que sobran', () => {
+    expect(quitarEmojis('¡Hola! \u{1F44B} La tasa es S/ 177.10 \u{1F3EA}.')).toBe(
+      '¡Hola! La tasa es S/ 177.10.',
+    );
+    expect(quitarEmojis('Listo \u{2705}\u{FE0F} \u{1F44D}\u{1F3FD}')).toBe('Listo');
+    expect(quitarEmojis('N.º de expediente: EXP-2026-000001')).toBe(
+      'N.º de expediente: EXP-2026-000001',
+    );
+  });
+
+  it('una respuesta del modelo llega sin emojis', () => {
+    expect(
+      interpretarRespuesta(
+        JSON.stringify({ tipo: 'RESPONDIDA', texto: '\u{1F600} Necesitas tu DNI.' }),
+      )?.texto,
+    ).toBe('Necesitas tu DNI.');
+  });
+});
 
 describe('interpretarRespuesta', () => {
   it('un JSON válido es una RespuestaModelo', () => {
