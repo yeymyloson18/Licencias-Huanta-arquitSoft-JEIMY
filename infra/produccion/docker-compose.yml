@@ -38,6 +38,9 @@ x-api: &api
     URL_PUBLICA_PORTAL: https://${DOMINIO:?}
     # 023: Caddy y, si existe, Cloudflare (ver Caddyfile). Con 2 la IP real sale bien en ambos casos.
     TRUST_PROXY_SALTOS: ${TRUST_PROXY_SALTOS:-2}
+    # 022: la sesión del personal dura hasta el fin de la jornada (hora de Lima), sin cierre por
+    # inactividad; después de esa hora, como máximo 8 horas.
+    JORNADA_FIN: ${JORNADA_FIN:-17:00}
     # 012: chat de orientación; sin clave queda desactivado (ADR-011).
     ORIENTACION_API_URL: ${ORIENTACION_API_URL:-}
     ORIENTACION_MODELO: ${ORIENTACION_MODELO:-}

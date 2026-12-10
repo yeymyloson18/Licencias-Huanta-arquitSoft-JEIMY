@@ -1,5 +1,6 @@
 import type { ProtectorDatos } from '../../../compartido/dominio/protector-datos';
 import { eventoIngreso, eventoPropio, type MotivoRechazo } from '../dominio/evento-auditoria';
+import type { JornadaLaboral } from '../dominio/jornada-laboral';
 import type { EmisorTokens } from '../dominio/puertos/emisor-tokens';
 import type { GeneradorSecretos } from '../dominio/puertos/generador-secretos';
 import type { LimitadorIntentos } from '../dominio/puertos/limitador-intentos';
@@ -25,6 +26,8 @@ export interface DependenciasVerificarOtp {
   readonly limitador: LimitadorIntentos;
   readonly auditoria: RepositorioAuditoria;
   readonly protector: ProtectorDatos;
+  /** 022: jornada laboral; sin ella, la sesión dura 8 horas. */
+  readonly jornada?: JornadaLaboral;
 }
 
 /**
@@ -100,6 +103,7 @@ export class VerificarOtp {
       usuarioId: usuario.id,
       refreshHash: this.d.generador.sha256(refreshToken),
       creadaEn: ahora,
+      ...(this.d.jornada === undefined ? {} : { jornada: this.d.jornada }),
     });
     // La sesión y su `INGRESO_CORRECTO` se guardan en la misma transacción (research §R-03, 009).
     await this.d.sesiones.crear(sesion, [

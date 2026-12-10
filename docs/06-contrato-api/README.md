@@ -52,7 +52,9 @@ Los dos se generan al arrancar desde este mismo `openapi.yaml`, que es la única
 un refresh token opaco que **no viaja en el cuerpo**: va en la cookie `refresh_personal`
 (`HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`), así un ataque XSS no puede robarlo. Cada
 renovación la rota; reutilizar una cookie ya rotada cierra todas las sesiones del usuario. La sesión
-dura como máximo 8 horas y se cierra tras 30 minutos sin renovar. Al cerrar sesión, el token de acceso
+dura hasta el fin de la jornada laboral (`JORNADA_FIN`, 17:00 en producción, hora de Lima; si se
+inicia después, 8 horas como máximo; sin jornada configurada, 8 horas) y **no se cierra por
+inactividad** (022). Al cerrar sesión, el token de acceso
 de esa sesión deja de servir al instante. El portal guarda el token de acceso solo en memoria.
 
 ### Tipos de problema

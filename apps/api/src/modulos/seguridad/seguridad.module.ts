@@ -34,6 +34,7 @@ import { ListarUsuarios } from './aplicacion/listar-usuarios';
 import { ReemplazarRoles } from './aplicacion/reemplazar-roles';
 import { RenovarSesion } from './aplicacion/renovar-sesion';
 import { VerificarOtp } from './aplicacion/verificar-otp';
+import { DESFASE_LIMA_MINUTOS, minutosDeHora } from './dominio/jornada-laboral';
 import type { AlmacenVersionSeguridad } from './dominio/puertos/almacen-version-seguridad';
 import type { EmisorTokens } from './dominio/puertos/emisor-tokens';
 import type { EnviadorOTP } from './dominio/puertos/enviador-otp';
@@ -350,6 +351,7 @@ import {
         LIMITADOR_INTENTOS,
         REPOSITORIO_AUDITORIA,
         PROTECTOR_DATOS,
+        CONFIGURACION,
       ],
       useFactory: (
         codigos: RepositorioCodigosOtp,
@@ -362,8 +364,12 @@ import {
         limitador: LimitadorIntentos,
         auditoria: RepositorioAuditoria,
         protector: ProtectorDatos,
-      ) =>
-        new VerificarOtp({
+        configuracion: Configuracion,
+      ) => {
+        // 022: la sesión dura hasta el fin de la jornada laboral (hora de Lima), si está configurada.
+        const finMinutos =
+          configuracion.jornadaFin === undefined ? null : minutosDeHora(configuracion.jornadaFin);
+        return new VerificarOtp({
           codigos,
           usuarios,
           sesiones,
@@ -374,7 +380,17 @@ import {
           limitador,
           auditoria,
           protector,
-        }),
+          ...(finMinutos === null
+            ? {}
+            : {
+                jornada: {
+                  finMinutos,
+                  desfaseUtcMinutos: DESFASE_LIMA_MINUTOS,
+                  horasFueraDeJornada: 8,
+                },
+              }),
+        });
+      },
     },
     {
       provide: RenovarSesion,

@@ -47,11 +47,26 @@ describe('Sesion', () => {
     expect(nueva().renovar('h0', 'h1', despues(8 * 60), iguales)).toBe('VENCIDA');
   });
 
-  it('con más de 30 minutos desde la última renovación está INACTIVA (FR-003a)', () => {
+  it('no se cierra por inactividad: renueva aunque pasen horas sin usarla (022)', () => {
     const sesion = nueva();
 
     expect(sesion.renovar('h0', 'h1', despues(30), iguales)).toBe('ROTADA');
-    expect(sesion.renovar('h1', 'h2', despues(60, 1), iguales)).toBe('INACTIVA');
+    expect(sesion.renovar('h1', 'h2', despues(7 * 60 + 59), iguales)).toBe('ROTADA');
+  });
+
+  it('con jornada vence al fin de la jornada, no a las 8 horas (022)', () => {
+    // T0 = 08:00 UTC = 03:00 en Lima: la sesión vence a las 17:00 de Lima (22:00 UTC).
+    const sesion = Sesion.crear({
+      id: 'sesion-2',
+      usuarioId: 'usuario-1',
+      refreshHash: 'h0',
+      creadaEn: T0,
+      jornada: { finMinutos: 17 * 60, desfaseUtcMinutos: -300, horasFueraDeJornada: 8 },
+    });
+
+    expect(sesion.venceMaximoEn).toEqual(new Date('2026-11-17T22:00:00.000Z'));
+    expect(sesion.renovar('h0', 'h1', despues(13 * 60), iguales)).toBe('ROTADA');
+    expect(sesion.renovar('h1', 'h2', despues(14 * 60), iguales)).toBe('VENCIDA');
   });
 
   it('un refresh que no corresponde a la sesión es DESCONOCIDA', () => {
