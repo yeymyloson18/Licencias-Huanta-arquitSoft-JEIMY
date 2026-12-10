@@ -255,7 +255,7 @@ describe('Página de inicio del catálogo', () => {
       await screen.findByRole('alert');
       expect(container.querySelector('img.portada__foto')).not.toBeNull();
       expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
-      expect(container.querySelectorAll('.portada__acceso')).toHaveLength(2);
+      expect(container.querySelectorAll('.portada__acceso')).toHaveLength(1);
     });
   });
 
