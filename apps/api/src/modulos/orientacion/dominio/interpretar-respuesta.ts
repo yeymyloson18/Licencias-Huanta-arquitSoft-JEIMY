@@ -66,6 +66,17 @@ const leerJson = (texto: string): unknown => {
   }
 };
 
+/**
+ * 024 (pedido de la usuaria): el sistema no muestra emojis. Si el modelo los escribe igual, se quitan
+ * (también el selector de variación y el unidor que los acompañan) y se juntan los espacios.
+ */
+export const quitarEmojis = (texto: string): string =>
+  texto
+    .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]/gu, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/ +([.,;:!?])/g, '$1')
+    .trim();
+
 export const interpretarRespuesta = (contenido: string): RespuestaModelo | null => {
   const objeto = primerObjeto(contenido);
   const datos = objeto === null ? null : leerJson(objeto);
@@ -76,7 +87,7 @@ export const interpretarRespuesta = (contenido: string): RespuestaModelo | null 
   if (!esTipo(tipo) || typeof texto !== 'string') {
     return null;
   }
-  const limpio = texto.trim();
+  const limpio = quitarEmojis(texto);
   if (limpio.length === 0 || limpio.length > LARGO_MAXIMO_MODELO) {
     return null;
   }

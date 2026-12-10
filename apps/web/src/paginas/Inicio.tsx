@@ -5,8 +5,8 @@ import plaza640 from '../assets/018/plaza-huanta-640.webp';
 import plaza720 from '../assets/018/plaza-huanta-720.webp';
 import plaza960 from '../assets/018/plaza-huanta-960.webp';
 import { iconoAyuda, iconoLupa } from '../componentes/diseno/iconos';
-import { ordenarLicencias } from '../componentes/licencias-textos';
-import { TarjetaLicencia } from '../componentes/TarjetaLicencia';
+import { formatearTasa } from '../componentes/formato';
+import { licenciasDeRuta, plazosDeRuta, RUTAS, tasaMinima } from '../componentes/rutas-textos';
 import { listarLicencias, type RecetaResumen } from '../servicios/clienteApi';
 
 type Estado =
@@ -20,8 +20,9 @@ type Estado =
  * Portada de la maqueta: la foto de la plaza (decorativa y con prioridad, research R-02) bajo un velo
  * suave del 35 %; el título y el subtítulo van en un recuadro oscuro al 65 % que asegura el contraste
  * AA en cualquier zona de la foto (6.05:1 en el peor caso, R-03, decisión de la usuaria); y solo dos
- * tarjetas de acceso. Debajo, "Elige tu licencia" con las licencias del catálogo vigente en el orden
- * de la maqueta. Si el catálogo falla, la portada se ve igual y el aviso va en lugar de las tarjetas.
+ * tarjetas de acceso. Debajo, desde la 024, "Elige la ruta de tu trámite": las rutas A, B y C con su
+ * riesgo, para quién son y cómo es el trámite; cada una lleva a sus licencias (/rutas/a…). La tasa
+ * "desde" y el plazo salen del catálogo. Si el catálogo falla, el aviso va en lugar de las tarjetas.
  */
 export function Inicio() {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' });
@@ -41,7 +42,7 @@ export function Inicio() {
     void cargar();
   }, [cargar]);
 
-  // "Licencias" de la cabecera (/#licencias): lleva hasta "Elige tu licencia" y deja ahí el foco,
+  // "Licencias" de la cabecera (/#licencias): lleva hasta "Elige la ruta…" y deja ahí el foco,
   // también si ya se estaba en la portada (cada navegación trae una `key` nueva).
   useEffect(() => {
     if (ubicacion.hash === '#licencias') {
@@ -94,8 +95,12 @@ export function Inicio() {
           ref={tituloLicencias}
           tabIndex={-1}
         >
-          Elige tu licencia
+          Elige la ruta de tu trámite
         </h2>
+        <p className="portada-licencias__intro">
+          Cada ruta agrupa licencias con el mismo tipo de trámite. ¿No sabes cuál te toca?{' '}
+          <Link to="/asistente">Responde 3 preguntas</Link>.
+        </p>
 
         {estado.tipo === 'cargando' && (
           <p className="aviso" role="status">
@@ -121,10 +126,41 @@ export function Inicio() {
         )}
 
         {estado.tipo === 'lista' && estado.licencias.length > 0 && (
-          <ul className="licencias-portada" aria-label="Licencias de funcionamiento">
-            {ordenarLicencias(estado.licencias).map((licencia) => (
-              <TarjetaLicencia key={licencia.codigo} licencia={licencia} />
-            ))}
+          <ul className="rutas-portada" aria-label="Rutas del trámite">
+            {RUTAS.map((ruta) => {
+              const deLaRuta = licenciasDeRuta(estado.licencias, ruta.codigo);
+              const tasa = tasaMinima(deLaRuta);
+              const plazo = plazosDeRuta(deLaRuta);
+              return (
+                <li key={ruta.codigo} className="tarjeta-ruta">
+                  <h3 className="tarjeta-ruta__titulo">
+                    <Link
+                      to={`/rutas/${ruta.slug}`}
+                      className="tarjeta-ruta__enlace enlace-estirado"
+                    >
+                      {ruta.titulo}
+                      <span className="tarjeta-ruta__riesgo"> · {ruta.riesgo}</span>
+                    </Link>
+                  </h3>
+                  <p className="tarjeta-ruta__para">{ruta.paraQuien}</p>
+                  <p className="tarjeta-ruta__como">{ruta.como}</p>
+                  <p className="tarjeta-ruta__datos">
+                    {tasa !== null && (
+                      <span>{Number(tasa) === 0 ? 'Gratis' : `Desde ${formatearTasa(tasa)}`}</span>
+                    )}
+                    {plazo !== null && <span>{plazo}</span>}
+                    <span>
+                      {deLaRuta.length === 1
+                        ? '1 licencia'
+                        : `${String(deLaRuta.length)} licencias`}
+                    </span>
+                  </p>
+                  <span className="tarjeta-ruta__accion" aria-hidden="true">
+                    Ver licencias
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         )}
       </main>

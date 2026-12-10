@@ -10,14 +10,26 @@ import { Inicio } from './Inicio';
 type RecetaResumen = components['schemas']['RecetaResumen'];
 
 // Datos de prueba con la forma del contrato (contracts/portal-inicio.md).
+// 024: cada licencia con su ruta, como en el catálogo (A: 01, 02 y 06; B: 03, 04, 05, 07 y 08; C: 09).
+const RUTA_DE: Readonly<Record<number, 'A' | 'B' | 'C'>> = {
+  1: 'A',
+  2: 'A',
+  3: 'B',
+  4: 'B',
+  5: 'B',
+  6: 'A',
+  7: 'B',
+  8: 'B',
+  9: 'C',
+};
 const nueveLicencias: RecetaResumen[] = Array.from({ length: 9 }, (_, indice) => ({
   codigo: `LIC-0${String(indice + 1)}`,
   nombre: `Licencia de prueba ${String(indice + 1)}`,
   tipo: 'LICENCIA',
-  ruta: 'A',
-  tasa: indice === 0 ? '159.50' : `${String(100 + indice)}.00`,
-  plazoDias: indice === 0 ? 2 : 8,
-  exigeRuc: true,
+  ruta: RUTA_DE[indice + 1] ?? 'A',
+  tasa: indice === 8 ? '0.00' : indice === 0 ? '159.50' : `${String(300 + indice)}.00`,
+  plazoDias: indice === 8 ? 5 : RUTA_DE[indice + 1] === 'A' ? 2 : 8,
+  exigeRuc: indice !== 8,
 }));
 
 const respuestaJson = (cuerpo: unknown, status = 200) =>
@@ -110,7 +122,7 @@ describe('Página de inicio del catálogo', () => {
     expect(screen.queryByText('Cargando licencias…')).not.toBeInTheDocument();
   });
 
-  it('lista las 9 licencias con nombre, tasa en soles y plazo', async () => {
+  it('muestra las rutas A, B y C con su riesgo, la tasa desde, el plazo y sus licencias (024)', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(nueveLicencias));
 
     render(
@@ -119,20 +131,23 @@ describe('Página de inicio del catálogo', () => {
       </MemoryRouter>,
     );
 
-    const elementos = await screen.findAllByRole('listitem');
-    expect(elementos).toHaveLength(9);
-    // 018: la bodega (LIC-09) va primero; LIC-01 es la segunda, con su título corto de la maqueta y
-    // el nombre del catálogo en su nombre accesible.
-    const riesgoBajo = within(elementos[1] as HTMLElement);
+    const lista = await screen.findByRole('list', { name: 'Rutas del trámite' });
+    const [rutaA, rutaB, rutaC] = within(lista).getAllByRole('listitem') as HTMLElement[];
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(3);
     expect(
-      riesgoBajo.getByRole('heading', { name: 'Riesgo bajo (Licencia de prueba 1)' }),
+      within(rutaA as HTMLElement).getByRole('heading', { name: 'Ruta A · Riesgo bajo y medio' }),
     ).toBeInTheDocument();
-    expect(riesgoBajo.getByText('S/ 159.50')).toBeInTheDocument();
-    expect(riesgoBajo.getByText('2 días hábiles')).toBeInTheDocument();
+    expect(within(rutaA as HTMLElement).getByText('Desde S/ 159.50')).toBeInTheDocument();
+    expect(within(rutaA as HTMLElement).getByText('2 días hábiles')).toBeInTheDocument();
+    expect(within(rutaA as HTMLElement).getByText('3 licencias')).toBeInTheDocument();
+    expect(within(rutaB as HTMLElement).getByText('5 licencias')).toBeInTheDocument();
+    expect(within(rutaB as HTMLElement).getByText('8 días hábiles')).toBeInTheDocument();
+    expect(within(rutaC as HTMLElement).getByText('Gratis')).toBeInTheDocument();
+    expect(within(rutaC as HTMLElement).getByText('1 licencia')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
-  it('cada tarjeta enlaza a la ficha de su licencia sin perder la lista (003)', async () => {
+  it('cada ruta enlaza a la página con sus licencias (024)', async () => {
     fetchSimulado.mockResolvedValue(respuestaJson(nueveLicencias));
 
     render(
@@ -141,13 +156,16 @@ describe('Página de inicio del catálogo', () => {
       </MemoryRouter>,
     );
 
-    const lista = await screen.findByRole('list', { name: 'Licencias de funcionamiento' });
-    const elementos = within(lista).getAllByRole('listitem');
-    expect(elementos).toHaveLength(9);
+    const lista = await screen.findByRole('list', { name: 'Rutas del trámite' });
     expect(
-      within(elementos[1] as HTMLElement).getByRole('link', { name: /Licencia de prueba 1\)$/ }),
-    ).toHaveAttribute('href', '/licencias/LIC-01');
-    expect(within(lista).getAllByRole('link')).toHaveLength(9);
+      within(lista)
+        .getAllByRole('link')
+        .map((enlace) => enlace.getAttribute('href')),
+    ).toEqual(['/rutas/a', '/rutas/b', '/rutas/c']);
+    expect(screen.getByRole('link', { name: 'Responde 3 preguntas' })).toHaveAttribute(
+      'href',
+      '/asistente',
+    );
   });
 
   // 018 (T019, FR-008, FR-009 y research R-02 y R-03): la portada de la maqueta.
@@ -210,7 +228,7 @@ describe('Página de inicio del catálogo', () => {
       expect(recuadro).not.toContainElement(asistente);
     });
 
-    it('con /#licencias (enlace "Licencias" de la cabecera) el foco va a "Elige tu licencia"', async () => {
+    it('con /#licencias (enlace "Licencias" de la cabecera) el foco va a las rutas', async () => {
       fetchSimulado.mockResolvedValue(respuestaJson(nueveLicencias));
       render(
         <MemoryRouter initialEntries={['/#licencias']}>
@@ -218,35 +236,11 @@ describe('Página de inicio del catálogo', () => {
         </MemoryRouter>,
       );
 
-      const titulo = screen.getByRole('heading', { level: 2, name: 'Elige tu licencia' });
+      const titulo = screen.getByRole('heading', { level: 2, name: 'Elige la ruta de tu trámite' });
       expect(titulo).toHaveAttribute('id', 'licencias');
       await waitFor(() => {
         expect(titulo).toHaveFocus();
       });
-    });
-
-    it('la lista tiene el título "Elige tu licencia" y el orden de la maqueta', async () => {
-      montar();
-      const lista = await screen.findByRole('list', { name: 'Licencias de funcionamiento' });
-
-      expect(
-        screen.getByRole('heading', { level: 2, name: 'Elige tu licencia' }),
-      ).toBeInTheDocument();
-      expect(
-        within(lista)
-          .getAllByRole('link')
-          .map((enlace) => enlace.getAttribute('href')),
-      ).toEqual([
-        '/licencias/LIC-09',
-        '/licencias/LIC-01',
-        '/licencias/LIC-02',
-        '/licencias/LIC-03',
-        '/licencias/LIC-04',
-        '/licencias/LIC-05',
-        '/licencias/LIC-06',
-        '/licencias/LIC-07',
-        '/licencias/LIC-08',
-      ]);
     });
 
     it('si falla el catálogo, la portada sigue con su foto, el título y los accesos', async () => {

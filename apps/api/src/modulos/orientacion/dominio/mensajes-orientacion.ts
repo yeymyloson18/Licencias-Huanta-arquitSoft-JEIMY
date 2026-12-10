@@ -50,7 +50,7 @@ export const REGLAS_ORIENTACION = [
     'negocio es (tipo RESPONDIDA). Si la conversación ya nombró una licencia, usa esa.',
   'Si pide el estado de un expediente, un pago o una licencia concreta, responde con tipo ' +
     'CONSULTA_TRAMITE: tú no puedes ver expedientes.',
-  'No pidas ni repitas datos personales. No escribas enlaces ni direcciones web.',
+  'No pidas ni repitas datos personales. No escribas enlaces ni direcciones web. No uses emojis.',
   'Responde solo con un objeto JSON: {"tipo": "RESPONDIDA" | "SIN_INFORMACION" | "FUERA_DE_TEMA" | ' +
     '"CONSULTA_TRAMITE", "texto": "...", "codigosReceta": ["LIC-.."]}. En codigosReceta van los ' +
     'códigos de las licencias de las que habla tu respuesta.',
